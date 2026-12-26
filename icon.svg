@@ -1,24 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#1d4ed8"/>
-      <stop offset="55%" stop-color="#1e3a8a"/>
-      <stop offset="100%" stop-color="#0f172a"/>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f2557"/>
+      <stop offset="50%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#0891b2"/>
     </linearGradient>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+    <radialGradient id="topGlow" cx="25%" cy="18%" r="65%">
+      <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.45"/>
+      <stop offset="60%" stop-color="#38bdf8" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glassCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="letterFront" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="accentCube" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#34d399"/>
       <stop offset="100%" stop-color="#059669"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#fde047"/>
-      <stop offset="100%" stop-color="#f59e0b"/>
+    <linearGradient id="cyanRibbon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
     </linearGradient>
+    <filter id="drop3d" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#040b1e" flood-opacity="0.48"/>
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
-  <rect x="26" y="26" width="460" height="460" rx="78" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="5"/>
-  <path d="M114 150 L178 150 L236 312 L294 150 L358 150 L260 378 L212 378 Z" fill="#ffffff"/>
-  <path d="M308 250 L350 250 L400 378 L358 378 Z" fill="url(#accent)"/>
-  <path d="M358 250 L400 250 L350 378 L308 378 Z" fill="url(#accent)" opacity="0.92"/>
-  <circle cx="384" cy="146" r="38" fill="url(#gold)"/>
-  <text x="384" y="161" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="42" fill="#0f172a">₹</text>
+  <!-- 3D Rounded Squircle Base -->
+  <rect width="512" height="512" rx="118" fill="url(#bgGrad)"/>
+  <rect width="512" height="512" rx="118" fill="url(#topGlow)"/>
+  <!-- Outer Specular Glass Rim -->
+  <rect x="14" y="14" width="484" height="484" rx="106" fill="none" stroke="rgba(255,255,255,0.32)" stroke-width="4"/>
+  <!-- Floating 3D Glassmorphic Inner Plate -->
+  <rect x="64" y="64" width="384" height="384" rx="76" fill="url(#glassCard)" stroke="rgba(255,255,255,0.42)" stroke-width="3" filter="url(#drop3d)"/>
+  <!-- Subtle Top Specular Gloss Arc -->
+  <path d="M90 128 C160 72, 352 72, 422 128 L422 162 C345 112, 167 112, 90 162 Z" fill="rgba(255,255,255,0.14)"/>
+  <!-- 3D Extrusion Shadow for Geometric R -->
+  <path d="M148 158 H274 C324 158 354 186 354 230 C354 264 334 288 302 298 L366 392 H296 L242 308 H206 V392 H148 Z M206 206 V260 H266 C286 260 296 250 296 233 C296 216 286 206 266 206 Z" fill="#0b1e4a" opacity="0.58" transform="translate(10,14)"/>
+  <!-- Crisp 3D Platinum-White Geometric 'R' -->
+  <path d="M148 158 H274 C324 158 354 186 354 230 C354 264 334 288 302 298 L366 392 H296 L242 308 H206 V392 H148 Z M206 206 V260 H266 C286 260 296 250 296 233 C296 216 286 206 266 206 Z" fill="url(#letterFront)"/>
+  <!-- 3D Emerald Growth & Business Ledger Cube Accent (Bottom-Right) -->
+  <polygon points="348,298 408,266 408,334 348,366" fill="#047857"/>
+  <polygon points="348,298 288,266 348,234 408,266" fill="#6ee7b7"/>
+  <polygon points="288,266 348,298 348,366 288,334" fill="url(#accentCube)"/>
+  <!-- Crisp Cyan Upward Growth Bar Accent (Top-Right) -->
+  <rect x="336" y="114" width="70" height="32" rx="16" fill="url(#cyanRibbon)" stroke="rgba(255,255,255,0.65)" stroke-width="2.5"/>
+  <text x="371" y="137" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="22" fill="#ffffff">₹</text>
 </svg>

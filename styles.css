@@ -468,13 +468,86 @@ table.vy-table tr:last-child td { border-bottom: none; }
 .vy-sw input:checked + .vy-sl { background: var(--blue); }
 .vy-sw input:checked + .vy-sl::before { transform: translateX(18px); }
 
+
+
+/* ==================== v11.0 PAKKA GST & E-WAY BILL UI STYLES ==================== */
+.gst-hero {
+  background: linear-gradient(135deg, #0f2557 0%, #1d4ed8 58%, #0891b2 100%);
+  color: #ffffff; border-radius: 16px; padding: 16px; margin-bottom: 12px;
+  box-shadow: 0 10px 24px -6px rgba(29, 78, 216, 0.36);
+}
+.gst-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 99px; font-size: 0.7rem; font-weight: 800;
+  background: rgba(52, 211, 153, 0.22); color: #a7f3d0; border: 1px solid rgba(110, 231, 183, 0.45);
+}
+.gst-pill-row {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  background: var(--surface); padding: 8px 10px; border-bottom: 1px solid var(--border);
+}
+.gst-subtab {
+  padding: 8px 4px; border-radius: 10px; border: 1.2px solid var(--border);
+  background: var(--surface-2); color: var(--text-muted); font-size: 0.76rem; font-weight: 750;
+  cursor: pointer; font-family: inherit; text-align: center;
+}
+.gst-subtab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+.ewb-alert-box {
+  background: var(--red-soft); border: 1.4px solid var(--red-border); color: var(--red);
+  border-radius: 12px; padding: 10px 12px; font-size: 0.8rem; margin-bottom: 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.portal-link-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 13px; border-radius: 12px; border: 1px solid var(--blue-border);
+  background: var(--blue-soft); color: var(--text); text-decoration: none;
+  margin-bottom: 8px; font-size: 0.85rem; font-weight: 700;
+}
+.portal-link-card:active { opacity: 0.85; }
+.slab-chip {
+  padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font-size: 0.78rem; font-weight: 750; cursor: pointer;
+}
+.slab-chip.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+
+/* ==================== EXACT A5 BILL OF SUPPLY & GST TAX INVOICE PRINT ENGINE ==================== */
 #print-root { display: none; }
 @media print {
+  @page { size: A5 landscape; margin: 6mm; }
+  html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
   body > *:not(#print-root) { display: none !important; }
-  #print-root { display: block !important; background: #fff !important; color: #000 !important; font-family: Arial, "Noto Sans Devanagari", sans-serif; }
-  .p-a4 { width: 100%; font-size: 12px; }
-  .p-th80 { width: 78mm; margin: 0 auto; font-size: 11px; font-family: monospace; }
-  .p-tbl { width: 100%; border-collapse: collapse; margin-top: 8px; }
-  .p-tbl th, .p-tbl td { border: 1px solid #333; padding: 5px 6px; text-align: left; }
+  #print-root {
+    display: block !important; background: #ffffff !important; color: #000000 !important;
+    font-family: "Times New Roman", Georgia, "Segoe UI", "Noto Sans Devanagari", serif;
+    width: 100%;
+  }
+  /* Exact Match to Vyapar A5 Bill of Supply (75889.jpg) */
+  .bos-sheet {
+    width: 100%; max-width: 198mm; margin: 0 auto; color: #000;
+    font-size: 10.5pt; line-height: 1.32;
+  }
+  .bos-top-title {
+    text-align: center; font-size: 13.5pt; font-weight: 600; margin: 0 0 6px 0;
+    letter-spacing: 0.2px;
+  }
+  .bos-box { border: 1px solid #222; width: 100%; border-collapse: collapse; }
+  .bos-box td, .bos-box th { border: 1px solid #222; padding: 4px 6px; vertical-align: top; }
+  .bos-firm-hdr { text-align: center !important; padding: 6px 8px !important; }
+  .bos-firm-name { font-size: 12pt; font-weight: 700; }
+  .bos-subhdr { font-weight: 600; font-size: 9.8pt; border-bottom: 1px solid #222 !important; }
+  .bos-items-tbl { width: 100%; border-collapse: collapse; margin-top: -1px; }
+  .bos-items-tbl th, .bos-items-tbl td { border: 1px solid #222; padding: 4px 6px; font-size: 9.8pt; }
+  .bos-items-tbl th { font-weight: 700; background: #ffffff !important; }
+  .bos-num { text-align: right !important; white-space: nowrap; }
+  .bos-mid { text-align: center !important; }
+  .bos-amt-row { display: flex; justify-content: space-between; padding: 3px 6px; border-bottom: 1px solid #222; font-size: 9.8pt; }
+  .bos-amt-row:last-child { border-bottom: none; }
+  .bos-words-hdr { text-align: center; padding: 3px 6px; border-bottom: 1px solid #222; font-size: 9.5pt; }
+  .bos-words-val { text-align: center; padding: 6px; font-size: 10pt; font-weight: 600; }
+
+  /* Thermal 80mm & A4 Reports */
+  .p-th80 { width: 76mm; margin: 0 auto; font-size: 10pt; font-family: monospace; color: #000; }
+  .p-a4 { width: 100%; font-size: 10pt; font-family: Arial, "Noto Sans Devanagari", sans-serif; color: #000; }
+  .p-tbl { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  .p-tbl th, .p-tbl td { border: 1px solid #222; padding: 4px 6px; text-align: left; }
   .p-tbl th { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

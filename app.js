@@ -44,7 +44,10 @@ VX.ico = (function() {
     trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
     exit: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
-    cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'
+    cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    gst: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>',
+    truck: '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+    ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'
   };
   return function(name, cls) { return '<svg class="svg-i ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[name] || P.home) + '</svg>'; };
 })();
@@ -62,6 +65,55 @@ VX.u = (function() {
   function inr(a) { const n = r2(num(a)); return (n < 0 ? '-' : '') + cur() + ' ' + Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function nowTimeStr() { const d = new Date(); return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }); }
   function fmtDateSlash(iso) { if (!iso) return ''; const p = String(iso).slice(0, 10).split('-'); return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso; }
+  const GST_STATES = [
+    '01-Jammu & Kashmir','02-Himachal Pradesh','03-Punjab','04-Chandigarh','05-Uttarakhand',
+    '06-Haryana','07-Delhi','08-Rajasthan','09-Uttar Pradesh','10-Bihar','11-Sikkim',
+    '12-Arunachal Pradesh','13-Nagaland','14-Manipur','15-Mizoram','16-Tripura','17-Meghalaya',
+    '18-Assam','19-West Bengal','20-Jharkhand','21-Odisha','22-Chhattisgarh','23-Madhya Pradesh',
+    '24-Gujarat','26-Dadra & Nagar Haveli and Daman & Diu','27-Maharashtra','29-Karnataka','30-Goa',
+    '31-Lakshadweep','32-Kerala','33-Tamil Nadu','34-Puducherry','35-Andaman & Nicobar','36-Telangana',
+    '37-Andhra Pradesh','38-Ladakh','97-Other Territory'
+  ];
+  function fmtDateDash(iso) { if (!iso) return ''; const p = String(iso).slice(0, 10).split('-'); return p.length === 3 ? (p[2] + '-' + p[1] + '-' + p[0]) : iso; }
+  function amountInWords(amount) {
+    const ones = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+    const tens = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+    const two = (n) => n < 20 ? ones[n] : (tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : ''));
+    const three = (n) => n >= 100 ? ones[Math.floor(n / 100)] + ' Hundred' + (n % 100 ? ' ' + two(n % 100) : '') : two(n);
+    const val = Math.abs(r2(num(amount)));
+    const rupees = Math.floor(val), paise = Math.round((val - rupees) * 100);
+    if (rupees === 0 && paise === 0) return 'Zero Rupees only';
+    let s = '';
+    const cr = Math.floor(rupees / 10000000), lk = Math.floor((rupees % 10000000) / 100000), th = Math.floor((rupees % 100000) / 1000), rem = rupees % 1000;
+    if (cr) s += three(cr) + ' Crore ';
+    if (lk) s += two(lk) + ' Lakh ';
+    if (th) s += two(th) + ' Thousand ';
+    if (rem) s += three(rem) + ' ';
+    let out = (s.trim() ? s.trim() + ' Rupees' : '');
+    if (paise > 0) out += (out ? ' and ' : '') + two(paise) + ' Paise';
+    return out + ' only';
+  }
+  function validateGSTIN(g) {
+    const s = String(g || '').trim().toUpperCase();
+    if (!s) return { valid: true, empty: true, msg: 'Unregistered (B2C)' };
+    if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(s)) return { valid: false, empty: false, msg: 'अमान्य GSTIN फॉर्मेट (15 अक्षर आवश्यक)' };
+    const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    let sum = 0;
+    for (let i = 0; i < 14; i++) {
+      let code = chars.indexOf(s[i]);
+      let prod = code * (i % 2 === 0 ? 1 : 2);
+      sum += Math.floor(prod / 36) + (prod % 36);
+    }
+    const expected = chars[(36 - (sum % 36)) % 36];
+    if (s[14] !== expected) return { valid: false, empty: false, msg: 'GSTIN चेकसम गलत है (अंतिम अक्षर जांचें)' };
+    const st = GST_STATES.find(x => x.startsWith(s.slice(0, 2) + '-')) || (s.slice(0, 2) + '-State');
+    return { valid: true, empty: false, state: st, msg: 'मान्य GSTIN ✓ (' + st + ')' };
+  }
+  function stateCodeFrom(stOrGstin) {
+    const s = String(stOrGstin || '').trim();
+    const m = s.match(/^(\d{2})/);
+    return m ? m[1] : '09';
+  }
   function fmtDateVy(iso) { if (!iso) return '-'; const p = String(iso).slice(0, 10).split('-'); if (p.length !== 3) return iso; return p[2] + ' ' + (MON[parseInt(p[1], 10) - 1] || p[1]) + ', ' + p[0].slice(2); }
   function toast(msg, type) {
     let w = document.getElementById('vy-toast-wrap');
@@ -101,7 +153,7 @@ VX.u = (function() {
     if (!isNaN(n) && n > 25000 && n < 65000) return new Date((n - 25569) * 86400000).toISOString().slice(0, 10);
     return todayISO();
   }
-  return { MON, uid, todayISO, nowTimeStr, fmtDateSlash, esc, r2, num, pos, cur, inr, fmtDateVy, toast, isModalOpen, modal, closeModal, printHTML, wa, csv, excelDate };
+  return { MON, GST_STATES, uid, todayISO, nowTimeStr, fmtDateSlash, fmtDateDash, amountInWords, validateGSTIN, stateCodeFrom, esc, r2, num, pos, cur, inr, fmtDateVy, toast, isModalOpen, modal, closeModal, printHTML, wa, csv, excelDate };
 })();
 
 /* ==================== 3. CONCRETE TRIPLE-SAFE DATABASE + EXACT ACCOUNTING ENGINE ==================== */
@@ -116,12 +168,12 @@ VX.db = (function() {
       id: VX.u.uid('firm'), name: name || 'My Business', businessType: 'Distributor', businessCategory: 'FMCG Products',
       tagline: 'Distributor, FMCG Products', phone: '', phone2: '', email: '', gstin: '', state: '09-Uttar Pradesh',
       address: '', pincode: '', upiId: '', bankName: '', bankAcc: '', bankIfsc: '', logoDataUrl: '', signDataUrl: '',
-      invoicePrefix: '2025-26/', purchasePrefix: 'PUR-26/', estimatePrefix: 'EST-26/', challanPrefix: 'DC-26/',
+      invoicePrefix: '2025-26/', purchasePrefix: 'PUR-26/', estimatePrefix: 'EST-26/', challanPrefix: 'DC-26/', gstPrefix: 'GST/26-27/', gstPurPrefix: 'GPUR/26-27/', gstCnPrefix: 'GCN/26-27/',
       printTerms: '1. Goods once sold will not be taken back.\n2. Subject to local jurisdiction.',
       routes: ['General'], godowns: ['Main Godown'],
       expenseCategories: ['Petrol', 'Transport', 'Salary', 'MISC'],
       partyRates: {}, parties: [], items: [], invoices: [], payments: [], expenses: [],
-      cashEntries: [], banks: [], cheques: [], loans: [], fixedAssets: [], loyaltyRate: 1,
+      cashEntries: [], banks: [], cheques: [], loans: [], fixedAssets: [], gstInvoices: [], gstPurchases: [], gstCreditNotes: [], loyaltyRate: 1,
       staff: [], trash: [], auditLogs: []
     };
   }
@@ -129,7 +181,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '10.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '11.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -151,7 +203,7 @@ VX.db = (function() {
     if (!state.ui) state.ui = cleanState().ui;
     if (!state.cloud) state.cloud = cleanState().cloud;
     const f = firm();
-    ['parties','items','invoices','payments','expenses','cashEntries','banks','cheques','loans','fixedAssets','staff','trash','auditLogs','routes','godowns','expenseCategories'].forEach(k => { if (!Array.isArray(f[k])) f[k] = []; });
+    ['parties','items','invoices','payments','expenses','cashEntries','banks','cheques','loans','fixedAssets','gstInvoices','gstPurchases','gstCreditNotes','staff','trash','auditLogs','routes','godowns','expenseCategories'].forEach(k => { if (!Array.isArray(f[k])) f[k] = []; });
     if (!f.partyRates) f.partyRates = {};
     if (!f.loyaltyRate) f.loyaltyRate = 1;
     saveLocal();
@@ -285,6 +337,9 @@ VX.db = (function() {
     else if (tr.kind === 'party') f.parties.push(tr.data);
     else if (tr.kind === 'item') f.items.push(tr.data);
     else if (tr.kind === 'cash') f.cashEntries.push(tr.data);
+    else if (tr.kind === 'gst_inv') { f.gstInvoices.push(tr.data); if (tr.data.updateStock) adjustStockForInvoice({ type:'Sale', items: tr.data.items }, 1); }
+    else if (tr.kind === 'gst_pur') { f.gstPurchases.push(tr.data); if (tr.data.updateStock) adjustStockForInvoice({ type:'Purchase', items: tr.data.items }, 1); }
+    else if (tr.kind === 'gst_cn') { f.gstCreditNotes.push(tr.data); if (tr.data.updateStock) adjustStockForInvoice({ type:'Sale Return', items: tr.data.items }, 1); }
     f.trash.splice(i, 1); save(); return true;
   }
 
@@ -310,10 +365,10 @@ VX.db = (function() {
   }
 
   function downloadBackup() {
-    const out = { app: 'VyaparXProMax', enc: 'PLAIN', data: state };
+    const out = { app: 'RajvardhanBusinessApp', enc: 'PLAIN', data: state };
     const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
     const url = URL.createObjectURL(blob), a = document.createElement('a');
-    a.href = url; a.download = (firm().name || 'VyaparX').replace(/[^a-zA-Z0-9]/g, '_') + '_' + VX.u.todayISO() + '.vxbackup';
+    a.href = url; a.download = (firm().name || 'Rajvardhan_Biz').replace(/[^a-zA-Z0-9]/g, '_') + '_' + VX.u.todayISO() + '.vxbackup';
     document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1000);
     VX.u.toast('Backup downloaded safely!', 'ok');
   }
@@ -507,12 +562,12 @@ VX.imp = (function() {
 VX.cloud = (function() {
   let timer = null;
   function base() { const c = VX.db.state.cloud || {}; let u = String(c.firebaseUrl || '').trim().replace(/\/+$/, ''); return u ? (u.startsWith('http') ? u : 'https://' + u) : ''; }
-  function key() { return String((VX.db.state.cloud && VX.db.state.cloud.syncKey) || 'vx10_key').trim().replace(/[^a-zA-Z0-9_-]/g, '_'); }
+  function key() { return String((VX.db.state.cloud && VX.db.state.cloud.syncKey) || 'rba11_key').trim().replace(/[^a-zA-Z0-9_-]/g, '_'); }
   function ready() { const c = VX.db.state.cloud || {}; return Boolean(c.enabled && base() && c.syncKey); }
   async function push(silent) {
     if (!ready() || !navigator.onLine) return;
     try {
-      const r = await fetch(base() + '/vx10/' + key() + '/master.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _savedAt: Date.now(), activeFirmId: VX.db.state.activeFirmId, firms: VX.db.state.firms }) });
+      const r = await fetch(base() + '/rba11/' + key() + '/master.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _savedAt: Date.now(), activeFirmId: VX.db.state.activeFirmId, firms: VX.db.state.firms }) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       VX.db.state.cloud.lastSyncAt = Date.now(); VX.db.saveLocal();
       if (!silent) VX.u.toast('क्लाउड सिंक सफल!', 'ok');
@@ -521,7 +576,7 @@ VX.cloud = (function() {
   async function pull(silent) {
     if (!ready() || !navigator.onLine) return;
     try {
-      const r = await fetch(base() + '/vx10/' + key() + '/master.json'); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const r = await fetch(base() + '/rba11/' + key() + '/master.json'); if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if (d && d.firms && d.firms.length && (d._savedAt || 0) > (VX.db.state._savedAt || 0)) {
         VX.db.state.firms = d.firms; VX.db.state.activeFirmId = d.activeFirmId || d.firms[0].id; VX.db.state._savedAt = d._savedAt; VX.db.saveLocal();
@@ -534,7 +589,7 @@ VX.cloud = (function() {
   async function test() {
     if (!base() || !(VX.db.state.cloud && VX.db.state.cloud.syncKey)) { VX.u.toast('Firebase URL और Sync Code भरें।', 'warn'); return; }
     try {
-      const u = base() + '/vx10/' + key() + '/_ping.json';
+      const u = base() + '/rba11/' + key() + '/_ping.json';
       const w = await fetch(u, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true, ts: Date.now() }) });
       if (!w.ok) throw new Error('HTTP ' + w.status + ' — Firebase Rules Publish करें');
       VX.u.toast('✅ Firebase कनेक्शन 100% सफल!', 'ok');
@@ -546,7 +601,7 @@ VX.cloud = (function() {
       const c = VX.db.state && VX.db.state.cloud; if (!c || !ready()) return;
       const today = VX.u.todayISO();
       if (new Date().getHours() >= 18 && c.lastDailyBackupDate !== today) {
-        fetch(base() + '/vx10/' + key() + '/daily_backup_latest.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: today, at: Date.now(), firms: VX.db.state.firms }) })
+        fetch(base() + '/rba11/' + key() + '/daily_backup_latest.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: today, at: Date.now(), firms: VX.db.state.firms }) })
           .then(() => { c.lastDailyBackupDate = today; c.lastDailyBackupAt = Date.now(); VX.db.saveLocal(); }).catch(() => {});
       }
     }, 60000);
@@ -556,7 +611,7 @@ VX.cloud = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v10.0.0';
+  const VERSION = 'v11.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -577,13 +632,557 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=10.0.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=11.0.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
 
 
-/* ==================== 7. EXACT VYAPAR v10.0 UI ENGINE (SWIPE HOME + EXACT SALE + SEARCH EVERYWHERE + DEEP DRILL-DOWN) ==================== */
+
+
+/* ==================== 6B. SEPARATE PAKKA GST BILLING, GSTR-1/3B & OFFICIAL E-WAY BILL ENGINE ==================== */
+VX.gst = (function() {
+  let subTab = 'invoices'; // invoices | purchases | gstr | eway
+  let gstQ = '';
+  let gstrView = 'gstr3b'; // gstr3b | b2b | b2cl | b2cs | hsn
+  let draft = null, editingId = null, editingKind = 'gst_inv';
+  let ewbTargetId = null;
+
+  function nextGstNo(kind) {
+    const f = VX.db.firm();
+    const list = kind === 'gst_pur' ? (f.gstPurchases || []) : (kind === 'gst_cn' ? (f.gstCreditNotes || []) : (f.gstInvoices || []));
+    const pref = kind === 'gst_pur' ? (f.gstPurPrefix || 'GPUR/26-27/') : (kind === 'gst_cn' ? (f.gstCnPrefix || 'GCN/26-27/') : (f.gstPrefix || 'GST/26-27/'));
+    let mx = list.length;
+    list.forEach(x => { const m = String(x.docNo || '').match(/(\d+)$/); if (m) mx = Math.max(mx, parseInt(m[1], 10)); });
+    return (pref + String(mx + 1).padStart(3, '0')).slice(0, 16); // Rule 46 CGST: max 16 chars
+  }
+
+  // Exact Indian GST Calculation (CGST/SGST vs IGST, Section 15(3) Pre-Tax Discount, Exclusive & Inclusive, GST 2.0 0/5/12/18/28/40% + Cess)
+  function calcDraft(d) {
+    const f = VX.db.firm();
+    const sellerCode = VX.u.stateCodeFrom(f.gstin || f.state || '09');
+    const buyerCode = VX.u.stateCodeFrom(d.buyerGstin || d.placeOfSupply || f.state || '09');
+    const interState = sellerCode !== buyerCode;
+    let totalTaxable = 0, totalCgst = 0, totalSgst = 0, totalIgst = 0, totalCess = 0, totalQty = 0;
+    const hsnMap = {};
+
+    (d.items || []).forEach(r => {
+      const q = VX.u.pos(r.qty), rate = VX.u.pos(r.rate), discPct = Math.min(100, VX.u.pos(r.discPct));
+      const gstRate = VX.u.pos(r.taxRate), cessRate = VX.u.pos(r.cessRate || 0), totTaxPct = gstRate + cessRate;
+      const grossLine = VX.u.r2(q * rate);
+      const discAmt = VX.u.r2(grossLine * discPct / 100);
+      const netLine = VX.u.r2(grossLine - discAmt);
+
+      let taxable = 0, gstAmt = 0, cessAmt = 0;
+      if (d.taxMode === 'Inclusive' && totTaxPct > 0) {
+        taxable = VX.u.r2(netLine / (1 + totTaxPct / 100));
+        gstAmt = VX.u.r2(taxable * gstRate / 100);
+        cessAmt = VX.u.r2(taxable * cessRate / 100);
+      } else {
+        taxable = netLine;
+        gstAmt = VX.u.r2(taxable * gstRate / 100);
+        cessAmt = VX.u.r2(taxable * cessRate / 100);
+      }
+      const cgst = interState ? 0 : VX.u.r2(gstAmt / 2);
+      const sgst = interState ? 0 : VX.u.r2(gstAmt - cgst);
+      const igst = interState ? gstAmt : 0;
+      const lineTotal = VX.u.r2(taxable + cgst + sgst + igst + cessAmt);
+
+      r.discAmt = discAmt; r.taxable = taxable; r.cgst = cgst; r.sgst = sgst; r.igst = igst; r.cessAmt = cessAmt; r.total = lineTotal;
+      totalQty = VX.u.r2(totalQty + q);
+      totalTaxable = VX.u.r2(totalTaxable + taxable);
+      totalCgst = VX.u.r2(totalCgst + cgst);
+      totalSgst = VX.u.r2(totalSgst + sgst);
+      totalIgst = VX.u.r2(totalIgst + igst);
+      totalCess = VX.u.r2(totalCess + cessAmt);
+
+      const hk = (r.hsn || 'NA') + '_' + gstRate;
+      if (!hsnMap[hk]) hsnMap[hk] = { hsn: r.hsn || 'NA', rate: gstRate, qty: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0, cess: 0 };
+      hsnMap[hk].qty = VX.u.r2(hsnMap[hk].qty + q);
+      hsnMap[hk].taxable = VX.u.r2(hsnMap[hk].taxable + taxable);
+      hsnMap[hk].cgst = VX.u.r2(hsnMap[hk].cgst + cgst);
+      hsnMap[hk].sgst = VX.u.r2(hsnMap[hk].sgst + sgst);
+      hsnMap[hk].igst = VX.u.r2(hsnMap[hk].igst + igst);
+      hsnMap[hk].cess = VX.u.r2(hsnMap[hk].cess + cessAmt);
+    });
+
+    const totalTax = VX.u.r2(totalCgst + totalSgst + totalIgst + totalCess);
+    const rawGrand = VX.u.r2(totalTaxable + totalTax);
+    const grandTotal = d.autoRound !== false ? Math.round(rawGrand) : rawGrand;
+    const roundOff = VX.u.r2(grandTotal - rawGrand);
+    const paid = VX.u.r2(VX.u.pos(d.paidTotal));
+    const balanceDue = VX.u.r2(grandTotal - paid);
+
+    // GSTR-1 Invoice Category (Latest Amendment: B2CL threshold reduced from ₹2.5L to ₹1 Lakh for Inter-State B2C!)
+    const hasGstin = Boolean(d.buyerGstin && d.buyerGstin.trim().length === 15);
+    const invCategory = hasGstin ? 'B2B' : ((interState && grandTotal > 100000) ? 'B2CL' : 'B2CS');
+    const ewayRequired = grandTotal >= 50000;
+
+    return { sellerCode, buyerCode, interState, totalQty, totalTaxable, totalCgst, totalSgst, totalIgst, totalCess, totalTax, roundOff, grandTotal, paid, balanceDue, invCategory, ewayRequired, hsnSummary: Object.values(hsnMap) };
+  }
+
+  function openNew(kind, existing) {
+    const f = VX.db.firm();
+    editingKind = kind || 'gst_inv';
+    if (existing) {
+      editingId = existing.id;
+      draft = JSON.parse(JSON.stringify(existing));
+    } else {
+      editingId = null;
+      draft = {
+        id: VX.u.uid('gst'), kind: editingKind, docNo: nextGstNo(editingKind),
+        date: VX.u.todayISO(), time: VX.u.nowTimeStr(),
+        partyId: '', buyerName: '', buyerGstin: '', buyerPhone: '', buyerAddress: '', buyerPincode: '',
+        placeOfSupply: f.state || '09-Uttar Pradesh',
+        taxMode: 'Exclusive', rcm: false, autoRound: true, updateStock: true,
+        deliveryDate: '', deliveryLocation: '', vehicleNo: '', transporterName: '', transporterId: '', lrNo: '', distanceKm: '',
+        ewbNo: '', ewbValidUpto: '',
+        items: [], paidTotal: 0, payMethod: 'Bank', notes: ''
+      };
+    }
+    VX.app.navTo('gst_form');
+  }
+
+  function buildGstFormHTML() {
+    if (!draft) openNew('gst_inv');
+    const f = VX.db.firm(), c = calcDraft(draft);
+    const gCheck = VX.u.validateGSTIN(draft.buyerGstin);
+    const sCheck = VX.u.validateGSTIN(f.gstin);
+    const title = editingKind === 'gst_pur' ? 'Pakka GST Purchase (ITC)' : (editingKind === 'gst_cn' ? 'GST Credit Note' : 'Pakka GST Tax Invoice');
+    const stOpts = VX.u.GST_STATES.map(s => '<option value="' + s + '" ' + (draft.placeOfSupply === s ? 'selected' : '') + '>' + s + '</option>').join('');
+
+    return VX.app.renderSubHeader(title, '#' + draft.docNo + ' • ' + c.invCategory + ' • ' + (c.interState ? 'IGST' : 'CGST+SGST'), '') +
+      '<main class="vy-content" style="padding-bottom:96px;">' +
+        (!f.gstin ? '<div class="ewb-alert-box"><span><b>Seller GSTIN खाली है!</b> Business Profile में अपना 15-अंकों का GSTIN डालें।</span><button class="btn btn-red btn-xs" onclick="VX.app.navTo(\'profile\')">Set GSTIN</button></div>' : (!sCheck.valid ? '<div class="ewb-alert-box"><span>Seller GSTIN त्रुटि: ' + VX.u.esc(sCheck.msg) + '</span></div>' : '')) +
+        (c.ewayRequired ? '<div class="ewb-alert-box" style="background:var(--amber-soft);border-color:#f59e0b;color:#92400e;"><span><b>🚚 E-Way Bill आवश्यक (Rule 138):</b> बिल ₹50,000+ है — सेव करने के बाद E-Way JSON बनाएँ।</span></div>' : '') +
+
+        '<div class="vy-card">' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr 0.85fr;gap:8px;">' +
+            '<div class="vy-field"><label>Invoice No (Max 16)</label><input class="vy-input vy-input-sm" maxlength="16" value="' + VX.u.esc(draft.docNo) + '" onchange="VX.gst.setF(\'docNo\',this.value)"></div>' +
+            '<div class="vy-field"><label>Invoice Date</label><input type="date" class="vy-input vy-input-sm" value="' + draft.date + '" onchange="VX.gst.setF(\'date\',this.value)"></div>' +
+            '<div class="vy-field"><label>Tax Mode</label><select class="vy-input vy-input-sm" onchange="VX.gst.setF(\'taxMode\',this.value)"><option ' + (draft.taxMode === 'Exclusive' ? 'selected' : '') + '>Exclusive</option><option ' + (draft.taxMode === 'Inclusive' ? 'selected' : '') + '>Inclusive</option></select></div>' +
+          '</div>' +
+
+          '<div class="vy-field vy-ac-wrap"><label>Search Buyer / Party *</label>' +
+            '<input id="gf-pq" class="vy-input vy-input-sm" autocomplete="off" placeholder="Type party name or GSTIN..." value="' + VX.u.esc(draft.buyerName || '') + '" onfocus="VX.gst.openPartyDrop(this.value)" oninput="VX.gst.filterPartyDrop(this.value)" onblur="setTimeout(()=>{const d=document.getElementById(\'gf-pdrop\');if(d)d.classList.remove(\'open\');},220)">' +
+            '<div id="gf-pdrop" class="vy-ac-drop"></div>' +
+          '</div>' +
+
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+            '<div class="vy-field"><label>Buyer GSTIN (15-Char)</label><input class="vy-input vy-input-sm" maxlength="15" placeholder="09XXXXX0000X1Z5" value="' + VX.u.esc(draft.buyerGstin || '') + '" onchange="VX.gst.setBuyerGstin(this.value)">' +
+              '<div style="font-size:0.71rem;margin-top:3px;" class="' + (gCheck.valid ? 'text-green' : 'text-red') + '">' + VX.u.esc(gCheck.msg) + '</div>' +
+            '</div>' +
+            '<div class="vy-field"><label>Place of Supply</label><select class="vy-input vy-input-sm" onchange="VX.gst.setF(\'placeOfSupply\',this.value)">' + stOpts + '</select></div>' +
+          '</div>' +
+
+          '<div style="display:grid;grid-template-columns:1fr 1fr 0.7fr;gap:8px;">' +
+            '<div class="vy-field"><label>Buyer Address</label><input class="vy-input vy-input-sm" value="' + VX.u.esc(draft.buyerAddress || '') + '" onchange="VX.gst.setF(\'buyerAddress\',this.value)"></div>' +
+            '<div class="vy-field"><label>Buyer Pincode</label><input class="vy-input vy-input-sm" maxlength="6" placeholder="251001" value="' + VX.u.esc(draft.buyerPincode || '') + '" onchange="VX.gst.setF(\'buyerPincode\',this.value)"></div>' +
+            '<div class="vy-field"><label>RCM</label><select class="vy-input vy-input-sm" onchange="VX.gst.setF(\'rcm\',this.value===\'1\')"><option value="0" ' + (!draft.rcm ? 'selected' : '') + '>No</option><option value="1" ' + (draft.rcm ? 'selected' : '') + '>Yes</option></select></div>' +
+          '</div>' +
+        '</div>' +
+
+        // Billed GST Items Card
+        '<div class="vy-card">' +
+          '<div class="vy-card-head"><h3 class="vy-card-title">GST Items (' + draft.items.length + ')</h3><button class="btn btn-blue btn-xs" onclick="VX.gst.openAddItemModal(-1)">+ Add GST Item</button></div>' +
+          (draft.items.length ? draft.items.map((r, i) =>
+            '<div style="padding:10px;background:var(--surface-2);border-radius:10px;margin-bottom:8px;border:1px solid var(--border);cursor:pointer;" onclick="VX.gst.openAddItemModal(' + i + ')">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + (i + 1) + '. ' + VX.u.esc(r.name) + '</strong><div style="display:flex;align-items:center;gap:8px;"><strong class="num text-blue">' + VX.u.inr(r.total) + '</strong><button class="btn btn-outline btn-xs" style="color:var(--red);padding:2px 6px;" onclick="event.stopPropagation();VX.gst.delItem(' + i + ')">✕</button></div></div>' +
+              '<div class="text-muted" style="font-size:0.74rem;margin-top:3px;">HSN: <b>' + VX.u.esc(r.hsn || 'MISSING') + '</b> • Qty: ' + r.qty + ' × ' + VX.u.inr(r.rate) + (r.discPct ? ' (-' + r.discPct + '%)' : '') + ' • Taxable: ' + VX.u.inr(r.taxable) + ' • GST: <b>' + r.taxRate + '%</b>' + (r.cessRate ? ' + Cess ' + r.cessRate + '%' : '') + '</div>' +
+            '</div>'
+          ).join('') : '<button class="vy-add-items-btn" onclick="VX.gst.openAddItemModal(-1)"><span class="vy-plus-circle">+</span><span>Add GST Items (HSN &amp; Tax Slab)</span></button>') +
+        '</div>' +
+
+        // Tax Summary & Transport / E-Way Preview
+        '<div class="vy-card">' +
+          '<h3 class="vy-card-title" style="margin-bottom:8px;">Tax Breakup (' + (c.interState ? 'Inter-State IGST' : 'Intra-State CGST + SGST') + ')</h3>' +
+          '<div style="display:flex;flex-direction:column;gap:5px;font-size:0.86rem;">' +
+            '<div style="display:flex;justify-content:space-between;"><span>Taxable Value</span><strong class="num">' + VX.u.inr(c.totalTaxable) + '</strong></div>' +
+            (c.interState
+              ? '<div style="display:flex;justify-content:space-between;"><span>IGST</span><strong class="num">' + VX.u.inr(c.totalIgst) + '</strong></div>'
+              : '<div style="display:flex;justify-content:space-between;"><span>CGST</span><strong class="num">' + VX.u.inr(c.totalCgst) + '</strong></div><div style="display:flex;justify-content:space-between;"><span>SGST / UTGST</span><strong class="num">' + VX.u.inr(c.totalSgst) + '</strong></div>') +
+            (c.totalCess > 0 ? '<div style="display:flex;justify-content:space-between;"><span>GST Cess</span><strong class="num">' + VX.u.inr(c.totalCess) + '</strong></div>' : '') +
+            '<div style="display:flex;justify-content:space-between;"><span>Round Off</span><span class="num">' + VX.u.inr(c.roundOff) + '</span></div>' +
+            '<div style="display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid var(--border);font-size:1.05rem;"><strong>Invoice Total</strong><strong class="num text-blue">' + VX.u.inr(c.grandTotal) + '</strong></div>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">' +
+            '<div class="vy-field" style="margin-bottom:0;"><label>Paid / Received</label><input type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (draft.paidTotal || 0) + '" onchange="VX.gst.setF(\'paidTotal\',this.value)"></div>' +
+            '<div class="vy-field" style="margin-bottom:0;"><label>Vehicle No (E-Way)</label><input class="vy-input vy-input-sm" placeholder="UP12AB1234" value="' + VX.u.esc(draft.vehicleNo || '') + '" onchange="VX.gst.setF(\'vehicleNo\',this.value.toUpperCase())"></div>' +
+          '</div>' +
+          '<label style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:0.82rem;"><span>Update Main Inventory Stock?</span><span class="vy-sw"><input type="checkbox" ' + (draft.updateStock ? 'checked' : '') + ' onchange="VX.gst.setF(\'updateStock\',this.checked)"><span class="vy-sl"></span></span></label>' +
+        '</div>' +
+      '</main>' +
+      '<div class="sale-bottom-bar">' +
+        '<button class="sbb-new" onclick="VX.gst.saveDraft(false)">Save Only</button>' +
+        '<button class="sbb-save" onclick="VX.gst.saveDraft(true)">Save &amp; Print A5</button>' +
+        '<button class="sbb-more" onclick="VX.gst.saveDraft(\'ewb\')" title="Save &amp; E-Way Bill">' + VX.ico('truck', 'svg-sm') + '</button>' +
+      '</div>';
+  }
+
+  let gstItemEditIdx = -1, gstPickedItemId = '';
+  function openAddItemModal(editIdx) {
+    gstItemEditIdx = editIdx;
+    const f = VX.db.firm();
+    if (editIdx >= 0 && draft.items[editIdx]) {
+      const r = draft.items[editIdx]; gstPickedItemId = r.itemId || '';
+      showGstItemEditor(r); return;
+    }
+    gstPickedItemId = '';
+    VX.u.modal('Add GST Item',
+      '<div class="vy-search-box" style="margin-bottom:10px;">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search item or code..." oninput="VX.gst.filterItemPick(this.value)" autofocus></div>' +
+      '<div id="gi-list">' + buildGstItemPickList('') + '</div>',
+      '<button class="btn btn-outline btn-sm" onclick="VX.gst.showCustomGstItem()">+ Custom Item</button><button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>');
+  }
+  function buildGstItemPickList(q) {
+    const f = VX.db.firm(), s = (q || '').toLowerCase();
+    return f.items.filter(it => !s || it.name.toLowerCase().includes(s) || (it.code || '').toLowerCase().includes(s)).slice(0, 20).map(it =>
+      '<div class="drill-row" onclick="VX.gst.pickGstItem(\'' + it.id + '\')"><div><strong>' + VX.u.esc(it.name) + '</strong><div class="text-muted" style="font-size:0.74rem;">HSN: ' + VX.u.esc(it.hsn || '-') + ' • Stock: ' + it.stock + ' • GST: ' + (it.taxRate || 5) + '%</div></div><strong class="num text-blue">' + VX.u.inr(editingKind === 'gst_pur' ? it.purchasePrice : it.salePrice) + ' ›</strong></div>'
+    ).join('');
+  }
+  function pickGstItem(iid) {
+    const it = VX.db.firm().items.find(x => x.id === iid); if (!it) return;
+    gstPickedItemId = it.id;
+    showGstItemEditor({ itemId: it.id, name: it.name, hsn: it.hsn || '3401', mrp: it.mrp || 0, unit: it.unit || 'Pcs', qty: 1, rate: editingKind === 'gst_pur' ? (it.purchasePrice || 0) : (it.salePrice || 0), discPct: 0, taxRate: it.taxRate != null && it.taxRate > 0 ? it.taxRate : 5, cessRate: 0 });
+  }
+  function showCustomGstItem() { gstPickedItemId = ''; showGstItemEditor({ itemId: '', name: '', hsn: '3401', mrp: 0, unit: 'Pcs', qty: 1, rate: 0, discPct: 0, taxRate: 18, cessRate: 0 }); }
+  function showGstItemEditor(r) {
+    const slabs = [0, 5, 12, 18, 28, 40];
+    VX.u.modal('GST Item Details (Latest GST 2.0 Slabs)',
+      '<div class="vy-field"><label>Item Description *</label><input id="gi-nm" class="vy-input vy-input-sm" value="' + VX.u.esc(r.name) + '"></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>HSN/SAC (4/6 digit) *</label><input id="gi-hsn" class="vy-input vy-input-sm" value="' + VX.u.esc(r.hsn || '') + '" placeholder="e.g. 3401"></div>' +
+        '<div class="vy-field"><label>Unit</label><input id="gi-u" class="vy-input vy-input-sm" value="' + VX.u.esc(r.unit || 'Pcs') + '"></div>' +
+        '<div class="vy-field"><label>MRP</label><input id="gi-mrp" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (r.mrp || 0) + '"></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>Quantity *</label><input id="gi-q" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + r.qty + '"></div>' +
+        '<div class="vy-field"><label>Rate (' + VX.u.cur() + ') *</label><input id="gi-r" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + r.rate + '"></div>' +
+        '<div class="vy-field"><label>Disc % (Pre-Tax)</label><input id="gi-d" type="number" min="0" max="100" step="any" class="vy-input vy-input-sm" value="' + (r.discPct || 0) + '"></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:8px;">' +
+        '<div class="vy-field"><label>GST Slab % (2025-26 Amendments)</label><select id="gi-tx" class="vy-input vy-input-sm">' + slabs.map(s => '<option value="' + s + '" ' + (Number(r.taxRate) === s ? 'selected' : '') + '>' + s + '%' + (s === 5 ? ' (FMCG/Soaps)' : (s === 18 ? ' (Standard)' : (s === 40 ? ' (Luxury/Sin)' : ''))) + '</option>').join('') + '</select></div>' +
+        '<div class="vy-field"><label>Cess % (Optional)</label><input id="gi-cs" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (r.cessRate || 0) + '"></div>' +
+      '</div>',
+      '<button class="btn btn-blue btn-block" onclick="VX.gst.commitGstItem()">Save GST Item</button>');
+  }
+  function commitGstItem() {
+    const nm = document.getElementById('gi-nm').value.trim(), hsn = document.getElementById('gi-hsn').value.trim();
+    const q = VX.u.pos(document.getElementById('gi-q').value), rt = VX.u.pos(document.getElementById('gi-r').value);
+    if (!nm || q <= 0) { VX.u.toast('Item Name व Quantity भरें!', 'err'); return; }
+    if (hsn && !/^\d{4,8}$/.test(hsn)) { VX.u.toast('HSN कोड 4, 6 या 8 अंकों का होना चाहिए!', 'warn'); }
+    const row = { itemId: gstPickedItemId, name: nm, hsn, unit: document.getElementById('gi-u').value.trim() || 'Pcs', mrp: VX.u.pos(document.getElementById('gi-mrp').value), qty: q, rate: rt, discPct: Math.min(100, VX.u.pos(document.getElementById('gi-d').value)), taxRate: VX.u.pos(document.getElementById('gi-tx').value), cessRate: VX.u.pos(document.getElementById('gi-cs').value) };
+    if (gstItemEditIdx >= 0) draft.items[gstItemEditIdx] = row; else draft.items.push(row);
+    VX.u.closeModal(); VX.app.render();
+  }
+
+  function saveDraft(action) {
+    if (!draft.buyerName || !draft.buyerName.trim()) { VX.u.toast('Buyer / Party Name लिखें!', 'err'); return; }
+    if (!draft.items || !draft.items.length) { VX.u.toast('कम से कम 1 GST आइटम जोड़ें!', 'err'); return; }
+    if (draft.buyerGstin && !VX.u.validateGSTIN(draft.buyerGstin).valid) { VX.u.toast('Buyer GSTIN चेकसम गलत है — कृपया जांचें!', 'err'); return; }
+    const f = VX.db.firm(), c = calcDraft(draft);
+    const rec = Object.assign({}, draft, c, { seq: editingId ? (draft.seq || Date.now()) : Date.now() });
+    const arr = editingKind === 'gst_pur' ? f.gstPurchases : (editingKind === 'gst_cn' ? f.gstCreditNotes : f.gstInvoices);
+    const stkType = editingKind === 'gst_pur' ? 'Purchase' : (editingKind === 'gst_cn' ? 'Sale Return' : 'Sale');
+
+    if (editingId) {
+      const i = arr.findIndex(x => x.id === editingId);
+      if (i >= 0) {
+        if (arr[i].updateStock) VX.db.adjustStockForInvoice({ type: stkType, items: arr[i].items }, -1);
+        arr[i] = rec;
+        if (rec.updateStock) VX.db.adjustStockForInvoice({ type: stkType, items: rec.items }, 1);
+      }
+    } else {
+      arr.push(rec);
+      if (rec.updateStock) VX.db.adjustStockForInvoice({ type: stkType, items: rec.items }, 1);
+    }
+    VX.db.save(); VX.u.toast('Pakka GST #' + rec.docNo + ' saved!', 'ok');
+    const savedId = rec.id, savedKind = editingKind;
+    editingId = null; draft = null;
+    VX.app.goBack(false);
+    if (action === true) printTaxInvoice(savedKind, savedId);
+    else if (action === 'ewb') openEwayModal(savedId);
+  }
+
+  // Exact A5 Landscape / A4 Rule-46 Compliant Pakka GST TAX INVOICE Print!
+  function printTaxInvoice(kind, id) {
+    const f = VX.db.firm();
+    const arr = kind === 'gst_pur' ? f.gstPurchases : (kind === 'gst_cn' ? f.gstCreditNotes : f.gstInvoices);
+    const inv = (arr || []).find(x => x.id === id); if (!inv) return;
+    const c = calcDraft(inv);
+    const title = kind === 'gst_cn' ? 'GST CREDIT NOTE' : (kind === 'gst_pur' ? 'PURCHASE TAX INVOICE' : 'TAX INVOICE');
+
+    const rowsHtml = (inv.items || []).map((it, idx) =>
+      '<tr>' +
+        '<td class="bos-mid">' + (idx + 1) + '</td>' +
+        '<td>' + VX.u.esc(it.name) + '</td>' +
+        '<td class="bos-mid">' + VX.u.esc(it.hsn || '-') + '</td>' +
+        '<td class="bos-num">' + it.qty + ' ' + VX.u.esc(it.unit || '') + '</td>' +
+        '<td class="bos-num">' + it.rate.toFixed(2) + '</td>' +
+        '<td class="bos-num">' + it.taxable.toFixed(2) + '</td>' +
+        '<td class="bos-num">' + it.taxRate + '%<br><small>' + (c.interState ? it.igst.toFixed(2) : (it.cgst + it.sgst).toFixed(2)) + '</small></td>' +
+        '<td class="bos-num"><b>' + it.total.toFixed(2) + '</b></td>' +
+      '</tr>'
+    ).join('');
+
+    const hsnRows = c.hsnSummary.map(h =>
+      '<tr><td>' + VX.u.esc(h.hsn) + '</td><td class="bos-num">' + h.taxable.toFixed(2) + '</td>' +
+      (c.interState
+        ? '<td class="bos-num">' + h.rate + '%</td><td class="bos-num">' + h.igst.toFixed(2) + '</td>'
+        : '<td class="bos-num">' + (h.rate/2) + '%</td><td class="bos-num">' + h.cgst.toFixed(2) + '</td><td class="bos-num">' + (h.rate/2) + '%</td><td class="bos-num">' + h.sgst.toFixed(2) + '</td>') +
+      '<td class="bos-num"><b>' + (h.cgst + h.sgst + h.igst + h.cess).toFixed(2) + '</b></td></tr>'
+    ).join('');
+
+    const html = '<div class="bos-sheet">' +
+      '<div class="bos-top-title">' + title + ' <span style="font-size:8.5pt;font-weight:400;">(Original for Recipient)</span></div>' +
+      '<table class="bos-box">' +
+        '<tr><td colspan="3" class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div><div>' + VX.u.esc(f.address || '') + ' | Phone: ' + VX.u.esc(f.phone || '-') + '</div><div><b>GSTIN:</b> ' + VX.u.esc(f.gstin || 'NOT SET') + ' | <b>State:</b> ' + VX.u.esc(f.state || '09-Uttar Pradesh') + '</div></td></tr>' +
+        '<tr>' +
+          '<td style="width:36%;"><div class="bos-subhdr">Bill To (Buyer)</div><b>' + VX.u.esc(inv.buyerName) + '</b>' + (inv.buyerAddress ? '<br>' + VX.u.esc(inv.buyerAddress) : '') + '<br>GSTIN: <b>' + VX.u.esc(inv.buyerGstin || 'Unregistered') + '</b><br>Place of Supply: ' + VX.u.esc(inv.placeOfSupply) + '</td>' +
+          '<td style="width:32%;"><div class="bos-subhdr">Transport &amp; E-Way Details</div>Vehicle No: ' + VX.u.esc(inv.vehicleNo || '-') + '<br>E-Way Bill No: <b>' + VX.u.esc(inv.ewbNo || '-') + '</b><br>Reverse Charge: ' + (inv.rcm ? 'Yes' : 'No') + '</td>' +
+          '<td style="width:32%;text-align:right;"><div class="bos-subhdr" style="text-align:right;">Invoice Details</div>Invoice No.: <b>' + VX.u.esc(inv.docNo) + '</b><br>Date: ' + VX.u.fmtDateDash(inv.date) + '<br>Type: ' + c.invCategory + '</td>' +
+        '</tr>' +
+      '</table>' +
+      '<table class="bos-items-tbl"><thead><tr><th style="width:5%;">#</th><th>Item Description</th><th style="width:10%;">HSN</th><th class="bos-num" style="width:11%;">Qty</th><th class="bos-num" style="width:11%;">Rate</th><th class="bos-num" style="width:13%;">Taxable</th><th class="bos-num" style="width:12%;">GST</th><th class="bos-num" style="width:14%;">Amount</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+      '<table class="bos-box" style="margin-top:-1px;"><tr>' +
+        '<td style="width:54%;padding:0;">' +
+          '<div class="bos-words-hdr"><b>Invoice Amount In Words</b></div><div class="bos-words-val">' + VX.u.esc(VX.u.amountInWords(c.grandTotal)) + '</div>' +
+          '<table class="bos-items-tbl" style="margin-top:0;"><thead><tr><th>HSN</th><th class="bos-num">Taxable</th>' + (c.interState ? '<th class="bos-num">IGST%</th><th class="bos-num">IGST</th>' : '<th class="bos-num">CGST%</th><th class="bos-num">CGST</th><th class="bos-num">SGST%</th><th class="bos-num">SGST</th>') + '<th class="bos-num">Tax</th></tr></thead><tbody>' + hsnRows + '</tbody></table>' +
+        '</td>' +
+        '<td style="width:46%;padding:0;">' +
+          '<div class="bos-amt-row"><span>Taxable Total</span><span>' + VX.u.inr(c.totalTaxable) + '</span></div>' +
+          (c.interState ? '<div class="bos-amt-row"><span>IGST</span><span>' + VX.u.inr(c.totalIgst) + '</span></div>' : '<div class="bos-amt-row"><span>CGST</span><span>' + VX.u.inr(c.totalCgst) + '</span></div><div class="bos-amt-row"><span>SGST</span><span>' + VX.u.inr(c.totalSgst) + '</span></div>') +
+          (c.totalCess > 0 ? '<div class="bos-amt-row"><span>Cess</span><span>' + VX.u.inr(c.totalCess) + '</span></div>' : '') +
+          '<div class="bos-amt-row"><span>Round Off</span><span>' + VX.u.inr(c.roundOff) + '</span></div>' +
+          '<div class="bos-amt-row" style="font-weight:700;font-size:10.5pt;"><span>Grand Total</span><span>' + VX.u.inr(c.grandTotal) + '</span></div>' +
+          '<div style="padding:14px 6px 4px;text-align:right;font-size:8.5pt;">For <b>' + VX.u.esc(f.name) + '</b><br><br>Authorized Signatory</div>' +
+        '</td>' +
+      '</tr></table>' +
+    '</div>';
+    VX.u.printHTML(html, 'bos-sheet');
+  }
+
+  // ==================== OFFICIAL NIC E-WAY BILL GENERATOR (JSON + DIRECT PORTAL LINKS) ====================
+  function openEwayModal(invId) {
+    const f = VX.db.firm(), inv = (f.gstInvoices || []).find(x => x.id === invId);
+    if (!inv) { VX.u.toast('पहले एक Pakka GST बिल बनाएँ!', 'warn'); return; }
+    ewbTargetId = inv.id;
+    VX.u.modal('E-Way Bill Generator — #' + inv.docNo,
+      '<div style="padding:9px 11px;background:var(--blue-soft);border-radius:10px;font-size:0.8rem;margin-bottom:10px;"><b>Bill Value:</b> ' + VX.u.inr(inv.grandTotal) + ' • <b>Buyer:</b> ' + VX.u.esc(inv.buyerName) + '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>From Pincode *</label><input id="ew-fp" class="vy-input vy-input-sm" maxlength="6" value="' + VX.u.esc(f.pincode || '251001') + '"></div>' +
+        '<div class="vy-field"><label>To Pincode *</label><input id="ew-tp" class="vy-input vy-input-sm" maxlength="6" value="' + VX.u.esc(inv.buyerPincode || '251001') + '"></div>' +
+        '<div class="vy-field"><label>Distance (km) *</label><input id="ew-km" type="number" min="1" class="vy-input vy-input-sm" value="' + VX.u.esc(inv.distanceKm || '25') + '"></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>Transport Mode</label><select id="ew-md" class="vy-input vy-input-sm"><option value="1">1 - Road</option><option value="2">2 - Rail</option><option value="3">3 - Air</option><option value="4">4 - Ship</option></select></div>' +
+        '<div class="vy-field"><label>Vehicle Number (Road)</label><input id="ew-vn" class="vy-input vy-input-sm" placeholder="UP12AB1234" value="' + VX.u.esc(inv.vehicleNo || '') + '"></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>Transporter ID (15-Char)</label><input id="ew-tid" class="vy-input vy-input-sm" maxlength="15" value="' + VX.u.esc(inv.transporterId || '') + '"></div>' +
+        '<div class="vy-field"><label>Transporter Name</label><input id="ew-tn" class="vy-input vy-input-sm" value="' + VX.u.esc(inv.transporterName || '') + '"></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>Generated 12-Digit EWB No</label><input id="ew-no" class="vy-input vy-input-sm" maxlength="12" placeholder="पोर्टल से मिलने के बाद भरें" value="' + VX.u.esc(inv.ewbNo || '') + '"></div>' +
+        '<div class="vy-field"><label>Valid Upto Date</label><input id="ew-vu" type="date" class="vy-input vy-input-sm" value="' + VX.u.esc(inv.ewbValidUpto || '') + '"></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:4px;">' +
+        '<a class="btn btn-outline btn-xs" href="https://ewaybillgst.gov.in/" target="_blank" style="text-decoration:none;">🌐 Open NIC E-Way Portal ↗</a>' +
+        '<a class="btn btn-outline btn-xs" href="https://ewaybillgst.gov.in/Others/P2PDistance.aspx" target="_blank" style="text-decoration:none;">📏 Pin Distance Tool ↗</a>' +
+      '</div>',
+      '<button class="btn btn-blue btn-sm" onclick="VX.gst.downloadNicJson()">⬇️ Download NIC E-Way JSON</button>' +
+      '<button class="btn btn-green btn-sm" onclick="VX.gst.saveEwayDetails()">Save EWB No</button>');
+  }
+
+  function saveEwayDetails(silent) {
+    const f = VX.db.firm(), inv = (f.gstInvoices || []).find(x => x.id === ewbTargetId); if (!inv) return null;
+    f.pincode = (document.getElementById('ew-fp').value || '').trim() || f.pincode;
+    inv.buyerPincode = (document.getElementById('ew-tp').value || '').trim();
+    inv.distanceKm = VX.u.pos(document.getElementById('ew-km').value) || 10;
+    inv.transMode = document.getElementById('ew-md').value || '1';
+    inv.vehicleNo = (document.getElementById('ew-vn').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    inv.transporterId = (document.getElementById('ew-tid').value || '').trim().toUpperCase();
+    inv.transporterName = (document.getElementById('ew-tn').value || '').trim();
+    inv.ewbNo = (document.getElementById('ew-no').value || '').trim();
+    inv.ewbValidUpto = document.getElementById('ew-vu').value || '';
+    VX.db.save();
+    if (!silent) { VX.u.closeModal(); VX.u.toast('E-Way Bill details saved on invoice!', 'ok'); VX.app.render(); }
+    return inv;
+  }
+
+  function downloadNicJson() {
+    const f = VX.db.firm(), inv = saveEwayDetails(true); if (!inv) return;
+    if (!f.gstin || !VX.u.validateGSTIN(f.gstin).valid) { VX.u.toast('NIC E-Way JSON के लिए Business Profile में मान्य 15-अंकों का Seller GSTIN आवश्यक है!', 'err'); return; }
+    const c = calcDraft(inv);
+    const sCode = parseInt(c.sellerCode, 10) || 9, bCode = parseInt(c.buyerCode, 10) || 9;
+    const nicPayload = {
+      version: '1.0.0621',
+      billLists: [{
+        userGstin: f.gstin.toUpperCase(),
+        supplyType: 'O', subSupplyType: 1, docType: 'INV',
+        docNo: inv.docNo, docDate: VX.u.fmtDateSlash(inv.date), transType: 1,
+        fromGstin: f.gstin.toUpperCase(), fromTrdName: f.name, fromAddr1: f.address || 'Main Market', fromPlace: f.address || 'City',
+        fromPincode: parseInt(f.pincode, 10) || 251001, fromStateCode: sCode, actualFromStateCode: sCode,
+        toGstin: (inv.buyerGstin && inv.buyerGstin.length === 15) ? inv.buyerGstin.toUpperCase() : 'URP',
+        toTrdName: inv.buyerName, toAddr1: inv.buyerAddress || 'Local', toPlace: inv.buyerAddress || 'City',
+        toPincode: parseInt(inv.buyerPincode, 10) || 251001, toStateCode: bCode, actualToStateCode: bCode,
+        totalValue: c.totalTaxable, cgstValue: c.totalCgst, sgstValue: c.totalSgst, igstValue: c.totalIgst, cessValue: c.totalCess,
+        totInvValue: c.grandTotal, transMode: parseInt(inv.transMode || '1', 10), transDistance: parseInt(inv.distanceKm || '10', 10),
+        transporterName: inv.transporterName || '', transporterId: inv.transporterId || '',
+        vehicleNo: inv.vehicleNo || '', vehicleType: 'R',
+        itemList: (inv.items || []).map((it, idx) => ({
+          itemNo: idx + 1, productName: it.name, productDesc: it.name,
+          hsnCode: parseInt(it.hsn, 10) || 3401, quantity: it.qty, qtyUnit: (it.unit || 'PCS').toUpperCase().slice(0, 3),
+          taxableAmount: it.taxable, sgstRate: c.interState ? 0 : it.taxRate / 2, cgstRate: c.interState ? 0 : it.taxRate / 2,
+          igstRate: c.interState ? it.taxRate : 0, cessRate: it.cessRate || 0
+        }))
+      }]
+    };
+    const blob = new Blob([JSON.stringify(nicPayload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = 'NIC_EWayBill_' + inv.docNo.replace(/[^a-zA-Z0-9]/g, '_') + '.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    VX.u.toast('✅ Official NIC E-Way JSON downloaded! अब ewaybillgst.gov.in पर Bulk Upload करें।', 'ok');
+  }
+
+  function exportGstrCSV(type) {
+    const f = VX.db.firm(), invs = f.gstInvoices || [];
+    if (type === 'b2b') {
+      const b2b = invs.filter(i => i.buyerGstin && i.buyerGstin.length === 15);
+      VX.u.csv('GSTR1_B2B_' + VX.u.todayISO() + '.csv', ['GSTIN of Recipient','Receiver Name','Invoice Number','Invoice Date','Invoice Value','Place of Supply','Reverse Charge','Taxable Value','IGST','CGST','SGST','Cess'], b2b.map(i => [i.buyerGstin, i.buyerName, i.docNo, VX.u.fmtDateDash(i.date), i.grandTotal, i.placeOfSupply, i.rcm?'Y':'N', i.totalTaxable, i.totalIgst, i.totalCgst, i.totalSgst, i.totalCess||0]));
+    } else if (type === 'hsn') {
+      const hm = {};
+      invs.forEach(inv => (inv.hsnSummary || calcDraft(inv).hsnSummary).forEach(h => {
+        const k = h.hsn + '_' + h.rate;
+        if (!hm[k]) hm[k] = { hsn: h.hsn, rate: h.rate, qty: 0, taxable: 0, igst: 0, cgst: 0, sgst: 0, cess: 0 };
+        hm[k].qty += h.qty; hm[k].taxable += h.taxable; hm[k].igst += h.igst; hm[k].cgst += h.cgst; hm[k].sgst += h.sgst; hm[k].cess += h.cess;
+      }));
+      VX.u.csv('GSTR1_HSN_' + VX.u.todayISO() + '.csv', ['HSN','GST Rate %','Total Qty','Taxable Value','IGST','CGST','SGST','Cess'], Object.values(hm).map(h => [h.hsn, h.rate, h.qty.toFixed(2), h.taxable.toFixed(2), h.igst.toFixed(2), h.cgst.toFixed(2), h.sgst.toFixed(2), h.cess.toFixed(2)]));
+    } else {
+      const purs = f.gstPurchases || [];
+      VX.u.csv('GSTR2B_ITC_Purchases_' + VX.u.todayISO() + '.csv', ['Supplier GSTIN','Supplier Name','Bill No','Date','Bill Value','Taxable','IGST ITC','CGST ITC','SGST ITC'], purs.map(i => [i.buyerGstin||'-', i.buyerName, i.docNo, VX.u.fmtDateDash(i.date), i.grandTotal, i.totalTaxable, i.totalIgst, i.totalCgst, i.totalSgst]));
+    }
+  }
+
+  function renderMain() {
+    const f = VX.db.firm(), invs = f.gstInvoices || [], purs = f.gstPurchases || [], cns = f.gstCreditNotes || [];
+    const outTax = VX.u.r2(invs.reduce((s, i) => s + VX.u.num(i.totalTax), 0) - cns.reduce((s, i) => s + VX.u.num(i.totalTax), 0));
+    const inItc = VX.u.r2(purs.reduce((s, i) => s + VX.u.num(i.totalTax), 0));
+    const netPay = VX.u.r2(outTax - inItc);
+    const totSale = VX.u.r2(invs.reduce((s, i) => s + VX.u.num(i.grandTotal), 0));
+    const q = gstQ.toLowerCase();
+
+    let body = '';
+    if (subTab === 'invoices' || subTab === 'purchases') {
+      const isPur = subTab === 'purchases';
+      const arr = (isPur ? purs : invs.concat(cns)).slice().reverse().filter(i => !q || (i.buyerName || '').toLowerCase().includes(q) || (i.docNo || '').toLowerCase().includes(q) || (i.buyerGstin || '').toLowerCase().includes(q));
+      body =
+        '<div class="vy-search-box" style="margin-bottom:10px;">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search GST bill, party or GSTIN..." value="' + VX.u.esc(gstQ) + '" oninput="VX.gst.setQ(this.value)"></div>' +
+        (arr.length ? arr.map(i => {
+          const kind = i.kind || (isPur ? 'gst_pur' : 'gst_inv');
+          return '<div class="vy-txn-card" onclick="VX.gst.openActions(\'' + kind + '\',\'' + i.id + '\')">' +
+            '<div class="vy-txn-top"><div><div class="vy-txn-name">' + VX.u.esc(i.buyerName) + '</div><div class="text-muted" style="font-size:0.74rem;">GSTIN: ' + VX.u.esc(i.buyerGstin || 'Unregistered') + ' • ' + VX.u.esc(i.invCategory || 'B2C') + (i.ewbNo ? ' • EWB: ' + VX.u.esc(i.ewbNo) : '') + '</div></div><div class="vy-txn-ref">#' + VX.u.esc(i.docNo) + '<br>' + VX.u.fmtDateDash(i.date) + '</div></div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding-top:8px;border-top:1px solid var(--border);font-size:0.84rem;">' +
+              '<span>Taxable: <b>' + VX.u.inr(i.totalTaxable) + '</b> • GST: <b>' + VX.u.inr(i.totalTax) + '</b></span>' +
+              '<strong class="num text-blue" style="font-size:0.96rem;">' + VX.u.inr(i.grandTotal) + '</strong>' +
+            '</div>' +
+          '</div>';
+        }).join('') : '<div class="vy-card text-muted" style="text-align:center;padding:28px;"><b>Separate Pakka GST Register</b><div style="font-size:0.82rem;margin-top:5px;">यह सेक्शन कच्चे बिलों से 100% अलग है। नीचे बटन दबाकर पहला Pakka GST बिल बनाएँ।</div></div>');
+    } else if (subTab === 'gstr') {
+      const b2bCnt = invs.filter(i => i.buyerGstin && i.buyerGstin.length === 15).length;
+      const b2clCnt = invs.filter(i => (!i.buyerGstin || i.buyerGstin.length < 15) && i.interState && i.grandTotal > 100000).length;
+      const b2csCnt = invs.length - b2bCnt - b2clCnt;
+      body =
+        '<div class="vy-card"><h3 class="vy-card-title" style="margin-bottom:10px;">GSTR-3B Monthly Tax Summary</h3>' +
+          '<div style="display:flex;flex-direction:column;gap:7px;font-size:0.88rem;">' +
+            '<div style="display:flex;justify-content:space-between;"><span>Output GST (Sales - Credit Notes)</span><strong class="num">' + VX.u.inr(outTax) + '</strong></div>' +
+            '<div style="display:flex;justify-content:space-between;"><span>Input Tax Credit (ITC from GST Purchases)</span><strong class="num text-green">-' + VX.u.inr(inItc) + '</strong></div>' +
+            '<div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border);font-size:1.02rem;"><strong>Net GST Payable / (Credit)</strong><strong class="num ' + (netPay > 0 ? 'text-red' : 'text-green') + '">' + VX.u.inr(netPay) + '</strong></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="vy-card"><h3 class="vy-card-title" style="margin-bottom:10px;">GSTR-1 Filing Ready (CA Excel Export)</h3>' +
+          '<div style="font-size:0.82rem;margin-bottom:10px;" class="text-muted">B2B: <b>' + b2bCnt + '</b> • B2CL (&gt;₹1L Inter-State): <b>' + b2clCnt + '</b> • B2CS: <b>' + b2csCnt + '</b></div>' +
+          '<div style="display:flex;flex-direction:column;gap:8px;">' +
+            '<button class="btn btn-blue btn-sm btn-block" onclick="VX.gst.exportGstrCSV(\'b2b\')">📊 Export GSTR-1 B2B (CSV for CA)</button>' +
+            '<button class="btn btn-outline btn-sm btn-block" onclick="VX.gst.exportGstrCSV(\'hsn\')">📊 Export GSTR-1 HSN Summary (CSV)</button>' +
+            '<button class="btn btn-outline btn-sm btn-block" onclick="VX.gst.exportGstrCSV(\'itc\')">📊 Export GSTR-2B Purchase ITC (CSV)</button>' +
+          '</div>' +
+        '</div>';
+    } else {
+      const ewbEligible = invs.filter(i => i.grandTotal >= 50000);
+      body =
+        '<div class="vy-card"><h3 class="vy-card-title" style="margin-bottom:8px;">Official Government GST &amp; E-Way Portals</h3>' +
+          '<a class="portal-link-card" href="https://ewaybillgst.gov.in/" target="_blank"><span>🚚 NIC Official E-Way Bill Portal (Bulk JSON Upload)</span><span>↗</span></a>' +
+          '<a class="portal-link-card" href="https://ewaybillgst.gov.in/Others/P2PDistance.aspx" target="_blank"><span>📏 Official Pin-to-Pin Distance Calculator</span><span>↗</span></a>' +
+          '<a class="portal-link-card" href="https://services.gst.gov.in/services/searchtp" target="_blank"><span>🔍 Verify Any Buyer GSTIN on GST Portal</span><span>↗</span></a>' +
+        '</div>' +
+        '<div class="vy-card"><h3 class="vy-card-title" style="margin-bottom:8px;">Invoices for E-Way Bill (' + ewbEligible.length + ' bills ₹50,000+)</h3>' +
+          (invs.length ? invs.slice().reverse().map(i => '<div class="drill-row" onclick="VX.gst.openEwayModal(\'' + i.id + '\')"><div><strong>#' + VX.u.esc(i.docNo) + ' — ' + VX.u.esc(i.buyerName) + '</strong><div class="text-muted" style="font-size:0.75rem;">' + VX.u.fmtDateDash(i.date) + ' • ' + (i.ewbNo ? ('<span class="text-green">EWB: ' + VX.u.esc(i.ewbNo) + '</span>') : (i.grandTotal >= 50000 ? '<span class="text-red">E-Way Required</span>' : 'Optional')) + '</div></div><strong class="num text-blue">' + VX.u.inr(i.grandTotal) + ' ›</strong></div>').join('') : '<div class="text-muted">पहले Pakka GST बिल बनाएँ — फिर 1 क्लिक में NIC E-Way JSON डाउनलोड करें।</div>') +
+        '</div>';
+    }
+
+    return VX.app.renderTopHeader() +
+      '<div class="gst-pill-row">' +
+        '<button class="gst-subtab ' + (subTab === 'invoices' ? 'active' : '') + '" onclick="VX.gst.setTab(\'invoices\')">Tax Bills (' + invs.length + ')</button>' +
+        '<button class="gst-subtab ' + (subTab === 'purchases' ? 'active' : '') + '" onclick="VX.gst.setTab(\'purchases\')">GST Pur (' + purs.length + ')</button>' +
+        '<button class="gst-subtab ' + (subTab === 'gstr' ? 'active' : '') + '" onclick="VX.gst.setTab(\'gstr\')">GSTR 1/3B</button>' +
+        '<button class="gst-subtab ' + (subTab === 'eway' ? 'active' : '') + '" onclick="VX.gst.setTab(\'eway\')">E-Way Bill</button>' +
+      '</div>' +
+      '<main class="vy-content">' +
+        '<div class="gst-hero">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-weight:800;font-size:0.95rem;">Pakka GST Books (Separate)</span><span class="gst-badge">GST 2.0 Ready ✓</span></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;">' +
+            '<div><div style="font-size:0.7rem;opacity:0.84;">GST Sales</div><div class="num" style="font-weight:850;font-size:0.98rem;">' + VX.u.inr(totSale) + '</div></div>' +
+            '<div><div style="font-size:0.7rem;opacity:0.84;">Output GST</div><div class="num" style="font-weight:850;font-size:0.98rem;">' + VX.u.inr(outTax) + '</div></div>' +
+            '<div><div style="font-size:0.7rem;opacity:0.84;">Net Tax Due</div><div class="num" style="font-weight:850;font-size:0.98rem;">' + VX.u.inr(netPay) + '</div></div>' +
+          '</div>' +
+        '</div>' +
+        body +
+      '</main>' +
+      '<button class="vy-fab" style="background:linear-gradient(135deg,#1d4ed8,#0891b2);" onclick="VX.gst.openNew(\'' + (subTab === 'purchases' ? 'gst_pur' : 'gst_inv') + '\')">' + VX.ico('gst', 'svg-sm') + '<span>' + (subTab === 'purchases' ? 'Add GST Purchase' : 'New Pakka GST Bill') + '</span></button>' +
+      VX.app.renderBottomNav();
+  }
+
+  function openActions(kind, id) {
+    VX.u.modal('Pakka GST Bill Options',
+      '<div style="display:flex;flex-direction:column;gap:8px;">' +
+        '<button class="btn btn-blue btn-block" onclick="VX.u.closeModal();VX.gst.printTaxInvoice(\'' + kind + '\',\'' + id + '\')">🖨️ Print A5 Tax Invoice</button>' +
+        (kind === 'gst_inv' ? '<button class="btn btn-green btn-block" onclick="VX.u.closeModal();VX.gst.openEwayModal(\'' + id + '\')">🚚 Generate E-Way Bill / NIC JSON</button>' : '') +
+        '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.gst.editBill(\'' + kind + '\',\'' + id + '\')">✏️ Edit Bill</button>' +
+        '<button class="btn btn-red btn-block" onclick="VX.u.closeModal();VX.gst.deleteBill(\'' + kind + '\',\'' + id + '\')">🗑️ Delete (to Recycle Bin)</button>' +
+      '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
+  }
+  function editBill(kind, id) { const f = VX.db.firm(), arr = kind === 'gst_pur' ? f.gstPurchases : (kind === 'gst_cn' ? f.gstCreditNotes : f.gstInvoices); const ex = arr.find(x => x.id === id); if (ex) openNew(kind, ex); }
+  function deleteBill(kind, id) {
+    if (!confirm('Move Pakka GST bill to Recycle Bin?')) return;
+    const f = VX.db.firm(), arr = kind === 'gst_pur' ? f.gstPurchases : (kind === 'gst_cn' ? f.gstCreditNotes : f.gstInvoices);
+    const i = arr.findIndex(x => x.id === id); if (i < 0) return;
+    const rec = arr[i], stkType = kind === 'gst_pur' ? 'Purchase' : (kind === 'gst_cn' ? 'Sale Return' : 'Sale');
+    if (rec.updateStock) VX.db.adjustStockForInvoice({ type: stkType, items: rec.items }, -1);
+    VX.db.moveToTrash(kind, rec, 'GST #' + rec.docNo + ' • ' + rec.buyerName);
+    arr.splice(i, 1); VX.db.save(); VX.u.toast('Moved to Recycle Bin.', 'warn'); VX.app.render();
+  }
+  function buildPartyDrop(q) {
+    const f = VX.db.firm(), s = (q || '').toLowerCase();
+    return f.parties.filter(p => !s || p.name.toLowerCase().includes(s) || (p.gstin || '').toLowerCase().includes(s)).slice(0, 15).map(p =>
+      '<div class="vy-ac-item" onmousedown="VX.gst.pickParty(\'' + p.id + '\')" onclick="VX.gst.pickParty(\'' + p.id + '\')"><div><strong>' + VX.u.esc(p.name) + '</strong><div class="text-muted" style="font-size:0.72rem;">' + VX.u.esc(p.gstin || 'Unregistered') + ' • ' + VX.u.esc(p.route || '') + '</div></div></div>'
+    ).join('');
+  }
+
+  return {
+    renderMain, buildGstFormHTML, openNew, openAddItemModal, pickGstItem, showCustomGstItem, commitGstItem, saveDraft,
+    printTaxInvoice, openEwayModal, saveEwayDetails, downloadNicJson, exportGstrCSV, openActions, editBill, deleteBill,
+    setTab: (t) => { subTab = t; VX.app.render(); },
+    setQ: (v) => { gstQ = v; VX.app.render(); },
+    setF: (k, v) => { draft[k] = ['paidTotal'].includes(k) ? VX.u.pos(v) : v; VX.app.render(); },
+    setBuyerGstin: (v) => { const g = String(v || '').trim().toUpperCase(); draft.buyerGstin = g; const ck = VX.u.validateGSTIN(g); if (ck.valid && ck.state) draft.placeOfSupply = ck.state; VX.app.render(); },
+    openPartyDrop: (q) => { const d = document.getElementById('gf-pdrop'); if (d) { d.innerHTML = buildPartyDrop(q); d.classList.add('open'); } },
+    filterPartyDrop: (q) => { draft.buyerName = q; draft.partyId = ''; const d = document.getElementById('gf-pdrop'); if (d) { d.innerHTML = buildPartyDrop(q); d.classList.add('open'); } },
+    pickParty: (pid) => { const p = VX.db.firm().parties.find(x => x.id === pid); if (!p) return; draft.partyId = p.id; draft.buyerName = p.name; draft.buyerGstin = p.gstin || ''; draft.buyerPhone = p.phone || ''; draft.buyerAddress = p.address || ''; if (p.gstin && p.gstin.length >= 2) { const st = VX.u.GST_STATES.find(x => x.startsWith(p.gstin.slice(0,2) + '-')); if (st) draft.placeOfSupply = st; } else if (p.state) draft.placeOfSupply = p.state; VX.app.render(); },
+    filterItemPick: (q) => { const el = document.getElementById('gi-list'); if (el) el.innerHTML = buildGstItemPickList(q); },
+    delItem: (i) => { draft.items.splice(i, 1); VX.app.render(); }
+  };
+})();
+/* ==================== 7. RAJVARDHAN BUSINESS APP v11.0 ENGINE (SWIPE HOME + EXACT SALE + SEARCH EVERYWHERE + DEEP DRILL-DOWN) ==================== */
 VX.app = (function() {
   let screen = 'home';
   let homeSub = 'txns', homeSwipeDir = '';
@@ -740,6 +1339,7 @@ VX.app = (function() {
     return '<header class="vy-topbar">' +
       '<button class="vy-firm-btn" onclick="VX.app.navTo(\'profile\')"><div class="vy-shop-ring">' + shopInner + '</div><div class="vy-firm-name">' + VX.u.esc(f.name) + '</div></button>' +
       '<div class="vy-top-icons">' +
+        '<button class="vy-icon-btn" onclick="VX.app.goRoot(\'sync\')" title="Backup &amp; Sync">' + VX.ico('sync', 'svg-sm') + '</button>' +
         '<button class="vy-icon-btn" onclick="VX.app.openNotifications()" title="Alerts">' + VX.ico('bell') + (lowCnt > 0 ? '<span class="vy-notif-dot"></span>' : '') + '</button>' +
         '<button class="vy-icon-btn" onclick="VX.app.navTo(\'settings\')" title="Settings">' + VX.ico('gear') + '</button>' +
         '<button class="vy-icon-btn" onclick="VX.app.showExitConfirm()" title="Exit" style="color:var(--red);">' + VX.ico('exit', 'svg-sm') + '</button>' +
@@ -755,7 +1355,7 @@ VX.app = (function() {
   }
 
   function renderBottomNav() {
-    const tabs = [['home','home','HOME'],['dashboard','dash','DASHBOARD'],['items','items','ITEMS'],['menu','menu','MENU'],['sync','sync','BACKUP']];
+    const tabs = [['home','home','HOME'],['dashboard','dash','DASHBOARD'],['gst','gst','PAKKA GST'],['items','items','ITEMS'],['menu','menu','MENU']];
     return '<nav class="vy-bottom-nav">' + tabs.map(([id, ic, lbl]) => '<button class="vy-bnav-btn ' + (screen === id ? 'active' : '') + '" onclick="VX.app.goRoot(\'' + id + '\')">' + VX.ico(ic, 'svg-sm') + '<span>' + lbl + '</span></button>').join('') + '</nav>';
   }
 
@@ -1072,8 +1672,8 @@ VX.app = (function() {
         '</div>' +
 
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
-          '<div class="vy-mfield"><span class="vy-mfield-lbl">PO Date</span><input type="date" class="vy-minput" value="' + VX.u.esc(txnDraft.poDate || '') + '" onchange="VX.app.tfSet(\'poDate\',this.value)"></div>' +
-          '<div class="vy-mfield"><span class="vy-mfield-lbl">PO Number</span><input class="vy-minput" placeholder="PO Number" value="' + VX.u.esc(txnDraft.poNumber || '') + '" onchange="VX.app.tfSet(\'poNumber\',this.value)"></div>' +
+          '<div class="vy-mfield"><span class="vy-mfield-lbl">Delivery Date</span><input type="date" class="vy-minput" value="' + VX.u.esc(txnDraft.deliveryDate || '') + '" onchange="VX.app.tfSet(\'deliveryDate\',this.value)"></div>' +
+          '<div class="vy-mfield"><span class="vy-mfield-lbl">Delivery Location</span><input class="vy-minput" placeholder="Delivery location" value="' + VX.u.esc(txnDraft.deliveryLocation || '') + '" onchange="VX.app.tfSet(\'deliveryLocation\',this.value)"></div>' +
         '</div>' +
 
         // Billed Items Summary Card (shown once items are added)
@@ -1199,7 +1799,7 @@ VX.app = (function() {
     const q = VX.u.pos(document.getElementById('iq-qty').value), rt = VX.u.pos(document.getElementById('iq-rate').value), fr = VX.u.pos(document.getElementById('iq-free').value), d = Math.min(100, VX.u.pos(document.getElementById('iq-disc').value)), tx = VX.u.pos(document.getElementById('iq-tax').value);
     if (q <= 0 && fr <= 0) { VX.u.toast('Enter valid quantity!', 'err'); return; }
     const existing = itemPickerEditIdx >= 0 ? txnDraft.items[itemPickerEditIdx] : null;
-    const row = { itemId: it ? it.id : (existing ? existing.itemId : ''), name: it ? it.name : (existing ? existing.name : 'Item'), unit: it ? (it.unit || 'Pcs') : (existing ? existing.unit : 'Pcs'), qty: q, freeQty: fr, rate: rt, purchasePrice: it ? (it.purchasePrice || 0) : (existing ? existing.purchasePrice : 0), discPct: d, taxRate: tx, taxable: 0, taxAmt: 0, total: 0 };
+    const row = { itemId: it ? it.id : (existing ? existing.itemId : ''), name: it ? it.name : (existing ? existing.name : 'Item'), mrp: it ? (it.mrp || 0) : (existing ? (existing.mrp || 0) : 0), unit: it ? (it.unit || 'Pcs') : (existing ? existing.unit : 'Pcs'), qty: q, freeQty: fr, rate: rt, purchasePrice: it ? (it.purchasePrice || 0) : (existing ? existing.purchasePrice : 0), discPct: d, taxRate: tx, taxable: 0, taxAmt: 0, total: 0 };
     if (itemPickerEditIdx >= 0) txnDraft.items[itemPickerEditIdx] = row;
     else txnDraft.items.push(row);
     // Remember party custom rate if changed on a Sale!
@@ -1285,7 +1885,7 @@ VX.app = (function() {
           '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Billed Items (' + (inv.items || []).length + ')</h3></div>' + ((inv.items || []).length ? inv.items.map((li, idx) => '<div class="drill-row" onclick="' + (li.itemId ? 'VX.app.openItem(\'' + li.itemId + '\')' : '') + '"><div><div style="font-weight:750;">' + (idx + 1) + '. ' + VX.u.esc(li.name) + '</div><div class="text-muted" style="font-size:0.76rem;">Qty: <b>' + li.qty + ' ' + VX.u.esc(li.unit || 'Pcs') + '</b>' + (li.freeQty ? ' (+' + li.freeQty + ' Free)' : '') + ' × ' + VX.u.inr(li.rate) + '</div></div><div style="text-align:right;"><strong class="num">' + VX.u.inr(li.total) + '</strong>' + (li.itemId ? '<div class="drill-hint">Stock ›</div>' : '') + '</div></div>').join('') : '<div class="text-muted" style="font-size:0.84rem;">Direct Amount Entry (No line items)</div>') + '</div>' +
           (['Estimate','Challan','Sale Order'].includes(inv.type) ? '<button class="btn btn-blue btn-block" style="margin-bottom:10px;" onclick="VX.app.convertToSale(\'' + inv.id + '\')">Convert to Sale Invoice</button>' : '') +
           '<button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteTxn(\'invoice\',\'' + inv.id + '\')">🗑️ Delete Bill</button>' +
-        '</main><div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.printTxn(\'invoice\',\'' + inv.id + '\')">🖨️ Print / PDF</button><button class="vy-bs-save" style="background:#16a34a;" onclick="VX.app.shareTxn(\'invoice\',\'' + inv.id + '\')">📲 WhatsApp</button></div>';
+        '</main><div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.printTxn(\'invoice\',\'' + inv.id + '\')">🖨️ Print A5</button><button class="vy-bs-save" style="background:#16a34a;" onclick="VX.app.shareTxn(\'invoice\',\'' + inv.id + '\')">📲 WhatsApp</button></div>';
     }
     if (activeTxnKind === 'payment') {
       const p = f.payments.find(x => x.id === activeTxnId); if (!p) { goBack(false); return ''; }
@@ -1365,6 +1965,7 @@ VX.app = (function() {
       '<div class="vy-menu-card"><div class="vy-menu-sec-hdr">My Business</div>' +
         acc('sale', 'rupee', 'Sale', '', [['Sale Invoices', "VX.app.openTxnForm('Sale')"],['Payment-In', "VX.app.openPaymentModal('In')"],['Sale Return / Credit Note', "VX.app.openTxnForm('Sale Return')"],['Estimate / Quotation', "VX.app.openTxnForm('Estimate')"],['Sale Order', "VX.app.openTxnForm('Sale Order')"],['Delivery Challan', "VX.app.openTxnForm('Challan')"]]) +
         acc('purchase', 'cart', 'Purchase', '', [['Purchase Bills', "VX.app.openTxnForm('Purchase')"],['Payment-Out', "VX.app.openPaymentModal('Out')"],['Purchase Return / Debit Note', "VX.app.openTxnForm('Purchase Return')"],['Purchase Order', "VX.app.openTxnForm('Purchase Order')"]]) +
+        row('gst', 'Pakka GST &amp; E-Way Bill', 'Separate GST 2.0 Books', "VX.app.goRoot('gst')") +
         row('wallet', 'Expenses', '', "VX.app.navTo('expenses')") +
         row('shop', 'My Online Store', '', "VX.app.shareOnlineStore()") +
         row('report', 'Reports', '', "VX.app.navTo('reports')") +
@@ -1389,7 +1990,7 @@ VX.app = (function() {
         row('shop', 'Install Mobile App', VX.pwa.isInstalled() ? 'Installed ✓' : 'Add to Home Screen', "VX.pwa.triggerInstall()") +
         row('exit', 'Exit App', 'Safe Exit Confirmation', "VX.app.showExitConfirm()") +
       '</div>' +
-      '<div class="vy-card" style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:800;">App Version</div><div class="text-muted" style="font-size:0.82rem;">' + VX.pwa.VERSION + ' • Exact Edition</div></div><button class="btn btn-outline btn-xs" onclick="VX.pwa.clearCache()">Refresh</button></div>' +
+      '<div class="vy-card" style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:800;">App Version</div><div class="text-muted" style="font-size:0.82rem;">' + VX.pwa.VERSION + ' • Rajvardhan Business App</div></div><button class="btn btn-outline btn-xs" onclick="VX.pwa.clearCache()">Refresh</button></div>' +
     '</main>' + renderBottomNav();
   }
 
@@ -1464,7 +2065,7 @@ VX.app = (function() {
     return renderTopHeader() + '<main class="vy-content">' +
       '<div class="vy-card" style="border-left:4px solid var(--blue);"><h3 class="vy-card-title" style="margin-bottom:6px;">📥 Restore Vyapar Backup (.vyb / .vxbackup)</h3><p class="text-muted" style="font-size:0.82rem;margin:0 0 12px;">अपनी Vyapar की <b>.vyb</b> फाइल या <b>.vxbackup</b> फाइल चुनें — पूरा डेटा 100% सटीक लोड हो जाएगा!</p><label class="btn btn-red btn-block" style="margin-bottom:8px;">📂 Select .vyb or .vxbackup File<input type="file" accept=".vyb,.vyp,.db,.sqlite,.vxbackup,.json" style="display:none;" onchange="VX.imp.importFile(this.files[0])"></label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-outline btn-sm" onclick="VX.db.downloadBackup()">💾 Save .vxbackup</button><button class="btn btn-outline btn-sm" onclick="VX.app.verifyData()">✅ Verify Data</button></div></div>' +
       '<div class="vy-card"><h3 class="vy-card-title" style="margin-bottom:8px;">☁️ ₹0 Google Firebase Live Cloud Sync</h3><div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div><div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div><div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-green btn-sm" onclick="VX.cloud.test()">Test</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button></div></div>' +
-      '<div class="vy-card"><div style="margin-bottom:10px;"><strong>VyaparX ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div></div>' +
+      '<div class="vy-card"><div style="margin-bottom:10px;"><strong>Rajvardhan Business App ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div></div>' +
     '</main>' + renderBottomNav();
   }
 
@@ -1475,6 +2076,8 @@ VX.app = (function() {
     else if (screen === 'dashboard') root.innerHTML = renderDashboard();
     else if (screen === 'items') root.innerHTML = renderItems();
     else if (screen === 'menu') root.innerHTML = renderMenu();
+    else if (screen === 'gst') root.innerHTML = VX.gst.renderMain();
+    else if (screen === 'gst_form') root.innerHTML = VX.gst.buildGstFormHTML();
     else if (screen === 'sync') root.innerHTML = renderSync();
     else if (screen === 'profile') root.innerHTML = renderProfile();
     else if (screen === 'settings') root.innerHTML = renderSettings();
@@ -1497,6 +2100,9 @@ VX.app = (function() {
         editingTxnId = existingInv.id;
         txnDraft = JSON.parse(JSON.stringify(existingInv));
         txnDraft.creditOrCash = (txnDraft.balanceDue <= 0.01 && txnDraft.paidTotal > 0) ? 'Cash' : 'Credit';
+        if (!['Cash','UPI','Bank','Cheque'].includes(txnDraft.payMethod)) {
+          txnDraft.payMethod = ['Cash','UPI','Bank','Cheque'].includes(txnDraft.paymentMode) ? txnDraft.paymentMode : (txnDraft.paidUpi > 0 ? 'UPI' : (txnDraft.paidBank > 0 ? 'Bank' : 'Cash'));
+        }
         if (!txnDraft.time) txnDraft.time = VX.u.nowTimeStr();
         if (!txnDraft.items) txnDraft.items = [];
       } else {
@@ -1508,7 +2114,7 @@ VX.app = (function() {
           creditOrCash: 'Credit', partyId: p ? p.id : '', partyName: p ? p.name : '',
           billingName: '', poDate: '', poNumber: '', partyPhone: p ? p.phone : '', route: p ? p.route : 'General',
           isGst: Boolean(VX.db.state.ui && VX.db.state.ui.gstEnabled),
-          items: [], manualTotal: 0, billDiscount: 0, paidTotal: 0, paymentMode: 'Cash', notes: ''
+          deliveryDate: '', deliveryLocation: '', items: [], manualTotal: 0, billDiscount: 0, paidTotal: 0, payMethod: 'Cash', paymentMode: 'Cash', notes: ''
         };
       }
       screen = 'txn_form';
@@ -1525,10 +2131,11 @@ VX.app = (function() {
     const rec = Object.assign({}, txnDraft, c, {
       partyName: pName,
       seq: editingTxnId ? (txnDraft.seq || Date.now()) : Date.now(),
-      paidCash: txnDraft.paymentMode === 'Cash' ? c.paidTotal : 0,
-      paidUpi: txnDraft.paymentMode === 'UPI' ? c.paidTotal : 0,
-      paidBank: (txnDraft.paymentMode !== 'Cash' && txnDraft.paymentMode !== 'UPI') ? c.paidTotal : 0,
-      paymentMode: c.paidTotal >= c.grandTotal ? txnDraft.paymentMode : (c.paidTotal > 0 ? 'Split' : 'Credit')
+      payMethod: ['Cash','UPI','Bank','Cheque'].includes(txnDraft.payMethod) ? txnDraft.payMethod : 'Cash',
+      paidCash: (txnDraft.payMethod || 'Cash') === 'Cash' ? c.paidTotal : 0,
+      paidUpi: txnDraft.payMethod === 'UPI' ? c.paidTotal : 0,
+      paidBank: (txnDraft.payMethod === 'Bank') ? c.paidTotal : 0,
+      paymentMode: c.paidTotal >= c.grandTotal ? (txnDraft.payMethod || 'Cash') : (c.paidTotal > 0 ? 'Split' : 'Credit')
     });
     if (editingTxnId) {
       const idx = f.invoices.findIndex(x => x.id === editingTxnId);
@@ -1541,7 +2148,7 @@ VX.app = (function() {
     editingTxnId = null; txnDraft = null;
     if (mode === 'new') {
       // Directly start next fresh invoice without stacking!
-      txnDraft = { id: VX.u.uid('inv'), type: savedType, docNo: VX.db.nextDocNo(savedType), date: VX.u.todayISO(), time: VX.u.nowTimeStr(), creditOrCash: 'Credit', partyId: '', partyName: '', billingName: '', poDate: '', poNumber: '', partyPhone: '', route: 'General', isGst: Boolean(VX.db.state.ui && VX.db.state.ui.gstEnabled), items: [], manualTotal: 0, billDiscount: 0, paidTotal: 0, paymentMode: 'Cash', notes: '' };
+      txnDraft = { id: VX.u.uid('inv'), type: savedType, docNo: VX.db.nextDocNo(savedType), date: VX.u.todayISO(), time: VX.u.nowTimeStr(), creditOrCash: 'Credit', partyId: '', partyName: '', billingName: '', poDate: '', poNumber: '', partyPhone: '', route: 'General', isGst: Boolean(VX.db.state.ui && VX.db.state.ui.gstEnabled), deliveryDate: '', deliveryLocation: '', items: [], manualTotal: 0, billDiscount: 0, paidTotal: 0, payMethod: 'Cash', paymentMode: 'Cash', notes: '' };
       render(); window.scrollTo(0, 0);
       return;
     }
@@ -1554,7 +2161,7 @@ VX.app = (function() {
   function openSaveMoreSheet() {
     VX.u.modal('Save Options',
       '<div style="display:flex;flex-direction:column;gap:9px;">' +
-        '<button class="btn btn-blue btn-block" onclick="VX.u.closeModal();VX.app.saveTxnForm(\'print\')">🖨️ Save &amp; Print A4 PDF</button>' +
+        '<button class="btn btn-blue btn-block" onclick="VX.u.closeModal();VX.app.saveTxnForm(\'print\')">🖨️ Save &amp; Print A5 (Bill of Supply)</button>' +
         '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.app.saveTxnForm(\'thermal\')">🧾 Save &amp; Thermal Print (80mm)</button>' +
         '<button class="btn btn-wa btn-block" onclick="VX.u.closeModal();VX.app.saveTxnForm(\'wa\')">📲 Save &amp; Share on WhatsApp</button>' +
       '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
@@ -1713,14 +2320,69 @@ VX.app = (function() {
     const f = VX.db.firm();
     if (kind === 'invoice') {
       const inv = f.invoices.find(x => x.id === id); if (!inv) return;
-      const rows = (inv.items || []).map((it, i) => '<tr><td>' + (i + 1) + '</td><td>' + VX.u.esc(it.name) + '</td><td style="text-align:right;">' + it.qty + (it.freeQty ? ' (+' + it.freeQty + ')' : '') + '</td><td style="text-align:right;">' + it.rate.toFixed(2) + '</td><td style="text-align:right;">' + it.total.toFixed(2) + '</td></tr>').join('');
-      VX.u.printHTML('<div style="border:2px solid #1e293b;padding:14px;"><h2 style="margin:0;color:#0b74de;">' + VX.u.esc(f.name) + '</h2><div>' + VX.u.esc(f.address) + ' | Ph: ' + VX.u.esc(f.phone) + '</div><hr><div><b>' + VX.u.esc(inv.type) + ' #' + VX.u.esc(inv.docNo) + '</b> | Date: ' + VX.u.fmtDateVy(inv.date) + '<br>Party: <b>' + VX.u.esc(inv.partyName) + '</b></div>' + (rows ? '<table class="p-tbl"><thead><tr><th>#</th><th>Item</th><th style="text-align:right;">Qty</th><th style="text-align:right;">Rate</th><th style="text-align:right;">Amount</th></tr></thead><tbody>' + rows + '</tbody></table>' : '') + '<div style="text-align:right;margin-top:10px;"><b>Total: ' + VX.u.inr(inv.grandTotal) + '</b><br>Paid: ' + VX.u.inr(inv.paidTotal) + ' | Balance: ' + VX.u.inr(inv.balanceDue) + '</div></div>', cls || 'p-a4');
+      if (cls === 'p-th80') {
+        const thRows = (inv.items || []).map(it => '<tr><td>' + VX.u.esc(it.name) + '</td><td style="text-align:right;">' + it.qty + '</td><td style="text-align:right;">' + it.rate.toFixed(2) + '</td><td style="text-align:right;">' + it.total.toFixed(2) + '</td></tr>').join('');
+        VX.u.printHTML('<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;"><b>' + VX.u.esc(f.name) + '</b><br>' + VX.u.esc(f.address || '') + '<br>Ph: ' + VX.u.esc(f.phone || '') + '</div><div style="margin:5px 0;">Bill: <b>' + VX.u.esc(inv.docNo) + '</b> | ' + VX.u.fmtDateDash(inv.date) + '<br>To: <b>' + VX.u.esc(inv.partyName) + '</b></div><table style="width:100%;font-size:10px;border-collapse:collapse;"><thead><tr style="border-bottom:1px dashed #000;"><th style="text-align:left;">Item</th><th style="text-align:right;">Qty</th><th style="text-align:right;">Rate</th><th style="text-align:right;">Amt</th></tr></thead><tbody>' + thRows + '</tbody></table><div style="border-top:1px dashed #000;margin-top:6px;padding-top:6px;text-align:right;"><b>Total: ' + VX.u.inr(inv.grandTotal) + '</b><br>Paid: ' + VX.u.inr(inv.paidTotal) + ' | Bal: ' + VX.u.inr(inv.balanceDue) + '</div>', 'p-th80');
+        return;
+      }
+      // EXACT A5 LANDSCAPE "Bill of Supply" MATCHING 75889.jpg!
+      const title = inv.type === 'Sale' ? 'Bill of Supply' : inv.type;
+      let totalQty = 0;
+      const itemRows = (inv.items || []).map((li, idx) => {
+        const master = li.itemId ? f.items.find(x => x.id === li.itemId) : f.items.find(x => (x.name || '').toLowerCase() === (li.name || '').toLowerCase());
+        const mrpVal = VX.u.pos(li.mrp || (master && master.mrp) || 0);
+        totalQty = VX.u.r2(totalQty + VX.u.pos(li.qty) + VX.u.pos(li.freeQty));
+        return '<tr>' +
+          '<td style="width:5%;">' + (idx + 1) + '</td>' +
+          '<td style="width:40%;">' + VX.u.esc(li.name) + (li.freeQty ? ' (+' + li.freeQty + ' Free)' : '') + '</td>' +
+          '<td class="bos-num" style="width:13%;">' + (mrpVal > 0 ? mrpVal.toFixed(2) : '-') + '</td>' +
+          '<td class="bos-num" style="width:12%;">' + li.qty + '</td>' +
+          '<td class="bos-num" style="width:14%;">' + VX.u.inr(li.rate) + '</td>' +
+          '<td class="bos-num" style="width:16%;">' + VX.u.inr(li.total) + '</td>' +
+        '</tr>';
+      }).join('');
+
+      const words = VX.u.amountInWords(inv.grandTotal);
+      const html = '<div class="bos-sheet">' +
+        '<div class="bos-top-title">' + VX.u.esc(title) + '</div>' +
+        '<table class="bos-box">' +
+          '<tr><td colspan="3" class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div>' + (f.address ? '<div>' + VX.u.esc(f.address) + '</div>' : '') + (f.phone ? '<div>Phone no.: ' + VX.u.esc(f.phone) + '</div>' : '') + '</td></tr>' +
+          '<tr>' +
+            '<td style="width:37%;padding:0;"><div style="padding:3px 6px;border-bottom:1px solid #222;">Bill To</div><div style="padding:5px 6px;"><b>' + VX.u.esc(inv.billingName || inv.partyName) + '</b>' + (inv.partyPhone ? '<br>Ph: ' + VX.u.esc(inv.partyPhone) : '') + '</div></td>' +
+            '<td style="width:33%;padding:0;"><div style="padding:3px 6px;border-bottom:1px solid #222;">Transportation Details</div><div style="padding:5px 6px;">Delivery Date: ' + VX.u.esc(inv.deliveryDate ? VX.u.fmtDateDash(inv.deliveryDate) : '') + '<br>Delivery location: ' + VX.u.esc(inv.deliveryLocation || '') + '</div></td>' +
+            '<td style="width:30%;padding:0;text-align:right;"><div style="padding:3px 6px;border-bottom:1px solid #222;">Invoice Details</div><div style="padding:5px 6px;">Invoice No.: ' + VX.u.esc(inv.docNo) + '<br>Date: ' + VX.u.fmtDateDash(inv.date) + '<br>Time: ' + VX.u.esc(inv.time || VX.u.nowTimeStr()) + '</div></td>' +
+          '</tr>' +
+        '</table>' +
+        '<table class="bos-items-tbl">' +
+          '<thead><tr><th style="text-align:left;width:5%;">#</th><th style="text-align:left;width:40%;">Item Name</th><th class="bos-num" style="width:13%;">MRP</th><th class="bos-num" style="width:12%;">Quantity</th><th class="bos-num" style="width:14%;">Price/ Unit</th><th class="bos-num" style="width:16%;">Amount</th></tr></thead>' +
+          '<tbody>' + itemRows +
+            '<tr><td></td><td><b>Total</b></td><td></td><td class="bos-num"><b>' + totalQty + '</b></td><td></td><td class="bos-num"><b>' + VX.u.inr(inv.subTotal || inv.grandTotal) + '</b></td></tr>' +
+          '</tbody>' +
+        '</table>' +
+        '<table class="bos-box" style="margin-top:-1px;"><tr>' +
+          '<td style="width:50%;padding:0;vertical-align:bottom;">' +
+            '<div style="border-top:1px solid #222;margin-top:34px;">' +
+              '<div class="bos-words-hdr">Invoice Amount In Words</div>' +
+              '<div class="bos-words-val">' + VX.u.esc(words) + '</div>' +
+            '</div>' +
+          '</td>' +
+          '<td style="width:50%;padding:0;">' +
+            '<div class="bos-amt-row" style="border-bottom:none;"><span>Amounts</span><span></span></div>' +
+            '<div class="bos-amt-row"><span>Sub Total</span><span>' + VX.u.inr(inv.subTotal || inv.grandTotal) + '</span></div>' +
+            (inv.billDiscount > 0 ? '<div class="bos-amt-row"><span>Discount</span><span>-' + VX.u.inr(inv.billDiscount) + '</span></div>' : '') +
+            '<div class="bos-amt-row"><span><b>Total</b></span><span><b>' + VX.u.inr(inv.grandTotal) + '</b></span></div>' +
+            (inv.paidTotal > 0 ? '<div class="bos-amt-row"><span>Received</span><span>' + VX.u.inr(inv.paidTotal) + '</span></div>' : '') +
+            '<div class="bos-amt-row"><span>Balance</span><span>' + VX.u.inr(inv.balanceDue) + '</span></div>' +
+          '</td>' +
+        '</tr></table>' +
+      '</div>';
+      VX.u.printHTML(html, 'bos-sheet');
     } else if (kind === 'payment') {
       const p = f.payments.find(x => x.id === id); if (!p) return;
-      VX.u.printHTML('<div style="border:2px solid #1e293b;padding:16px;"><h2 style="margin:0;">' + VX.u.esc(f.name) + ' — Payment Receipt</h2><p>Receipt: <b>#' + VX.u.esc(p.refNo || '-') + '</b> | Date: ' + VX.u.fmtDateVy(p.date) + '</p><p>Party: <b>' + VX.u.esc(p.partyName) + '</b></p><h3>Amount: ' + VX.u.inr(p.amount) + ' (' + VX.u.esc(p.mode || 'Cash') + ')</h3></div>', 'p-a4');
+      VX.u.printHTML('<div class="bos-sheet"><div class="bos-top-title">Payment Receipt</div><table class="bos-box"><tr><td colspan="2" class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div><div>' + VX.u.esc(f.address || '') + ' • Ph: ' + VX.u.esc(f.phone || '') + '</div></td></tr><tr><td><b>Party:</b> ' + VX.u.esc(p.partyName) + '</td><td style="text-align:right;">Receipt: <b>#' + VX.u.esc(p.refNo || '-') + '</b><br>Date: ' + VX.u.fmtDateDash(p.date) + '</td></tr><tr><td colspan="2" style="padding:12px;"><b>Amount Received: ' + VX.u.inr(p.amount) + '</b> (' + VX.u.esc(p.mode || 'Cash') + ')<br>In Words: ' + VX.u.esc(VX.u.amountInWords(p.amount)) + '</td></tr></table></div>', 'bos-sheet');
     } else {
       const e = f.expenses.find(x => x.id === id); if (!e) return;
-      VX.u.printHTML('<div style="border:1px solid #333;padding:14px;"><h3>' + VX.u.esc(f.name) + ' — Expense Voucher</h3><p>' + VX.u.esc(e.category) + ' | ' + VX.u.fmtDateVy(e.date) + '</p><h2>' + VX.u.inr(e.amount) + '</h2><p>' + VX.u.esc(e.notes || '') + '</p></div>', 'p-a4');
+      VX.u.printHTML('<div class="bos-sheet"><div class="bos-top-title">Expense Voucher</div><table class="bos-box"><tr><td class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div></td></tr><tr><td style="padding:10px;">Category: <b>' + VX.u.esc(e.category) + '</b> | Date: ' + VX.u.fmtDateDash(e.date) + '<br><h3>Amount: ' + VX.u.inr(e.amount) + ' (' + VX.u.esc(e.mode || 'Cash') + ')</h3><div>' + VX.u.esc(e.notes || '') + '</div></td></tr></table></div>', 'bos-sheet');
     }
   }
 
@@ -1769,7 +2431,7 @@ VX.app = (function() {
     VX.u.modal('Transaction Actions',
       '<div style="display:flex;flex-direction:column;gap:8px;">' +
         '<button class="btn btn-blue btn-block" onclick="VX.u.closeModal();VX.app.openTxnDetail(\'' + kind + '\',\'' + id + '\')">🔍 Open Source Voucher</button>' +
-        '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.app.printTxn(\'' + kind + '\',\'' + id + '\')">🖨️ Print / PDF</button>' +
+        '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.app.printTxn(\'' + kind + '\',\'' + id + '\')">🖨️ Print A5</button>' +
         '<button class="btn btn-wa btn-block" onclick="VX.u.closeModal();VX.app.shareTxn(\'' + kind + '\',\'' + id + '\')">📲 WhatsApp Share</button>' +
         '<button class="btn btn-red btn-block" onclick="VX.u.closeModal();VX.app.deleteTxn(\'' + kind + '\',\'' + id + '\')">🗑️ Delete</button>' +
       '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
@@ -1815,12 +2477,12 @@ VX.app = (function() {
     render();
     VX.cloud.startDaily6PM();
     if (VX.cloud.ready()) VX.cloud.pull(true);
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=10.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=11.0.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
   return {
-    goRoot, goBack, showExitConfirm, confirmExitYes, render,
+    goRoot, goBack, showExitConfirm, confirmExitYes, render, renderTopHeader, renderSubHeader, renderBottomNav,
     navTo: (s) => pushView(() => { screen = s; activeReport = ''; }),
     openDrill: (kind, title, arg) => pushView(() => { drillSpec = { kind, title, arg }; drillQ = ''; screen = 'source_drill'; }),
     openTxnDetail: (kind, id) => pushView(() => { activeTxnKind = kind; activeTxnId = id; screen = 'txn_detail'; }),

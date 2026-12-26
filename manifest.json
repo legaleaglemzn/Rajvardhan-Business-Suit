@@ -1,8 +1,8 @@
 {
   "id": "./index.html",
-  "name": "VyaparX — Business Billing, Khata & Inventory",
-  "short_name": "VyaparX",
-  "description": "Exact Vyapar-Experience Indian GST Billing, Swipeable Khata, Searchable Sale & Item Pickers, Deep Drill-Down Reports & .vyb Backup Sync.",
+  "name": "Rajvardhan Business App",
+  "short_name": "Rajvardhan Biz",
+  "description": "Rajvardhan Business App — Kachcha Billing (A5 Print), Dedicated Pakka GST Tax Invoices, E-Way Bill JSON, Khata, Inventory & Free Cloud Sync.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
