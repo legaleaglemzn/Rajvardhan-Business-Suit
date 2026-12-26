@@ -879,7 +879,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '23.1.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '23.2.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -1681,7 +1681,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v23.1.0';
+  const VERSION = 'v23.2.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -1702,7 +1702,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=23.1.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=23.2.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -2679,11 +2679,22 @@ VX.ops = (function() {
     '</div>';
   }
 
+  function getBackupSnoozeUntil() {
+    try { const sv = Number(sessionStorage.getItem('RBA_BK_SNOOZE') || '0'); if (sv > backupSnoozeUntil) backupSnoozeUntil = sv; } catch (e) {}
+    return backupSnoozeUntil;
+  }
+  function snoozeBackup10() {
+    backupSnoozeUntil = Date.now() + 600000; // 10 minutes exact!
+    try { sessionStorage.setItem('RBA_BK_SNOOZE', String(backupSnoozeUntil)); } catch (e) {}
+    VX.u.toast('⏳ 10 मिनट के लिए बैकअप स्नूज़ किया गया — अब आप आराम से काम कर सकते हैं।', 'ok');
+    VX.app.render();
+  }
   function isBackupFrozen() {
     if (VX.staff.isStaffMode() || isSupervisorMode() || wipedLocked) return false;
     const f = VX.db.firm(); if (!f || f.backupFreezeEnabled === false) return false;
     const now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
     if (mins < 1110) return false;
+    if (Date.now() < getBackupSnoozeUntil()) return false;
     return f.lastLocalBackupDate !== VX.u.todayISO();
   }
   function playBackupAlarm() {
@@ -2719,7 +2730,7 @@ VX.ops = (function() {
       '</div>' +
       '<button class="btn btn-green btn-block" style="font-size:1rem;padding:13px;margin-bottom:9px;" onclick="VX.db.downloadBackup()">💾 आज का .vxbackup डाउनलोड करें (Unlock)</button>' +
       '<button class="btn btn-blue btn-sm btn-block" style="margin-bottom:9px;" onclick="VX.sec.downloadEncryptedBackup()">🔐 पासवर्ड-लॉक्ड AES बैकअप डाउनलोड करें</button>' +
-      '<button class="btn btn-outline btn-xs btn-block" style="margin-bottom:8px;color:#334155;" onclick="VX.ops.snoozeBackup30()">⏳ 30 मिनट बाद बैकअप लूँगा (अभी ऐप खोलें)</button>' +
+      '<div style="padding:10px 12px;margin-bottom:10px;border-radius:12px;background:#eff6ff;border:1.5px solid #93c5fd;"><div style="font-size:0.8rem;color:#1e3a8a;font-weight:750;margin-bottom:6px;">अभी ज़रूरी काम है? बाद में बैकअप लेने के लिए:</div><button class="btn btn-blue btn-sm btn-block" onclick="VX.ops.snoozeBackup10()">⏳ 10 मिनट के लिए स्नूज़ करें (अभी ऐप खोलें)</button></div>' +
       '<div style="font-size:0.78rem;color:#64748b;margin-top:4px;">डाउनलोड के बाद फाइल को Google Drive या अपने निजी WhatsApp पर सेव कर लें।</div>' +
     '</div></div>';
   }
@@ -2757,7 +2768,7 @@ VX.ops = (function() {
         });
       }
       const f = VX.db.firm();
-      if (f && f.backupFreezeEnabled !== false && f.lastLocalBackupDate !== td && (hr * 60 + mn) >= 1110) {
+      if (isBackupFrozen()) {
         const root = document.getElementById('vy-root');
         if (root && !root.querySelector('.backup-freeze-screen')) VX.app.render();
         if (hr >= 20 && alarmPlayedDate !== td) {
@@ -3030,7 +3041,7 @@ VX.ops = (function() {
 
   return {
     DAYS_HI, checkSupervisorUrl, isSupervisorMode, enterSupervisorPreview, exitSupervisorMode, buildSupervisorLink, shareSupervisorLinkToFather, renderSupervisorScreen,
-    isBackupFrozen, snoozeBackup30: () => { backupSnoozeUntil = Date.now() + 1800000; VX.u.toast('⏳ 30 मिनट के लिए अनलॉक किया गया।', 'warn'); VX.app.render(); }, playBackupAlarm, sendBrowserNotif, requestNotifPermission, renderBackupFreezeScreen,
+    isBackupFrozen, snoozeBackup10, snoozeBackup30: snoozeBackup10, playBackupAlarm, sendBrowserNotif, requestNotifPermission, renderBackupFreezeScreen,
     getActiveGstReminders, renderGstReminderBanners, markGstFiled, startReminderScheduler,
     archiveOldMedia, revokeStaffId, unrevokeStaffId, checkAndExecuteRemoteWipe, isWipedLocked, renderWipedScreen,
     getRouteCfg, isRouteClosedOn, getExpectedStdKm, openRouteConfigModal, deleteRouteConfig, saveRouteConfigModal,
@@ -6043,7 +6054,9 @@ VX.app = (function() {
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
     const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : VX.ico('shop', 'svg-sm');
     const staffBar = inStaff ? '<div class="staff-banner-mode"><span>👷 Staff Mode: ' + VX.u.esc(sess.staffName) + (sess.previewing ? ' (Owner Preview)' : '') + '</span><button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="VX.staff.exitStaffPreview()">' + (sess.previewing ? 'Exit Preview' : 'Switch/Logout') + '</button></div>' : '';
-    return staffBar + '<header class="vy-topbar">' +
+    const gstRemHtml = (!inStaff && VX.ops && !VX.ops.isSupervisorMode()) ? VX.ops.renderGstReminderBanners() : '';
+    const staffWm = inStaff ? '<div class="staff-wm-overlay">' + Array(8).fill('<div class="staff-wm-txt">' + VX.u.esc(sess.staffName + ' • ' + VX.u.fmtDateDash(VX.u.todayISO())) + '</div>').join('') + '</div>' : '';
+    return staffWm + staffBar + '<header class="vy-topbar">' +
       '<button class="vy-firm-btn" onclick="' + (inStaff ? "VX.app.goRoot('staff')" : "VX.app.navTo('profile')") + '"><div class="vy-shop-ring">' + shopInner + '</div><div class="vy-firm-name">' + VX.u.esc(f.name) + '</div>' + (!inStaff ? VX.help.btn('firm_profile') : '') + '</button>' +
       '<div class="vy-top-icons">' +
         '<button class="lang-pill-btn" onclick="VX.lang.toggle()" title="Switch Hindi / English">' + (VX.lang.cur() === 'hi' ? 'EN' : 'हिं') + '</button>' +
@@ -7768,7 +7781,7 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     VX.ops.startReminderScheduler();
     if (VX.cloud.ready()) VX.cloud.pull(true);
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=23.1.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=23.2.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
