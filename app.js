@@ -320,7 +320,7 @@ VX.help = (function() {
       '<div class="help-sec help-how"><strong>यह क्या करेगा / कैसे करें?</strong><div style="margin-top:3px;">' + VX.u.esc(x.h) + '</div></div>' +
       (x.l ? '<div class="help-sec help-law"><strong>⚖️ कानूनी आधार व सोर्स (GST / E-Way Law):</strong><div style="margin-top:3px;">' + VX.u.esc(x.l) + '</div></div>' : '') +
       (x.warn ? '<div class="help-sec help-warn"><strong>⚠️ विशेष सावधानी (गलती से बचें):</strong><div style="margin-top:3px;">' + VX.u.esc(x.warn) + '</div></div>' : ''),
-      '<button class="btn btn-outline btn-sm" onclick="VX.help.speak(\'' + VX.u.esc(k) + '\')">🔊 आवाज़ में सुनें</button>' +
+      '<button class="btn btn-outline btn-sm" onclick="VX.help.speak(\'' + VX.u.jsStr(k) + '\')">🔊 आवाज़ में सुनें</button>' +
       '<button class="btn btn-blue btn-sm" onclick="if(\'speechSynthesis\' in window)speechSynthesis.cancel();VX.u.closeModal()">समझ गया ✓</button>',
       true
     );
@@ -334,6 +334,8 @@ VX.u = (function() {
   function uid(p) { return (p || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6); }
   function todayISO() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function esc(s) { return s == null ? '' : String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function jsStr(s) { return esc(s).replace(/\\/g, '\\\\').replace(/&#39;/g, "\\'"); }
+  function val(id) { const el = document.getElementById(id); return el ? String(el.value == null ? '' : el.value) : ''; }
   function r2(n) { const x = Number(n); if (!isFinite(x)) return 0; const v = Math.round((x + Number.EPSILON) * 100) / 100; return Object.is(v, -0) ? 0 : v; }
   function num(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[₹,\s]/g, '')); return isNaN(n) ? 0 : n; }
   function pos(v) { return Math.max(0, num(v)); }
@@ -360,6 +362,7 @@ VX.u = (function() {
     const rupees = Math.floor(val), paise = Math.round((val - rupees) * 100);
     if (rupees === 0 && paise === 0) return 'Zero Rupees only';
     let s = '';
+    if (!isFinite(rupees)) return 'Zero Rupees only';
     const cr = Math.floor(rupees / 10000000), lk = Math.floor((rupees % 10000000) / 100000), th = Math.floor((rupees % 100000) / 1000), rem = rupees % 1000;
     if (cr) s += three(cr) + ' Crore ';
     if (lk) s += two(lk) + ' Lakh ';
@@ -421,7 +424,7 @@ VX.u = (function() {
     r.innerHTML = '<div class="' + (cls || 'p-a4') + '">' + html + '</div>';
     setTimeout(() => { try { window.print(); } catch (e) {} }, 140);
   }
-  function wa(phone, msg) { const c = String(phone || '').replace(/\D/g, ''), wc = c.length === 10 ? '91' + c : c; window.open('https://wa.me/' + wc + '?text=' + encodeURIComponent(msg), '_blank'); }
+  function wa(phone, msg) { let c = String(phone || '').replace(/\D/g, ''); if (c.length === 11 && c.startsWith('0')) c = c.slice(1); const wc = c.length === 10 ? '91' + c : c; window.open('https://wa.me/' + wc + '?text=' + encodeURIComponent(msg || ''), '_blank'); }
   function csv(filename, headers, rows) {
     const ec = (v) => { const s = v == null ? '' : String(v); return (s.includes(',') || s.includes('"') || s.includes('\n')) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const blob = new Blob(['\uFEFF' + [headers.map(ec).join(',')].concat(rows.map(r => r.map(ec).join(','))).join('\r\n')], { type: 'text/csv;charset=utf-8;' });
@@ -430,14 +433,15 @@ VX.u = (function() {
   function excelDate(val) {
     if (val == null || val === '') return todayISO();
     const s = String(val).trim();
-    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    if (val instanceof Date && !isNaN(val.getTime())) return val.getFullYear() + '-' + String(val.getMonth() + 1).padStart(2, '0') + '-' + String(val.getDate()).padStart(2, '0');
+    if (/^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}/.test(s)) { const p = s.slice(0, 10).split(/[\/\-]/); return p[0] + '-' + p[1].padStart(2, '0') + '-' + p[2].padStart(2, '0'); }
     const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
     if (m) return (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
     const n = Number(s);
     if (!isNaN(n) && n > 25000 && n < 65000) return new Date((n - 25569) * 86400000).toISOString().slice(0, 10);
     return todayISO();
   }
-  return { MON, GST_STATES, uid, todayISO, nowTimeStr, fmtDateSlash, fmtDateDash, amountInWords, validateGSTIN, stateCodeFrom, esc, r2, num, pos, cur, inr, fmtDateVy, toast, isModalOpen, modal, closeModal, printHTML, wa, csv, excelDate };
+  return { MON, GST_STATES, uid, todayISO, nowTimeStr, fmtDateSlash, fmtDateDash, amountInWords, validateGSTIN, stateCodeFrom, esc, jsStr, val, r2, num, pos, cur, inr, fmtDateVy, toast, isModalOpen, modal, closeModal, printHTML, wa, csv, excelDate };
 })();
 
 /* ==================== 3. CONCRETE TRIPLE-SAFE DATABASE + EXACT ACCOUNTING ENGINE ==================== */
@@ -465,16 +469,16 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '15.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '16.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
   }
 
   let state = null, idb = null;
-  function openIDB() { return new Promise((res) => { if (!window.indexedDB) return res(null); try { const r = indexedDB.open(IDB_NAME, 1); r.onupgradeneeded = (e) => { if (!e.target.result.objectStoreNames.contains(IDB_STORE)) e.target.result.createObjectStore(IDB_STORE); }; r.onsuccess = (e) => { idb = e.target.result; res(idb); }; r.onerror = () => res(null); } catch (e) { res(null); } }); }
+  function openIDB() { return new Promise((res) => { if (!window.indexedDB) return res(null); let done = false; const fin = (v) => { if (!done) { done = true; res(v); } }; const t = setTimeout(() => fin(null), 2200); try { const r = indexedDB.open(IDB_NAME, 1); r.onupgradeneeded = (e) => { if (!e.target.result.objectStoreNames.contains(IDB_STORE)) e.target.result.createObjectStore(IDB_STORE); }; r.onsuccess = (e) => { clearTimeout(t); idb = e.target.result; fin(idb); }; r.onerror = () => { clearTimeout(t); fin(null); }; r.onblocked = () => { clearTimeout(t); fin(null); }; } catch (e) { clearTimeout(t); fin(null); } }); }
   async function idbPut(k, v) { try { const d = idb || await openIDB(); if (d) d.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(v, k); } catch (e) {} }
-  function idbGet(k) { return new Promise(async (res) => { try { const d = idb || await openIDB(); if (!d) return res(null); const r = d.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch (e) { res(null); } }); }
+  function idbGet(k) { return new Promise(async (res) => { let done = false; const fin = (v) => { if (!done) { done = true; res(v); } }; const t = setTimeout(() => fin(null), 2200); try { const d = idb || await openIDB(); if (!d) { clearTimeout(t); return fin(null); } const r = d.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(k); r.onsuccess = () => { clearTimeout(t); fin(r.result || null); }; r.onerror = () => { clearTimeout(t); fin(null); }; } catch (e) { clearTimeout(t); fin(null); } }); }
 
   async function init() {
     let loaded = null;
@@ -483,7 +487,7 @@ VX.db = (function() {
     const idbData = await idbGet('main');
     if (idbData && (!loaded || (idbData._savedAt || 0) > (loaded._savedAt || 0))) loaded = idbData;
     state = loaded || cleanState();
-    if (!state.firms || !state.firms.length) state = cleanState();
+    if (!state || typeof state !== 'object' || !Array.isArray(state.firms) || !state.firms.length || !state.firms[0]) state = cleanState();
     if (!state.ui) state.ui = cleanState().ui;
     if (!state.cloud) state.cloud = cleanState().cloud;
     const f = firm();
@@ -631,16 +635,17 @@ VX.db = (function() {
   function restoreTrash(tid) {
     const f = firm(), i = f.trash.findIndex(x => x.id === tid); if (i < 0) return false;
     const tr = f.trash[i];
-    if (tr.kind === 'invoice') { f.invoices.push(tr.data); adjustStockForInvoice(tr.data, 1); adjustBankForInvoice(tr.data, 1); }
-    else if (tr.kind === 'payment') { f.payments.push(tr.data); if (tr.data.mode === 'UPI' || tr.data.mode === 'Bank') adjustPrimaryBank((tr.data.type === 'In' ? 1 : -1) * VX.u.pos(tr.data.amount)); }
-    else if (tr.kind === 'expense') { f.expenses.push(tr.data); if (tr.data.mode === 'UPI' || tr.data.mode === 'Bank') adjustPrimaryBank(-VX.u.pos(tr.data.amount)); }
-    else if (tr.kind === 'party') f.parties.push(tr.data);
-    else if (tr.kind === 'item') f.items.push(tr.data);
-    else if (tr.kind === 'cash') f.cashEntries.push(tr.data);
-    else if (tr.kind === 'gst_inv') { f.gstInvoices.push(tr.data); if (tr.data.updateStock) adjustStockForInvoice({ type:'Sale', items: tr.data.items }, 1); }
-    else if (tr.kind === 'gst_pur') { f.gstPurchases.push(tr.data); if (tr.data.updateStock) adjustStockForInvoice({ type:'Purchase', items: tr.data.items }, 1); }
-    else if (tr.kind === 'gst_cn') { f.gstCreditNotes.push(tr.data); if (tr.data.updateStock) adjustStockForInvoice({ type:'Sale Return', items: tr.data.items }, 1); }
-    else if (tr.kind === 'gst_dn') { f.gstDebitNotes.push(tr.data); }
+    const hasId = (arr) => tr.data && tr.data.id && (arr || []).some(x => x.id === tr.data.id);
+    if (tr.kind === 'invoice') { if (!hasId(f.invoices)) { f.invoices.push(tr.data); adjustStockForInvoice(tr.data, 1); adjustBankForInvoice(tr.data, 1); } }
+    else if (tr.kind === 'payment') { if (!hasId(f.payments)) { f.payments.push(tr.data); if (tr.data.mode === 'UPI' || tr.data.mode === 'Bank') adjustPrimaryBank((tr.data.type === 'In' ? 1 : -1) * VX.u.pos(tr.data.amount)); } }
+    else if (tr.kind === 'expense') { if (!hasId(f.expenses)) { f.expenses.push(tr.data); if (tr.data.mode === 'UPI' || tr.data.mode === 'Bank') adjustPrimaryBank(-VX.u.pos(tr.data.amount)); } }
+    else if (tr.kind === 'party') { if (!hasId(f.parties)) f.parties.push(tr.data); }
+    else if (tr.kind === 'item') { if (!hasId(f.items)) f.items.push(tr.data); }
+    else if (tr.kind === 'cash') { if (!hasId(f.cashEntries)) f.cashEntries.push(tr.data); }
+    else if (tr.kind === 'gst_inv') { if (!hasId(f.gstInvoices)) { f.gstInvoices.push(tr.data); if (tr.data.updateStock) adjustStockForInvoice({ type:'Sale', items: tr.data.items }, 1); } }
+    else if (tr.kind === 'gst_pur') { if (!hasId(f.gstPurchases)) { f.gstPurchases.push(tr.data); if (tr.data.updateStock) adjustStockForInvoice({ type:'Purchase', items: tr.data.items }, 1); } }
+    else if (tr.kind === 'gst_cn') { if (!hasId(f.gstCreditNotes)) { f.gstCreditNotes.push(tr.data); if (tr.data.updateStock) adjustStockForInvoice({ type:'Sale Return', items: tr.data.items }, 1); } }
+    else if (tr.kind === 'gst_dn') { if (!hasId(f.gstDebitNotes)) f.gstDebitNotes.push(tr.data); }
     f.trash.splice(i, 1); save(); return true;
   }
 
@@ -1027,7 +1032,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v15.0.0';
+  const VERSION = 'v16.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -1048,7 +1053,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=15.0.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=16.0.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -1093,8 +1098,9 @@ VX.gst = (function() {
   }
   function addDaysISO(iso, days) {
     const d = new Date((iso || VX.u.todayISO()) + 'T00:00:00');
+    if (isNaN(d.getTime())) return VX.u.todayISO();
     d.setDate(d.getDate() + Math.max(1, days));
-    return d.toISOString().slice(0, 10);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function getArr(kind) {
     const f = VX.db.firm();
@@ -1165,6 +1171,10 @@ VX.gst = (function() {
       totalCgst = VX.u.r2(totalCgst + freightCgst);
       totalSgst = VX.u.r2(totalSgst + freightSgst);
       totalIgst = VX.u.r2(totalIgst + freightIgst);
+      const fhk = '9965_' + freightRate;
+      if (!hsnMap[fhk]) hsnMap[fhk] = { hsn: '9965', uqc: 'OTH', rate: freightRate, qty: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0, cess: 0 };
+      hsnMap[fhk].qty = VX.u.r2(hsnMap[fhk].qty + 1); hsnMap[fhk].taxable = VX.u.r2(hsnMap[fhk].taxable + freight);
+      hsnMap[fhk].cgst = VX.u.r2(hsnMap[fhk].cgst + freightCgst); hsnMap[fhk].sgst = VX.u.r2(hsnMap[fhk].sgst + freightSgst); hsnMap[fhk].igst = VX.u.r2(hsnMap[fhk].igst + freightIgst);
     }
 
     const totalTax = VX.u.r2(totalCgst + totalSgst + totalIgst + totalCess);
@@ -1414,7 +1424,8 @@ VX.gst = (function() {
       const orig = (f.gstInvoices || []).find(x => x.docNo === draft.origInvNo);
       if (orig && c.grandTotal > orig.grandTotal && !confirm('Credit Note राशि (' + VX.u.inr(c.grandTotal) + ') मूल बिल (' + VX.u.inr(orig.grandTotal) + ') से अधिक है। क्या फिर भी सेव करें?')) return;
     }
-    const rec = Object.assign({}, draft, c, { seq: editingId ? (draft.seq || Date.now()) : Date.now() });
+    if (draft.buyerPincode && !validPincode(draft.buyerPincode)) { VX.u.toast('Buyer Pincode ठीक 6 अंकों का होना चाहिए (1-9 से शुरू)!', 'err'); return; }
+    const rec = Object.assign({}, draft, c, { kind: editingKind, seq: editingId ? (draft.seq || Date.now()) : Date.now() });
     const stkType = editingKind === 'gst_pur' ? 'Purchase' : (editingKind === 'gst_cn' ? 'Sale Return' : (editingKind === 'gst_inv' ? 'Sale' : ''));
 
     if (editingId) {
@@ -1511,7 +1522,7 @@ VX.gst = (function() {
       '<table class="gst-a4-tbl">' +
         '<thead><tr><th colspan="' + (c.interState ? 7 : 9) + '" style="text-align:left;">HSN / SAC Tax Summary (Rule 46)</th></tr>' +
         '<tr><th>HSN/SAC</th><th class="bos-mid">UQC</th><th class="bos-num">Qty</th><th class="bos-num">Taxable Value</th>' + (c.interState ? '<th class="bos-num">IGST %</th><th class="bos-num">IGST Amt</th>' : '<th class="bos-num">CGST %</th><th class="bos-num">CGST Amt</th><th class="bos-num">SGST %</th><th class="bos-num">SGST Amt</th>') + '<th class="bos-num">Total Tax</th></tr></thead>' +
-        '<tbody>' + hsnRows + '</tbody>' +
+        '<tbody>' + hsnRows + '<tr class=\"gst-a4-totrow\"><td colspan=\"3\"><b>Total HSN</b></td><td class=\"bos-num\">' + c.totalTaxable.toFixed(2) + '</td>' + (c.interState ? '<td></td><td class=\"bos-num\">' + c.totalIgst.toFixed(2) + '</td>' : '<td></td><td class=\"bos-num\">' + c.totalCgst.toFixed(2) + '</td><td></td><td class=\"bos-num\">' + c.totalSgst.toFixed(2) + '</td>') + '<td class=\"bos-num\"><b>' + c.totalTax.toFixed(2) + '</b></td></tr></tbody>' +
       '</table>' +
       '<table class="gst-a4-tbl">' +
         '<tr>' +
@@ -1730,10 +1741,10 @@ VX.gst = (function() {
   function exportGstrCSV(type) {
     const s = computeGstr3bSetOff(gstrMonth), invs = s.invs, cns = s.cns, dns = s.dns, purs = s.purs, tag = gstrMonth === 'ALL' ? VX.u.todayISO() : gstrMonth;
     if (type === 'b2b') {
-      const b2b = invs.filter(i => i.buyerGstin && i.buyerGstin.length === 15);
+      const b2b = invs.filter(i => i.buyerGstin && i.buyerGstin.length === 15); if (!b2b.length) { VX.u.toast('इस अवधि में कोई B2B बिल नहीं है।', 'warn'); return; }
       VX.u.csv('GSTR1_B2B_' + tag + '.csv', ['GSTIN/UIN of Recipient','Receiver Name','Invoice Number','Invoice Date','Invoice Value','Place of Supply','Reverse Charge','Taxable Value','IGST','CGST','SGST','Cess'], b2b.map(i => [i.buyerGstin, i.buyerName, i.docNo, VX.u.fmtDateDash(i.date), i.grandTotal, i.placeOfSupply, i.rcm?'Y':'N', i.totalTaxable, i.totalIgst, i.totalCgst, i.totalSgst, i.totalCess||0]));
     } else if (type === 'b2cl') {
-      const b2cl = invs.filter(i => (!i.buyerGstin || i.buyerGstin.length < 15) && i.interState && i.grandTotal > 100000);
+      const b2cl = invs.filter(i => (!i.buyerGstin || i.buyerGstin.length < 15) && i.interState && i.grandTotal > 100000); if (!b2cl.length) { VX.u.toast('इस अवधि में कोई B2CL (>₹1L Inter-State) बिल नहीं है।', 'warn'); return; }
       VX.u.csv('GSTR1_B2CL_' + tag + '.csv', ['Invoice Number','Invoice Date','Invoice Value','Place of Supply','Taxable Value','IGST','Cess'], b2cl.map(i => [i.docNo, VX.u.fmtDateDash(i.date), i.grandTotal, i.placeOfSupply, i.totalTaxable, i.totalIgst, i.totalCess||0]));
     } else if (type === 'b2cs') {
       const m = {};
@@ -1879,8 +1890,7 @@ VX.gst = (function() {
         (kind === 'gst_inv' ? '<button class="btn btn-green btn-block" onclick="VX.u.closeModal();VX.gst.openEwayModal(\'' + id + '\')">🚚 Generate E-Way Bill / NIC JSON</button>' : '') +
         '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.gst.recordGstPayment(\'' + kind + '\',\'' + id + '\')">💰 Update Payment Received</button>' +
         '<button class="btn btn-wa btn-block" onclick="VX.u.closeModal();VX.gst.shareGstWA(\'' + kind + '\',\'' + id + '\')">📲 Share GST Bill on WhatsApp</button>' +
-        '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.gst.editBill(\'' + kind + '\',\'' + id + '\')">✏️ Edit Bill</button>' +
-        '<button class="btn btn-red btn-block" onclick="VX.u.closeModal();VX.gst.deleteBill(\'' + kind + '\',\'' + id + '\')">🗑️ Delete (to Recycle Bin)</button>' +
+        (!VX.staff.isStaffMode() ? '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.gst.editBill(\'' + kind + '\',\'' + id + '\')">✏️ Edit Bill</button><button class="btn btn-red btn-block" onclick="VX.u.closeModal();VX.gst.deleteBill(\'' + kind + '\',\'' + id + '\')">🗑️ Delete (to Recycle Bin)</button>' : '') +
       '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
   }
   function editBill(kind, id) { const ex = (getArr(kind) || []).find(x => x.id === id); if (ex) openNew(kind, ex); }
@@ -1912,7 +1922,7 @@ VX.gst = (function() {
     setBuyerGstin: (v) => { const g = String(v || '').trim().toUpperCase(); draft.buyerGstin = g; const ck = VX.u.validateGSTIN(g); if (ck.valid && ck.state) draft.placeOfSupply = ck.state; VX.app.render(); },
     openPartyDrop: (q) => { const d = document.getElementById('gf-pdrop'); if (d) { d.innerHTML = buildPartyDrop(q); d.classList.add('open'); } },
     filterPartyDrop: (q) => { draft.buyerName = q; draft.partyId = ''; const d = document.getElementById('gf-pdrop'); if (d) { d.innerHTML = buildPartyDrop(q); d.classList.add('open'); } },
-    pickParty: (pid) => { const p = VX.db.firm().parties.find(x => x.id === pid); if (!p) return; draft.partyId = p.id; draft.buyerName = p.name; draft.buyerGstin = p.gstin || ''; draft.buyerPhone = p.phone || ''; draft.buyerAddress = p.address || ''; if (p.gstin && p.gstin.length >= 2) { const st = VX.u.GST_STATES.find(x => x.startsWith(p.gstin.slice(0,2) + '-')); if (st) draft.placeOfSupply = st; } else if (p.state) draft.placeOfSupply = p.state; VX.app.render(); },
+    pickParty: (pid) => { const p = VX.db.firm().parties.find(x => x.id === pid); if (!p) return; draft.partyId = p.id; draft.buyerName = p.name; draft.buyerGstin = p.gstin || ''; draft.buyerPhone = p.phone || ''; draft.buyerAddress = p.address || ''; const pmPin = (p.address || '').match(/\b([1-9]\d{5})\b/); if (pmPin && !draft.buyerPincode) draft.buyerPincode = pmPin[1]; if (p.gstin && p.gstin.length >= 2) { const st = VX.u.GST_STATES.find(x => x.startsWith(p.gstin.slice(0,2) + '-')); if (st) draft.placeOfSupply = st; } else if (p.state) draft.placeOfSupply = p.state; VX.app.render(); },
     filterItemPick: (q) => { const el = document.getElementById('gi-list'); if (el) el.innerHTML = buildGstItemPickList(q); },
     pickOrigGstInv: (gid) => {
       const gi = (VX.db.firm().gstInvoices || []).find(x => x.id === gid); if (!gi) return;
@@ -1975,7 +1985,9 @@ VX.staff = (function() {
   }
 
   function daysInMonth(ym) {
-    const [y, m] = String(ym || VX.u.todayISO().slice(0, 7)).split('-').map(Number);
+    const p = String(ym || VX.u.todayISO().slice(0, 7)).split('-').map(Number);
+    const y = p[0], m = p[1];
+    if (!y || !m || isNaN(y) || isNaN(m) || m < 1 || m > 12) return 30;
     return new Date(y, m, 0).getDate() || 30;
   }
 
@@ -2296,12 +2308,15 @@ VX.staff = (function() {
       '</div></div>';
   }
 
+  let pinFails = 0, pinLockUntil = 0;
   function loginWithPin() {
+    if (Date.now() < pinLockUntil) { VX.u.toast('बहुत अधिक गलत प्रयास — 30 सेकंड प्रतीक्षा करें।', 'err'); return; }
     const sid = (document.getElementById('stl-id') || {}).value, pin = ((document.getElementById('stl-pin') || {}).value || '').trim();
     const st = (VX.db.firm().staff || []).find(x => x.id === sid);
     if (!st) { VX.u.toast('स्टाफ रिकॉर्ड नहीं मिला — पहले "Sync Team" दबाएँ।', 'err'); return; }
     if (st.active === false) { VX.u.toast('आपका खाता Owner द्वारा रोका गया है।', 'err'); return; }
-    if (String(st.pin || '1111') !== pin) { VX.u.toast('गलत 4-अंक Staff PIN!', 'err'); return; }
+    if (!/^\d{4}$/.test(pin) || String(st.pin || '1111') !== pin) { pinFails++; if (pinFails >= 5) { pinLockUntil = Date.now() + 30000; pinFails = 0; } VX.u.toast('गलत 4-अंक Staff PIN!', 'err'); return; }
+    pinFails = 0;
     detectPrevAbruptClose(st);
     session = { role: 'staff', staffId: st.id, staffName: st.name, previewing: false };
     fgStartTs = Date.now();
@@ -2368,6 +2383,12 @@ VX.staff = (function() {
     return url;
   }
 
+  function sendStaffLinkWA(sid) {
+    const f = VX.db.firm(), st = (f.staff || []).find(x => x.id === sid); if (!st) return;
+    const url = buildStaffInstallLink(st);
+    const msg = '*' + f.name + ' — Staff Duty App*\nनमस्ते ' + st.name + ' जी,\nनीचे दिए लिंक को Chrome में खोलें और "Install App" कर लें:\n' + url + '\n\n*आपका 4-अंक Login PIN:* ' + (st.pin || '1111') + '\n*पेट्रोल भत्ता:* ₹' + (st.petrolRate || 2) + '/किमी\n(रोज़ सुबह Start Duty व ताज़ा बाइक मीटर फोटो से काम शुरू करें)';
+    VX.u.wa(st.phone || '', msg);
+  }
   function shareStaffLink(sid) {
     const f = VX.db.firm(), st = (f.staff || []).find(x => x.id === sid); if (!st) return;
     const url = buildStaffInstallLink(st), cl = VX.db.state.cloud || {};
@@ -2377,7 +2398,7 @@ VX.staff = (function() {
       '<div class="vy-field"><label>Personal Install Link</label><textarea id="st-url-box" rows="3" class="vy-input vy-input-sm" readonly>' + VX.u.esc(url) + '</textarea></div>' +
       '<div style="font-size:0.8rem;margin-bottom:8px;"><b>PIN:</b> ' + VX.u.esc(st.pin || '1111') + ' • <b>Rights:</b> ' + PERM_LABELS.filter(([k]) => (st.perms || DEFAULT_PERMS)[k]).map(([, l]) => l).join(', ') + '</div>',
       '<button class="btn btn-outline btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById(\'st-url-box\').value).then(()=>VX.u.toast(\'Link Copied!\',\'ok\'))">📋 Copy Link</button>' +
-      '<button class="btn btn-wa btn-sm" onclick="VX.u.wa(\'' + VX.u.esc(st.phone || '') + '\',' + JSON.stringify(msg) + ')">📲 Send on WhatsApp</button>', true);
+      '<button class="btn btn-wa btn-sm" onclick="VX.staff.sendStaffLinkWA(\'' + st.id + '\')">📲 Send on WhatsApp</button>', true);
   }
 
   // ==================== CREATE / EDIT SALESMAN + ADVANCE LEDGER ====================
@@ -2666,7 +2687,7 @@ VX.staff = (function() {
   function openNewVisitModal() {
     pendingVisitPhoto = '';
     VX.u.modal('📍 Shop Check-In (GPS / Photo / Map Pin)',
-      '<div class="vy-field vy-ac-wrap"><label>Search Shop / Party *</label><input id="sv-pq" class="vy-input vy-input-sm" autocomplete="off" placeholder="Type shop name or route..." onfocus="VX.staff.filterVisitParty(this.value)" oninput="VX.staff.filterVisitParty(this.value)"><div id="sv-pdrop" class="vy-ac-drop"></div></div>' +
+      '<div class="vy-field vy-ac-wrap"><label>Search Shop / Party *</label><input id="sv-pq" class="vy-input vy-input-sm" autocomplete="off" placeholder="Type shop name or route..." onfocus="VX.staff.filterVisitParty(this.value)" oninput="VX.staff.filterVisitParty(this.value)" onblur="setTimeout(()=>{const d=document.getElementById(\'sv-pdrop\');if(d)d.classList.remove(\'open\');},220)"><div id="sv-pdrop" class="vy-ac-drop"></div></div>' +
       '<input type="hidden" id="sv-pid" value="">' +
       '<div class="vy-field"><label>Visit Purpose / Feedback</label><input id="sv-nt" class="vy-input vy-input-sm" placeholder="Order / Ugaahi / Follow-up"></div>' +
       '<div class="vy-field"><label>Google Maps Pin/Link (यदि MDM फोन में GPS बंद हो — वैकल्पिक)</label><input id="sv-map" class="vy-input vy-input-sm" placeholder="Paste Maps link or 29.321, 77.845"></div>' +
@@ -2801,7 +2822,8 @@ VX.staff = (function() {
     if (recActive) { stopVoiceRec(); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') { VX.u.toast('सीधा माइक उपलब्ध नहीं — 📎 Audio बटन से फाइल चुनें।', 'warn'); return; }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      let stream = null;
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
       recMedia = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 20000 }) : new MediaRecorder(stream);
       recChunks = []; recTargetVisitId = vid; recSec = 0; recActive = true;
@@ -3285,7 +3307,7 @@ VX.staff = (function() {
   return {
     DEFAULT_PERMS, PERM_LABELS, roundKmExact, daysInMonth, parseMapsLink, dayColorClass, getSession, isStaffMode, currentStaff, hasPerm,
     logActivity, recordLocationPing, captureLocationResilient,
-    checkUrlStaffBoot, isStaffLockedOut, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink,
+    checkUrlStaffBoot, isStaffLockedOut, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA,
     openStaffModal, saveStaffModal, openGiveAdvanceModal, saveGiveAdvance, toggleStaffActive, deleteStaff,
     getTodayDutyLog, startDuty, endDuty, toggleRouteVisit, setDutyField, uploadMeterPhoto, freezeDutyLog,
     openChangeRequestModal, submitChangeRequest, ownerActChangeReq,
@@ -3305,7 +3327,7 @@ VX.staff = (function() {
       visitQ = q;
       const w = document.getElementById('vy-vis-wrap');
       if (!w) { VX.app.render(); return; }
-      const tmp = document.createElement('div'); tmp.innerHTML = renderVisitsList('');
+      const tmp = document.createElement('div'); tmp.innerHTML = renderVisitsList(isStaffMode() ? session.staffId : '');
       const nw = tmp.querySelector('#vy-vis-wrap'); if (nw) w.innerHTML = nw.innerHTML;
     },
     setPayrollStaff: (sid) => { selStaffPayrollId = sid; VX.app.render(); },
@@ -3394,6 +3416,7 @@ VX.app = (function() {
     setTimeout(() => { try { window.close(); } catch (e) {} }, 180);
   }
   function goBack(fromPop) {
+    if ((VX.staff && VX.staff.isStaffLockedOut()) || (!VX.staff.isStaffMode() && VX.sec && VX.sec.isPinActive())) { if (fromPop) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} } return; }
     if (VX.u.isModalOpen()) {
       VX.u.closeModal();
       if (fromPop) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} }
@@ -3419,7 +3442,7 @@ VX.app = (function() {
     const el = document.getElementById('vy-home-swipe');
     if (!el) return;
     el.addEventListener('touchstart', (e) => {
-      if (!e.touches || e.touches.length !== 1) return;
+      if (VX.u.isModalOpen() || !e.touches || e.touches.length !== 1) return;
       touchSkip = Boolean(e.target && e.target.closest && e.target.closest('.vy-chips, .vy-table-wrap, input, select, textarea, button'));
       touchX0 = e.touches[0].clientX; touchY0 = e.touches[0].clientY;
     }, { passive: true });
@@ -3586,7 +3609,7 @@ VX.app = (function() {
           '<button class="vy-chip ' + (partyBalFilter === 'ALL' ? 'active' : '') + '" onclick="VX.app.setPartyBalFilter(\'ALL\')">All (' + f.parties.length + ')</button>' +
           '<button class="vy-chip ' + (partyBalFilter === 'GET' ? 'active' : '') + '" onclick="VX.app.setPartyBalFilter(\'GET\')">You\'ll Get</button>' +
           '<button class="vy-chip ' + (partyBalFilter === 'GIVE' ? 'active' : '') + '" onclick="VX.app.setPartyBalFilter(\'GIVE\')">You\'ll Give</button>' +
-          routes.map(r => '<button class="vy-chip ' + (partyRoute === r ? 'active' : '') + '" onclick="VX.app.setPartyRoute(\'' + VX.u.esc(r) + '\')">' + VX.u.esc(r) + '</button>').join('') +
+          routes.map(r => '<button class="vy-chip ' + (partyRoute === r ? 'active' : '') + '" onclick="VX.app.setPartyRoute(\'' + VX.u.jsStr(r) + '\')">' + VX.u.esc(r) + '</button>').join('') +
         '</div>' +
         '<div id="vy-party-feed">' + buildPartyCardsHTML() + '</div>';
 
@@ -3628,7 +3651,7 @@ VX.app = (function() {
 
     const now = new Date();
     const curYM = dashMonth || (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
-    const [yr, mo] = curYM.split('-').map(Number), monName = VX.u.MON[mo - 1] || 'Dec';
+    const partsYM = /^\d{4}-\d{2}$/.test(curYM) ? curYM.split('-').map(Number) : [now.getFullYear(), now.getMonth() + 1]; const yr = partsYM[0], mo = Math.min(12, Math.max(1, partsYM[1] || 1)), monName = VX.u.MON[mo - 1] || 'Dec';
     const sumMonth = (type, ym) => VX.u.r2(f.invoices.filter(i => i.type === type && (i.date || '').startsWith(ym)).reduce((s, i) => s + i.grandTotal, 0));
     const expMonth = (ym) => VX.u.r2(f.expenses.filter(e => (e.date || '').startsWith(ym)).reduce((s, e) => s + e.amount, 0));
 
@@ -4047,7 +4070,8 @@ VX.app = (function() {
     const f = VX.db.firm();
     if (activeTxnKind === 'invoice') {
       const inv = f.invoices.find(x => x.id === activeTxnId); if (!inv) { goBack(false); return ''; }
-      return renderSubHeader(inv.type + ' #' + inv.docNo, VX.u.fmtDateVy(inv.date) + (inv.time ? ' • ' + inv.time : ''), '<button class="btn btn-outline btn-xs" onclick="VX.app.editInv(\'' + inv.id + '\')">Edit</button>') +
+      const canEd = !VX.staff.isStaffMode() || (VX.staff.hasPerm('canEditOwn') && inv.salesmanId === VX.staff.getSession().staffId && inv.date === VX.u.todayISO());
+      return renderSubHeader(inv.type + ' #' + inv.docNo, VX.u.fmtDateVy(inv.date) + (inv.time ? ' • ' + inv.time : ''), canEd ? '<button class="btn btn-outline btn-xs" onclick="VX.app.editInv(\'' + inv.id + '\')">Edit</button>' : '') +
         '<main class="vy-content" style="padding-bottom:92px;">' +
           '<div class="source-hero ' + (inv.type === 'Sale' ? 'green' : (inv.type === 'Purchase' ? 'red' : '')) + '"><div style="display:flex;justify-content:space-between;"><div><div style="font-size:0.75rem;opacity:0.86;">' + VX.u.esc(inv.type) + ' • #' + VX.u.esc(inv.docNo) + '</div><div class="num" style="font-size:1.55rem;font-weight:900;">' + VX.u.inr(inv.grandTotal) + '</div></div><span class="vy-chip" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">' + VX.u.esc(inv.paymentMode || 'Credit') + '</span></div><div style="display:flex;gap:18px;margin-top:8px;font-size:0.82rem;"><span>Paid: <b>' + VX.u.inr(inv.paidTotal) + '</b></span><span>Balance: <b>' + VX.u.inr(inv.balanceDue) + '</b></span></div></div>' +
           '<div class="vy-card"><div class="drill-row" onclick="' + (inv.partyId ? 'VX.app.openParty(\'' + inv.partyId + '\')' : '') + '"><div><div class="vy-m-lbl">Party Account</div><div style="font-weight:800;">' + VX.u.esc(inv.partyName) + '</div><div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(inv.route || 'General') + (inv.partyPhone ? ' • ' + VX.u.esc(inv.partyPhone) : '') + '</div></div>' + (inv.partyId ? '<span class="drill-hint">Open Ledger ›</span>' : '') + '</div>' + (inv.poNumber ? '<div class="text-muted" style="font-size:0.78rem;padding-top:6px;">PO: #' + VX.u.esc(inv.poNumber) + (inv.poDate ? ' (' + VX.u.fmtDateVy(inv.poDate) + ')' : '') + '</div>' : '') + (inv.notes ? '<div class="text-muted" style="font-size:0.8rem;padding-top:6px;"><b>Notes:</b> ' + VX.u.esc(inv.notes) + '</div>' : '') + '</div>' +
@@ -4070,13 +4094,13 @@ VX.app = (function() {
     const f = VX.db.firm(), it = f.items.find(x => x.id === activeItemId); if (!it) { goBack(false); return ''; }
     const ledger = VX.db.getItemLedger(it.id);
     const cRates = Object.entries(f.partyRates || {}).filter(([k]) => k.endsWith('__' + it.id)).map(([k, rate]) => { const p = f.parties.find(x => x.id === k.split('__')[0]); return p ? { p, rate } : null; }).filter(Boolean);
-    return renderSubHeader(it.name, (it.category || 'General') + ' • ' + (it.unit || 'Pcs'), '<button class="btn btn-outline btn-xs" onclick="VX.app.openItemModal(\'' + it.id + '\')">Edit</button>') +
+    return renderSubHeader(it.name, (it.category || 'General') + ' • ' + (it.unit || 'Pcs'), !VX.staff.isStaffMode() ? '<button class="btn btn-outline btn-xs" onclick="VX.app.openItemModal(\'' + it.id + '\')">Edit</button>' : '') +
       '<main class="vy-content" style="padding-bottom:92px;">' +
         '<div class="vy-card"><div class="vy-grid-2" style="margin-bottom:10px;"><div class="vy-sub-box"><div class="vy-m-lbl">Sale Price</div><div class="vy-m-val num">' + VX.u.inr(it.salePrice) + '</div></div><div class="vy-sub-box"><div class="vy-m-lbl">Purchase Price</div><div class="vy-m-val num">' + VX.u.inr(it.purchasePrice) + '</div></div><div class="vy-sub-box"><div class="vy-m-lbl">In Stock</div><div class="vy-m-val num ' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + it.stock + ' ' + VX.u.esc(it.unit || 'Pcs') + '</div></div><div class="vy-sub-box"><div class="vy-m-lbl">Stock Value</div><div class="vy-m-val num text-blue">' + VX.u.inr(VX.db.getItemValue(it)) + '</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-green btn-sm" onclick="VX.app.openStockAdjModal(\'' + it.id + '\',1)">+ Add Stock</button><button class="btn btn-red btn-sm" onclick="VX.app.openStockAdjModal(\'' + it.id + '\',-1)">- Reduce Stock</button></div></div>' +
         '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Stock Ledger (' + ledger.length + ')</h3></div>' + (ledger.length ? ledger.slice(0, 60).map(l => '<div class="drill-row" onclick="' + (l.kind === 'invoice' && l.id ? 'VX.app.openTxnDetail(\'invoice\',\'' + l.id + '\')' : '') + '"><div><div style="font-weight:750;">' + VX.u.esc(l.title) + '</div><div class="text-muted" style="font-size:0.75rem;">' + VX.u.fmtDateVy(l.date) + ' • ' + VX.u.esc(l.party) + ' • Rate: ' + VX.u.inr(l.rate) + '</div></div><div style="text-align:right;"><strong class="num ' + (l.delta >= 0 ? 'text-green' : 'text-red') + '">' + (l.delta >= 0 ? '+' : '') + l.delta + (l.kind === 'invoice' ? ' ›' : '') + '</strong><div class="text-muted" style="font-size:0.7rem;">Bal: ' + l.run + '</div></div></div>').join('') : '<div class="text-muted">No stock movements.</div>') + '</div>' +
         (cRates.length ? '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Party Custom Rates (' + cRates.length + ')</h3></div>' + cRates.slice(0, 20).map(x => '<div class="drill-row" onclick="VX.app.openParty(\'' + x.p.id + '\')"><span>' + VX.u.esc(x.p.name) + '</span><strong class="num text-blue">' + VX.u.inr(x.rate) + ' ›</strong></div>').join('') + '</div>' : '') +
         (!VX.staff.isStaffMode() ? '<button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteItem(\'' + it.id + '\')">🗑️ Delete Item</button>' : '') +
-      '</main><div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:#16a34a;color:#fff;" onclick="VX.app.shareItemWA(\'' + it.id + '\')">📲 Share</button><button class="vy-bs-save" onclick="VX.app.openItemModal(\'' + it.id + '\')">✏️ Edit Item</button></div>';
+      '</main>' + (!VX.staff.isStaffMode() ? '<div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:#16a34a;color:#fff;" onclick="VX.app.shareItemWA(\'' + it.id + '\')">📲 Share</button><button class="vy-bs-save" onclick="VX.app.openItemModal(\'' + it.id + '\')">✏️ Edit Item</button></div>' : '') + '';
   }
 
   function buildPartyTxns(p) {
@@ -4100,13 +4124,13 @@ VX.app = (function() {
   function renderPartyDetail() {
     const f = VX.db.firm(), p = f.parties.find(x => x.id === activePartyId); if (!p) { goBack(false); return ''; }
     const bal = VX.db.getPartyBalance(p.id), txns = buildPartyTxns(p);
-    return renderSubHeader(p.name, (p.route || 'General') + (p.phone ? ' • ' + p.phone : ''), '<div style="display:flex;gap:4px;">' + (p.phone ? '<a class="vy-icon-btn" href="tel:' + VX.u.esc(p.phone) + '" style="color:var(--green);">' + VX.ico('phone', 'svg-sm') + '</a>' : '') + '<button class="vy-icon-btn" onclick="VX.app.openPartyModal(\'' + p.id + '\')">' + VX.ico('edit', 'svg-sm') + '</button></div>') +
+    return renderSubHeader(p.name, (p.route || 'General') + (p.phone ? ' • ' + p.phone : ''), '<div style="display:flex;gap:4px;">' + (p.phone ? '<a class="vy-icon-btn" href="tel:' + VX.u.esc(p.phone) + '" style="color:var(--green);">' + VX.ico('phone', 'svg-sm') + '</a>' : '') + (!VX.staff.isStaffMode() ? '<button class="vy-icon-btn" onclick="VX.app.openPartyModal(\'' + p.id + '\')">' + VX.ico('edit', 'svg-sm') + '</button>' : '') + '</div>') +
       '<main class="vy-content" style="padding-bottom:92px;">' +
         '<div class="source-hero ' + (bal >= 0 ? 'green' : 'red') + '"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:0.78rem;opacity:0.9;">' + (bal > 0.01 ? "You'll Get" : (bal < -0.01 ? "You'll Give" : 'Settled')) + '</div><div class="num" style="font-size:1.55rem;font-weight:900;">' + VX.u.inr(Math.abs(bal)) + '</div></div><div style="display:flex;gap:6px;"><button class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="VX.app.sendPartyReminder(\'' + p.id + '\')">WhatsApp</button><button class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="VX.app.printPartyStatement(\'' + p.id + '\')">PDF</button></div></div></div>' +
         '<div class="vy-search-box" style="margin-bottom:10px;">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search bills or payments in this ledger..." value="' + VX.u.esc(partyLedgerQ) + '" oninput="VX.app.setPartyLedgerQ(this.value)"></div>' +
         '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Ledger (' + txns.length + ') — Tap for Voucher</h3></div><div id="vy-pl-rows">' + (txns.length ? txns.slice().reverse().filter(t => !partyLedgerQ || t.title.toLowerCase().includes(partyLedgerQ.toLowerCase()) || t.d.toLowerCase().includes(partyLedgerQ.toLowerCase())).map(t => '<div class="drill-row" onclick="' + (t.kind ? 'VX.app.openTxnDetail(\'' + t.kind + '\',\'' + t.id + '\')' : '') + '"><div><div style="font-weight:750;">' + VX.u.esc(t.title) + '</div><div class="text-muted" style="font-size:0.75rem;">' + t.d + ' • Bal: ' + VX.u.inr(Math.abs(t.run)) + '</div></div><div style="text-align:right;">' + (t.dr > 0 ? '<div class="text-red num">-' + VX.u.inr(t.dr) + '</div>' : '') + (t.cr > 0 ? '<div class="text-green num">+' + VX.u.inr(t.cr) + '</div>' : '') + (t.kind ? '<div class="drill-hint">Voucher ›</div>' : '') + '</div></div>').join('') : '<div class="text-muted" style="text-align:center;padding:18px;">No transactions yet.</div>') + '</div></div>' +
         (!VX.staff.isStaffMode() ? '<button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteParty(\'' + p.id + '\')">🗑️ Delete Party</button>' : '') +
-      '</main><div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.openTxnForm(\'Sale\',\'' + p.id + '\')">+ Add Sale</button><button class="vy-bs-save" style="background:var(--green);" onclick="VX.app.openPaymentModal(\'In\',\'' + p.id + '\')">+ Payment-In</button></div>';
+      '</main><div class="vy-bottom-split">' + (VX.staff.hasPerm('canSale') ? '<button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.openTxnForm(\'Sale\',\'' + p.id + '\')">+ Add Sale</button>' : '<button class="vy-bs-cancel" disabled style="opacity:0.45;">Sale Off</button>') + (VX.staff.hasPerm('canPaymentIn') ? '<button class="vy-bs-save" style="background:var(--green);" onclick="VX.app.openPaymentModal(\'In\',\'' + p.id + '\')">+ Payment-In</button>' : '<button class="vy-bs-save" disabled style="opacity:0.45;">Pay-In Off</button>') + '</div>';
   }
 
   function renderCashBook() {
@@ -4192,7 +4216,7 @@ VX.app = (function() {
   function buildReport(id) {
     const f = VX.db.firm(), sales = f.invoices.filter(i => i.type === 'Sale' && inRepRange(i.date)), purs = f.invoices.filter(i => i.type === 'Purchase' && inRepRange(i.date));
     if (id === 'aging') {
-      const today = VX.u.todayISO(), daysDiff = (d1, d2) => Math.floor((new Date(d2) - new Date(d1)) / 86400000);
+      const today = VX.u.todayISO(), daysDiff = (d1, d2) => { const a = new Date(String(d1 || today).slice(0, 10) + 'T00:00:00'), b = new Date(String(d2 || today).slice(0, 10) + 'T00:00:00'); return (isNaN(a.getTime()) || isNaN(b.getTime())) ? 0 : Math.max(0, Math.floor((b - a) / 86400000)); };
       const rows = [];
       f.parties.forEach(p => {
         const bal = VX.db.getPartyBalance(p.id); if (bal <= 0.01) return;
@@ -4292,7 +4316,7 @@ VX.app = (function() {
     if (id === 'stock_summary') return { title: 'Stock Summary', h: ['Item Name','Sale','Pur','Stock','Value'], rows: f.items.map(i => ({ cols:[i.name, VX.u.inr(i.salePrice), VX.u.inr(i.purchasePrice), i.stock, VX.u.inr(VX.db.getItemValue(i))], act:"VX.app.openItem('" + i.id + "')" })) };
     if (id === 'receivables') return { title: 'All Parties Receivable', h: ['Party','Route','Receivable'], rows: f.parties.map(p => ({ p, b: VX.db.getPartyBalance(p.id) })).filter(x => x.b > 0.01).sort((a, b) => b.b - a.b).map(x => ({ cols:[x.p.name, x.p.route || 'General', VX.u.inr(x.b)], act:"VX.app.openParty('" + x.p.id + "')" })) };
     if (id === 'route_due') { const m = {}; f.parties.forEach(p => { const b = VX.db.getPartyBalance(p.id); if (b > 0.01) { const k = p.route || 'General'; m[k] = VX.u.r2((m[k] || 0) + b); } }); return { title: 'Route-wise Due', h: ['Route / Group', 'Total Receivable'], rows: Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ cols:[k + ' ›', VX.u.inr(v)], act:"VX.app.openDrill('route_parties','" + VX.u.esc(k).replace(/'/g,"\\'") + " — Shops','" + VX.u.esc(k).replace(/'/g,"\\'") + "')" })) }; }
-    return { title: 'Expense Report', h: ['Date','Category','Mode','Amount'], rows: f.expenses.slice().reverse().map(e => ({ cols:[VX.u.fmtDateVy(e.date), e.category, e.mode || 'Cash', VX.u.inr(e.amount)], act:"VX.app.openTxnDetail('expense','" + e.id + "')" })) };
+    return { title: 'Expense Report', h: ['Date','Category','Mode','Amount'], rows: f.expenses.filter(e => inRepRange(e.date)).slice().reverse().map(e => ({ cols:[VX.u.fmtDateVy(e.date), e.category, e.mode || 'Cash', VX.u.inr(e.amount)], act:"VX.app.openTxnDetail('expense','" + e.id + "')" })) };
   }
 
   function renderReports() {
@@ -4307,10 +4331,10 @@ VX.app = (function() {
               '<div><label style="font-size:0.7rem;color:var(--text-muted);">To Date</label><input type="date" class="vy-input vy-input-sm" value="' + VX.u.esc(repTo) + '" onchange="VX.app.setRepRange(null,this.value)"></div>' +
             '</div>' +
             '<div class="vy-chips" style="margin-bottom:0;">' +
-              '<button class="vy-chip ' + (!repFrom && !repTo ? 'active' : '') + '" onclick="VX.app.setRepPreset('all')">All</button>' +
-              '<button class="vy-chip" onclick="VX.app.setRepPreset('today')">Today</button>' +
-              '<button class="vy-chip" onclick="VX.app.setRepPreset('month')">This Month</button>' +
-              '<button class="vy-chip" onclick="VX.app.setRepPreset('fy')">FY 2026-27</button>' +
+              '<button class="vy-chip ' + (!repFrom && !repTo ? 'active' : '') + '" onclick="VX.app.setRepPreset(\'all\')">All</button>' +
+              '<button class="vy-chip" onclick="VX.app.setRepPreset(\'today\')">Today</button>' +
+              '<button class="vy-chip" onclick="VX.app.setRepPreset(\'month\')">This Month</button>' +
+              '<button class="vy-chip" onclick="VX.app.setRepPreset(\'fy\')">FY 2026-27</button>' +
             '</div>' +
           '</div>' +
           '<div class="vy-search-box" style="margin-bottom:10px;">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search in report..." value="' + VX.u.esc(reportQ) + '" oninput="VX.app.setReportQ(this.value)"></div><div id="vy-rep-tbl" class="vy-table-wrap"><table class="vy-table"><thead><tr>' + rp.h.map(x => '<th>' + VX.u.esc(x) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(rw => '<tr class="' + (rw.act ? 'clickable' : '') + '" ' + (rw.act ? ('onclick="' + rw.act + '"') : '') + '>' + rw.cols.map(c => '<td>' + VX.u.esc(String(c)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></main>';
@@ -4330,22 +4354,22 @@ VX.app = (function() {
     if (kind === 'banks') {
       const totB = VX.u.r2((f.banks || []).reduce((s, b) => s + VX.u.num(b.balance), 0));
       return renderSubHeader('Bank Accounts', 'Total: ' + VX.u.inr(totB), '<button class="btn btn-blue btn-xs" onclick="VX.app.openBankModal()">+ Add Bank</button>') + '<main class="vy-content">' +
-        ((f.banks || []).length ? f.banks.map(b => '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>' + VX.u.esc(b.name) + '</strong><div class="text-muted" style="font-size:0.76rem;">A/c: ' + VX.u.esc(b.accNo || '-') + (b.ifsc ? ' • ' + VX.u.esc(b.ifsc) : '') + '</div></div><div style="text-align:right;"><strong class="num ' + (b.balance >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(b.balance) + '</strong><div style="display:flex;gap:5px;margin-top:6px;justify-content:flex-end;"><button class="btn btn-outline btn-xs" onclick="VX.app.openBankAdjModal('' + b.id + '')">± Deposit/Withdraw</button><button class="btn btn-outline btn-xs" onclick="VX.app.openBankModal('' + b.id + '')">Edit</button><button class="btn btn-outline btn-xs" style="color:var(--red);" onclick="VX.app.deleteLedgerItem('banks','' + b.id + '')">✕</button></div></div></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No bank accounts added yet.</div>') + '</main>';
+        ((f.banks || []).length ? f.banks.map(b => '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>' + VX.u.esc(b.name) + '</strong><div class="text-muted" style="font-size:0.76rem;">A/c: ' + VX.u.esc(b.accNo || '-') + (b.ifsc ? ' • ' + VX.u.esc(b.ifsc) : '') + '</div></div><div style="text-align:right;"><strong class="num ' + (b.balance >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(b.balance) + '</strong><div style="display:flex;gap:5px;margin-top:6px;justify-content:flex-end;"><button class="btn btn-outline btn-xs" onclick="VX.app.openBankAdjModal(\'' + b.id + '\')">± Deposit/Withdraw</button><button class="btn btn-outline btn-xs" onclick="VX.app.openBankModal(\'' + b.id + '\')">Edit</button><button class="btn btn-outline btn-xs" style="color:var(--red);" onclick="VX.app.deleteLedgerItem(\'banks\',\'' + b.id + '\')">✕</button></div></div></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No bank accounts added yet.</div>') + '</main>';
     }
     if (kind === 'cheques') {
       return renderSubHeader('Cheques', (f.cheques || []).length + ' cheques', '<button class="btn btn-blue btn-xs" onclick="VX.app.openChequeModal()">+ Add Cheque</button>') + '<main class="vy-content">' +
-        ((f.cheques || []).length ? f.cheques.slice().reverse().map(c => '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><div><strong>' + VX.u.esc(c.partyName) + ' (' + VX.u.esc(c.chequeNo) + ')</strong><div class="text-muted" style="font-size:0.75rem;">' + VX.u.fmtDateVy(c.date) + ' • <b>' + VX.u.esc(c.type || 'Received') + '</b> • <span class="' + (c.status === 'Cleared' ? 'text-green' : (c.status === 'Bounced' ? 'text-red' : '')) + '">' + VX.u.esc(c.status) + '</span></div></div><div style="text-align:right;"><strong class="num">' + VX.u.inr(c.amount) + '</strong><div style="display:flex;gap:5px;margin-top:6px;justify-content:flex-end;">' + (c.status === 'Pending' ? '<button class="btn btn-green btn-xs" onclick="VX.app.setChequeStatus('' + c.id + '','Cleared')">Pass</button><button class="btn btn-red btn-xs" onclick="VX.app.setChequeStatus('' + c.id + '','Bounced')">Bounce</button>' : '') + '<button class="btn btn-outline btn-xs" style="color:var(--red);" onclick="VX.app.deleteLedgerItem('cheques','' + c.id + '')">✕</button></div></div></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No cheques found.</div>') + '</main>';
+        ((f.cheques || []).length ? f.cheques.slice().reverse().map(c => '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;"><div><strong>' + VX.u.esc(c.partyName) + ' (' + VX.u.esc(c.chequeNo) + ')</strong><div class="text-muted" style="font-size:0.75rem;">' + VX.u.fmtDateVy(c.date) + ' • <b>' + VX.u.esc(c.type || 'Received') + '</b> • <span class="' + (c.status === 'Cleared' ? 'text-green' : (c.status === 'Bounced' ? 'text-red' : '')) + '">' + VX.u.esc(c.status) + '</span></div></div><div style="text-align:right;"><strong class="num">' + VX.u.inr(c.amount) + '</strong><div style="display:flex;gap:5px;margin-top:6px;justify-content:flex-end;">' + (c.status === 'Pending' ? '<button class="btn btn-green btn-xs" onclick="VX.app.setChequeStatus(\'' + c.id + '\',\'Cleared\')">Pass</button><button class="btn btn-red btn-xs" onclick="VX.app.setChequeStatus(\'' + c.id + '\',\'Bounced\')">Bounce</button>' : '') + '<button class="btn btn-outline btn-xs" style="color:var(--red);" onclick="VX.app.deleteLedgerItem(\'cheques\',\'' + c.id + '\')">✕</button></div></div></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No cheques found.</div>') + '</main>';
     }
     if (kind === 'loans') {
       return renderSubHeader('Loan Accounts', '', '<button class="btn btn-blue btn-xs" onclick="VX.app.openLoanModal()">+ Add Loan</button>') + '<main class="vy-content">' +
-        ((f.loans || []).length ? f.loans.map(l => { const rem = Math.max(0, VX.u.r2(VX.u.pos(l.principal) - VX.u.pos(l.paid))); return '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>' + VX.u.esc(l.name) + '</strong><div class="text-muted" style="font-size:0.75rem;">Principal: ' + VX.u.inr(l.principal) + ' • Paid: ' + VX.u.inr(l.paid) + ' • EMI: ' + VX.u.inr(l.emi) + '</div></div><div style="text-align:right;"><strong class="num ' + (rem > 0 ? 'text-red' : 'text-green') + '">' + (rem > 0 ? VX.u.inr(rem) : 'Closed ✓') + '</strong><div style="display:flex;gap:5px;margin-top:6px;justify-content:flex-end;">' + (rem > 0 ? '<button class="btn btn-green btn-xs" onclick="VX.app.openPayEmiModal('' + l.id + '')">Pay EMI</button>' : '') + '<button class="btn btn-outline btn-xs" style="color:var(--red);" onclick="VX.app.deleteLedgerItem('loans','' + l.id + '')">✕</button></div></div></div></div>'; }).join('') : '<div class="vy-card text-muted" style="text-align:center;">No loan accounts added yet.</div>') + '</main>';
+        ((f.loans || []).length ? f.loans.map(l => { const rem = Math.max(0, VX.u.r2(VX.u.pos(l.principal) - VX.u.pos(l.paid))); return '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>' + VX.u.esc(l.name) + '</strong><div class="text-muted" style="font-size:0.75rem;">Principal: ' + VX.u.inr(l.principal) + ' • Paid: ' + VX.u.inr(l.paid) + ' • EMI: ' + VX.u.inr(l.emi) + '</div></div><div style="text-align:right;"><strong class="num ' + (rem > 0 ? 'text-red' : 'text-green') + '">' + (rem > 0 ? VX.u.inr(rem) : 'Closed ✓') + '</strong><div style="display:flex;gap:5px;margin-top:6px;justify-content:flex-end;">' + (rem > 0 ? '<button class="btn btn-green btn-xs" onclick="VX.app.openPayEmiModal(\'' + l.id + '\')">Pay EMI</button>' : '') + '<button class="btn btn-outline btn-xs" style="color:var(--red);" onclick="VX.app.deleteLedgerItem(\'loans\',\'' + l.id + '\')">✕</button></div></div></div></div>'; }).join('') : '<div class="vy-card text-muted" style="text-align:center;">No loan accounts added yet.</div>') + '</main>';
     }
     if (kind === 'assets') {
       const totA = VX.u.r2((f.fixedAssets || []).reduce((s, a) => s + VX.u.pos(a.value), 0));
       return renderSubHeader('Fixed Assets (FA)', 'Total: ' + VX.u.inr(totA), '<button class="btn btn-blue btn-xs" onclick="VX.app.openAssetModal()">+ Add Asset</button>') + '<main class="vy-content">' +
-        ((f.fixedAssets || []).length ? f.fixedAssets.map(a => '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:center;"><div><strong>' + VX.u.esc(a.name) + '</strong><div class="text-muted" style="font-size:0.76rem;">' + VX.u.fmtDateVy(a.date) + '</div></div><div style="display:flex;align-items:center;gap:8px;"><strong class="num">' + VX.u.inr(a.value) + '</strong><button class="btn btn-outline btn-xs" onclick="VX.app.openAssetModal('' + a.id + '')">Edit</button><button class="btn btn-outline btn-xs" style="color:var(--red);" onclick="VX.app.deleteLedgerItem('fixedAssets','' + a.id + '')">✕</button></div></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No fixed assets added yet.</div>') + '</main>';
+        ((f.fixedAssets || []).length ? f.fixedAssets.map(a => '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:center;"><div><strong>' + VX.u.esc(a.name) + '</strong><div class="text-muted" style="font-size:0.76rem;">' + VX.u.fmtDateVy(a.date) + '</div></div><div style="display:flex;align-items:center;gap:8px;"><strong class="num">' + VX.u.inr(a.value) + '</strong><button class="btn btn-outline btn-xs" onclick="VX.app.openAssetModal(\'' + a.id + '\')">Edit</button><button class="btn btn-outline btn-xs" style="color:var(--red);" onclick="VX.app.deleteLedgerItem(\'fixedAssets\',\'' + a.id + '\')">✕</button></div></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No fixed assets added yet.</div>') + '</main>';
     }
-    return renderSubHeader('Recycle Bin', (f.trash || []).length + ' deleted items', (f.trash && f.trash.length) ? '<button class="btn btn-red btn-xs" onclick="if(confirm('Permanently empty Recycle Bin?')){VX.db.firm().trash=[];VX.db.save();VX.app.render();}">Empty All</button>' : '') + '<main class="vy-content">' + ((f.trash || []).length ? f.trash.map(t => '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>' + VX.u.esc(t.label) + '</strong><div class="text-muted" style="font-size:0.74rem;">' + VX.u.esc(t.kind) + ' • ' + (t.deletedAt ? new Date(t.deletedAt).toLocaleDateString('en-IN') : '') + '</div></div><button class="btn btn-green btn-xs" onclick="VX.db.restoreTrash('' + t.id + '');VX.u.toast('Restored!','ok');VX.app.render();">Restore</button></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">Recycle bin is empty.</div>') + '</main>';
+    return renderSubHeader('Recycle Bin', (f.trash || []).length + ' deleted items', (f.trash && f.trash.length) ? '<button class="btn btn-red btn-xs" onclick="VX.app.emptyTrashAll()">Empty All</button>' : '') + '<main class="vy-content">' + ((f.trash || []).length ? f.trash.map(t => '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>' + VX.u.esc(t.label) + '</strong><div class="text-muted" style="font-size:0.74rem;">' + VX.u.esc(t.kind) + ' • ' + (t.deletedAt ? new Date(t.deletedAt).toLocaleDateString('en-IN') : '') + '</div></div><button class="btn btn-green btn-xs" onclick="VX.app.restoreTrashItem(\'' + t.id + '\')">Restore</button></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">Recycle bin is empty.</div>') + '</main>';
   }
 
   function renderSync() {
@@ -4550,7 +4574,7 @@ VX.app = (function() {
   function openExpenseModal(editExpId) {
     if (VX.staff.isStaffMode() && (editExpId || !VX.staff.hasPerm('canExpense'))) { VX.u.toast('फील्ड खर्च दर्ज करने का अधिकार बंद है।', 'err'); return; }
     const f = VX.db.firm(), ex = editExpId ? f.expenses.find(x => x.id === editExpId) : null;
-    const cats = f.expenseCategories || ['Petrol','Transport','Salary','MISC'];
+    const cats = Array.from(new Set((f.expenseCategories || ['Petrol','Transport','Salary','MISC']).concat(ex && ex.category ? [ex.category] : [])));
     VX.u.modal(ex ? 'Edit Expense' : 'Add Expense',
       '<div class="vy-field"><label>Category</label><select id="ex-c" class="vy-input vy-input-sm">' + cats.map(c => '<option ' + ((ex && ex.category === c) ? 'selected' : '') + '>' + VX.u.esc(c) + '</option>').join('') + '</select></div>' +
       '<div class="vy-field"><label>Or Add New Category</label><input id="ex-nc" class="vy-input vy-input-sm" placeholder="Leave blank to use selected above"></div>' +
@@ -4581,7 +4605,7 @@ VX.app = (function() {
     partyModalContext = fromSale ? 'sale' : (fromPay ? 'pay' : '');
     const f = VX.db.firm(), preName = fromSale ? ((document.getElementById('tf-cust-q') || {}).value || '').trim() : (fromPay ? ((document.getElementById('pm-pq') || {}).value || '').trim() : '');
     const p = pid ? f.parties.find(x => x.id === pid) : { name: preName, phone:'', route:(f.routes && f.routes[0]) || 'General', gstin:'', address:'', openingBal:0, creditLimit:0 };
-    const rOpts = (f.routes || ['General']).map(r => '<option value="' + VX.u.esc(r) + '" ' + (p.route === r ? 'selected' : '') + '>' + VX.u.esc(r) + '</option>').join('');
+    const allRts = Array.from(new Set(['General'].concat(f.routes || [], p.route ? [p.route] : []))); const rOpts = allRts.map(r => '<option value="' + VX.u.esc(r) + '" ' + (p.route === r ? 'selected' : '') + '>' + VX.u.esc(r) + '</option>').join('');
     VX.u.modal(pid ? 'Edit Party' : 'Add New Party',
       '<div class="vy-field"><label>Party / Shop Name *</label><input id="ep-n" class="vy-input vy-input-sm" value="' + VX.u.esc(p.name) + '" autofocus></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Phone Number</label><input id="ep-p" class="vy-input vy-input-sm" value="' + VX.u.esc(p.phone || '') + '"></div><div class="vy-field"><label>Route / Group</label><select id="ep-r" class="vy-input vy-input-sm">' + rOpts + '</select></div></div>' +
@@ -4637,7 +4661,7 @@ VX.app = (function() {
     if (code && f.items.some(x => x.id !== iid && x.code && x.code.toLowerCase() === code.toLowerCase())) { VX.u.toast('Item Code "' + code + '" पहले से मौजूद है!', 'warn'); return; }
     const sp = VX.u.pos(document.getElementById('ei-s').value), pp = VX.u.pos(document.getElementById('ei-p').value), q = VX.u.num(document.getElementById('ei-q').value);
     const ex = iid ? f.items.find(x => x.id === iid) : null;
-    const preserveSv = ex && Math.abs(VX.u.num(ex.stock) - q) < 0.001 && Math.abs(VX.u.num(ex.purchasePrice) - pp) < 0.001 && ex.stockValue != null;
+    const preserveSv = ex && q > 0 && pp > 0 && Math.abs(VX.u.num(ex.stock) - q) < 0.001 && Math.abs(VX.u.num(ex.purchasePrice) - pp) < 0.001 && ex.stockValue != null;
     const obj = { id: iid || VX.u.uid('it'), name: nm, code, hsn: document.getElementById('ei-h').value.trim(), category: document.getElementById('ei-cat').value.trim() || 'General', unit: document.getElementById('ei-u').value.trim() || 'Pcs', salePrice: sp, wholesalePrice: sp, purchasePrice: pp, mrp: VX.u.pos(document.getElementById('ei-mrp').value) || sp, taxRate: VX.u.pos(document.getElementById('ei-tx').value), stock: q, stockValue: preserveSv ? ex.stockValue : (q > 0 ? VX.u.r2(q * pp) : 0), minStock: VX.u.pos(document.getElementById('ei-m').value), godown: (ex && ex.godown) || 'Main Godown', stockLogs: (ex && ex.stockLogs) || [] };
     if (iid) { const i = f.items.findIndex(x => x.id === iid); if (i >= 0) f.items[i] = obj; } else f.items.push(obj);
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Product saved!', 'ok');
@@ -4753,7 +4777,7 @@ VX.app = (function() {
   function printPartyStatement(pid) {
     const f = VX.db.firm(), p = f.parties.find(x => x.id === pid); if (!p) return;
     const txns = buildPartyTxns(p), bal = VX.db.getPartyBalance(pid);
-    VX.u.printHTML('<h2>' + VX.u.esc(f.name) + ' — Party Ledger Statement</h2><p><b>' + VX.u.esc(p.name) + '</b> (' + VX.u.esc(p.route || 'General') + ') | Ph: ' + VX.u.esc(p.phone || '-') + '</p><table class="p-tbl"><thead><tr><th>Date</th><th>Particulars</th><th style="text-align:right;">Debit</th><th style="text-align:right;">Credit</th><th style="text-align:right;">Balance</th></tr></thead><tbody>' + txns.map(t => '<tr><td>' + t.d + '</td><td>' + VX.u.esc(t.title) + '</td><td style="text-align:right;">' + (t.dr ? t.dr.toFixed(2) : '-') + '</td><td style="text-align:right;">' + (t.cr ? t.cr.toFixed(2) : '-') + '</td><td style="text-align:right;"><b>' + Math.abs(t.run).toFixed(2) + (t.run >= 0 ? ' Dr' : ' Cr') + '</b></td></tr>').join('') + '</tbody></table><h3 style="text-align:right;">Closing Balance: ' + VX.u.inr(Math.abs(bal)) + (bal >= 0 ? ' (Receivable)' : ' (Payable)') + '</h3>', 'p-a4');
+    VX.u.printHTML('<h2>' + VX.u.esc(f.name) + ' — Party Ledger Statement</h2><p><b>' + VX.u.esc(p.name) + '</b> (' + VX.u.esc(p.route || 'General') + ') | Ph: ' + VX.u.esc(p.phone || '-') + '</p><table class="p-tbl"><thead><tr><th>Date</th><th>Particulars</th><th style="text-align:right;">Debit</th><th style="text-align:right;">Credit</th><th style="text-align:right;">Balance</th></tr></thead><tbody>' + txns.map(t => '<tr><td>' + t.d + '</td><td>' + VX.u.esc(t.title) + '</td><td style="text-align:right;">' + (t.dr ? t.dr.toFixed(2) : '-') + '</td><td style="text-align:right;">' + (t.cr ? t.cr.toFixed(2) : '-') + '</td><td style="text-align:right;"><b>' + Math.abs(t.run).toFixed(2) + (t.run >= 0 ? ' Dr' : ' Cr') + '</b></td></tr>').join('') + '</tbody></table><h3 style="text-align:right;">Closing Balance: ' + VX.u.inr(Math.abs(bal)) + (bal >= 0 ? ' (Receivable)' : ' (Payable)') + '</h3>', 'p-a4', 'a4');
   }
 
   function openStockAdjModal(iid, dir) {
@@ -4775,14 +4799,14 @@ VX.app = (function() {
   function openAddTxnSheet() {
     const inS = VX.staff.isStaffMode();
     const btns = [];
-    if (VX.staff.hasPerm('canSale')) btns.push('<button class="btn btn-red" onclick="VX.u.closeModal();VX.app.openTxnForm('Sale')">Sale Invoice</button>');
-    if (VX.staff.hasPerm('canPaymentIn')) btns.push('<button class="btn btn-green" onclick="VX.u.closeModal();VX.app.openPaymentModal('In')">Payment-In</button>');
-    if (!inS) btns.push('<button class="btn btn-blue" onclick="VX.u.closeModal();VX.app.openTxnForm('Purchase')">Purchase Bill</button>');
-    if (!inS) btns.push('<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openPaymentModal('Out')">Payment-Out</button>');
-    if (VX.staff.hasPerm('canSale')) btns.push('<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openTxnForm('Sale Return')">Sale Return</button>');
-    if (!inS) btns.push('<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openTxnForm('Purchase Return')">Purchase Return</button>');
+    if (VX.staff.hasPerm('canSale')) btns.push('<button class="btn btn-red" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Sale\')">Sale Invoice</button>');
+    if (VX.staff.hasPerm('canPaymentIn')) btns.push('<button class="btn btn-green" onclick="VX.u.closeModal();VX.app.openPaymentModal(\'In\')">Payment-In</button>');
+    if (!inS) btns.push('<button class="btn btn-blue" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Purchase\')">Purchase Bill</button>');
+    if (!inS) btns.push('<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openPaymentModal(\'Out\')">Payment-Out</button>');
+    if (VX.staff.hasPerm('canSale')) btns.push('<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Sale Return\')">Sale Return</button>');
+    if (!inS) btns.push('<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Purchase Return\')">Purchase Return</button>');
     if (VX.staff.hasPerm('canExpense')) btns.push('<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openExpenseModal()">Expense</button>');
-    if (VX.staff.hasPerm('canSale')) btns.push('<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openTxnForm('Estimate')">Estimate</button>');
+    if (VX.staff.hasPerm('canSale')) btns.push('<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Estimate\')">Estimate</button>');
     if (inS) btns.push('<button class="btn btn-blue" onclick="VX.u.closeModal();VX.staff.openNewVisitModal()">📍 Shop Check-In</button>');
     VX.u.modal('Add Transaction', '<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">' + (btns.length ? btns.join('') : '<div class="text-muted">No permissions assigned.</div>') + '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>');
   }
@@ -4793,7 +4817,7 @@ VX.app = (function() {
         '<button class="btn btn-blue btn-block" onclick="VX.u.closeModal();VX.app.openTxnDetail(\'' + kind + '\',\'' + id + '\')">🔍 Open Source Voucher</button>' +
         '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.app.printTxn(\'' + kind + '\',\'' + id + '\')">🖨️ Print A5</button>' +
         '<button class="btn btn-wa btn-block" onclick="VX.u.closeModal();VX.app.shareTxn(\'' + kind + '\',\'' + id + '\')">📲 WhatsApp Share</button>' +
-        '<button class="btn btn-red btn-block" onclick="VX.u.closeModal();VX.app.deleteTxn(\'' + kind + '\',\'' + id + '\')">🗑️ Delete</button>' +
+        (!VX.staff.isStaffMode() ? '<button class="btn btn-red btn-block" onclick="VX.u.closeModal();VX.app.deleteTxn(\'' + kind + '\',\'' + id + '\')">🗑️ Delete</button>' : '') +
       '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
   }
 
@@ -4809,34 +4833,56 @@ VX.app = (function() {
 
   function openBankModal(bid) {
     const b = bid ? (VX.db.firm().banks || []).find(x => x.id === bid) : { name:'', accNo:'', ifsc:'', balance:0 };
-    VX.u.modal(bid ? 'Edit Bank Account' : 'Add Bank Account', '<div class="vy-field"><label>Bank Name *</label><input id="nb-n" class="vy-input vy-input-sm" value="' + VX.u.esc(b.name) + '"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Account No</label><input id="nb-a" class="vy-input vy-input-sm" value="' + VX.u.esc(b.accNo || '') + '"></div><div class="vy-field"><label>IFSC</label><input id="nb-i" class="vy-input vy-input-sm" value="' + VX.u.esc(b.ifsc || '') + '"></div></div><div class="vy-field"><label>Balance</label><input id="nb-b" type="number" step="any" class="vy-input vy-input-sm" value="' + (b.balance || 0) + '"></div>', '<button class="btn btn-blue btn-block" onclick="VX.app.saveBankModal('' + (bid || '') + '')">Save Bank</button>', true);
+    VX.u.modal(bid ? 'Edit Bank Account' : 'Add Bank Account', '<div class="vy-field"><label>Bank Name *</label><input id="nb-n" class="vy-input vy-input-sm" value="' + VX.u.esc(b.name) + '"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Account No</label><input id="nb-a" class="vy-input vy-input-sm" value="' + VX.u.esc(b.accNo || '') + '"></div><div class="vy-field"><label>IFSC</label><input id="nb-i" class="vy-input vy-input-sm" value="' + VX.u.esc(b.ifsc || '') + '"></div></div><div class="vy-field"><label>Balance</label><input id="nb-b" type="number" step="any" class="vy-input vy-input-sm" value="' + (b.balance || 0) + '"></div>', '<button class="btn btn-blue btn-block" onclick="VX.app.saveBankModal(\'' + (bid || '') + '\')">Save Bank</button>', true);
   }
   function saveBankModal(bid) {
-    const n = document.getElementById('nb-n').value.trim(); if (!n) { VX.u.toast('Enter Bank Name!', 'err'); return; }
-    const f = VX.db.firm(), obj = { id: bid || VX.u.uid('bk'), name: n, accNo: document.getElementById('nb-a').value.trim(), ifsc: document.getElementById('nb-i').value.trim().toUpperCase(), balance: VX.u.r2(VX.u.num(document.getElementById('nb-b').value)) };
+    const n = VX.u.val('nb-n').trim(); if (!n) { VX.u.toast('Enter Bank Name!', 'err'); return; }
+    const f = VX.db.firm(), obj = { id: bid || VX.u.uid('bk'), name: n, accNo: VX.u.val('nb-a').trim(), ifsc: VX.u.val('nb-i').trim().toUpperCase(), balance: VX.u.r2(VX.u.num(VX.u.val('nb-b'))) };
     if (bid) { const i = f.banks.findIndex(x => x.id === bid); if (i >= 0) f.banks[i] = obj; } else f.banks.push(obj);
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Bank saved!', 'ok'); render();
   }
   function openBankAdjModal(bid) {
     const b = (VX.db.firm().banks || []).find(x => x.id === bid); if (!b) return;
-    VX.u.modal('Adjust Bank — ' + b.name, '<div class="vy-field"><label>Type</label><select id="ba-t" class="vy-input vy-input-sm"><option value="1">+ Deposit / Credit</option><option value="-1">- Withdrawal / Debit</option></select></div><div class="vy-field"><label>Amount *</label><input id="ba-a" type="number" min="0" step="any" class="vy-input vy-input-sm" autofocus></div>', '<button class="btn btn-blue btn-block" onclick="const b=(VX.db.firm().banks||[]).find(x=>x.id==='' + bid + ''),a=VX.u.pos(document.getElementById('ba-a').value),s=Number(document.getElementById('ba-t').value);if(b&&a>0){b.balance=VX.u.r2(b.balance+s*a);VX.db.save();VX.u.closeModal();VX.u.toast('Bank updated!','ok');VX.app.render();}">Update Balance</button>', true);
+    VX.u.modal('Adjust Bank — ' + b.name, '<div class="vy-field"><label>Type</label><select id="ba-t" class="vy-input vy-input-sm"><option value="1">+ Deposit / Credit</option><option value="-1">- Withdrawal / Debit</option></select></div><div class="vy-field"><label>Amount *</label><input id="ba-a" type="number" min="0" step="any" class="vy-input vy-input-sm" autofocus></div>', '<button class="btn btn-blue btn-block" onclick="VX.app.saveBankAdj(\'' + bid + '\')">Update Balance</button>', true);
   }
-  function openChequeModal() { VX.u.modal('Add Cheque', '<div class="vy-field"><label>Party Name *</label><input id="nc-p" class="vy-input vy-input-sm"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Type</label><select id="nc-t" class="vy-input vy-input-sm"><option value="Received">Received (आया)</option><option value="Issued">Issued (दिया)</option></select></div><div class="vy-field"><label>Cheque No</label><input id="nc-n" class="vy-input vy-input-sm"></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Amount *</label><input id="nc-a" type="number" min="0" step="any" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Cheque Date</label><input id="nc-d" type="date" class="vy-input vy-input-sm" value="' + VX.u.todayISO() + '"></div></div>', '<button class="btn btn-blue btn-block" onclick="const p=document.getElementById('nc-p').value.trim(),a=VX.u.pos(document.getElementById('nc-a').value);if(p&&a>0){VX.db.firm().cheques.push({id:VX.u.uid('cq'),type:document.getElementById('nc-t').value,partyName:p,chequeNo:document.getElementById('nc-n').value.trim()||'CHQ',date:document.getElementById('nc-d').value||VX.u.todayISO(),amount:a,status:'Pending'});VX.db.save();VX.u.closeModal();VX.app.render();}">Save Cheque</button>', true); }
+  function saveBankAdj(bid) {
+    const b = (VX.db.firm().banks || []).find(x => x.id === bid), a = VX.u.pos(VX.u.val('ba-a')), s = Number(VX.u.val('ba-t') || 1);
+    if (!b || a <= 0) { VX.u.toast('सही राशि दर्ज करें!', 'err'); return; }
+    b.balance = VX.u.r2(VX.u.num(b.balance) + s * a);
+    VX.db.save(); VX.u.closeModal(); VX.u.toast('Bank updated!', 'ok'); render();
+  }
+  function openChequeModal() {
+    VX.u.modal('Add Cheque', '<div class="vy-field"><label>Party Name *</label><input id="nc-p" class="vy-input vy-input-sm"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Type</label><select id="nc-t" class="vy-input vy-input-sm"><option value="Received">Received (आया)</option><option value="Issued">Issued (दिया)</option></select></div><div class="vy-field"><label>Cheque No</label><input id="nc-n" class="vy-input vy-input-sm"></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Amount *</label><input id="nc-a" type="number" min="0" step="any" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Cheque Date</label><input id="nc-d" type="date" class="vy-input vy-input-sm" value="' + VX.u.todayISO() + '"></div></div>', '<button class="btn btn-blue btn-block" onclick="VX.app.saveChequeModal()">Save Cheque</button>', true);
+  }
+  function saveChequeModal() {
+    const p = VX.u.val('nc-p').trim(), a = VX.u.pos(VX.u.val('nc-a'));
+    if (!p || a <= 0) { VX.u.toast('Party Name व Amount भरें!', 'err'); return; }
+    VX.db.firm().cheques.push({ id: VX.u.uid('cq'), type: VX.u.val('nc-t') || 'Received', partyName: p, chequeNo: VX.u.val('nc-n').trim() || 'CHQ', date: VX.u.val('nc-d') || VX.u.todayISO(), amount: a, status: 'Pending' });
+    VX.db.save(); VX.u.closeModal(); VX.u.toast('Cheque saved!', 'ok'); render();
+  }
   function setChequeStatus(cid, st) {
     const c = (VX.db.firm().cheques || []).find(x => x.id === cid); if (!c || c.status === st) return;
     c.status = st;
     if (st === 'Cleared') { const sign = (c.type === 'Issued') ? -1 : 1; VX.db.adjustPrimaryBank(sign * VX.u.pos(c.amount)); }
     VX.db.save(); VX.u.toast('Cheque ' + st + '!', st === 'Bounced' ? 'err' : 'ok'); render();
   }
-  function openLoanModal() { VX.u.modal('Add Loan Account', '<div class="vy-field"><label>Loan Name *</label><input id="nl-n" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Principal Amount *</label><input id="nl-p" type="number" min="0" step="any" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Monthly EMI</label><input id="nl-e" type="number" min="0" step="any" class="vy-input vy-input-sm"></div>', '<button class="btn btn-blue btn-block" onclick="const n=document.getElementById('nl-n').value.trim(),p=VX.u.pos(document.getElementById('nl-p').value);if(n&&p>0){VX.db.firm().loans.push({id:VX.u.uid('ln'),name:n,principal:p,paid:0,emi:VX.u.pos(document.getElementById('nl-e').value)});VX.db.save();VX.u.closeModal();VX.app.render();}">Save Loan</button>', true); }
+  function openLoanModal() {
+    VX.u.modal('Add Loan Account', '<div class="vy-field"><label>Loan Name *</label><input id="nl-n" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Principal Amount *</label><input id="nl-p" type="number" min="0" step="any" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Monthly EMI</label><input id="nl-e" type="number" min="0" step="any" class="vy-input vy-input-sm"></div>', '<button class="btn btn-blue btn-block" onclick="VX.app.saveLoanModal()">Save Loan</button>', true);
+  }
+  function saveLoanModal() {
+    const n = VX.u.val('nl-n').trim(), p = VX.u.pos(VX.u.val('nl-p'));
+    if (!n || p <= 0) { VX.u.toast('Loan Name व Principal भरें!', 'err'); return; }
+    VX.db.firm().loans.push({ id: VX.u.uid('ln'), name: n, principal: p, paid: 0, emi: VX.u.pos(VX.u.val('nl-e')) });
+    VX.db.save(); VX.u.closeModal(); VX.u.toast('Loan saved!', 'ok'); render();
+  }
   function openPayEmiModal(lid) {
     const l = (VX.db.firm().loans || []).find(x => x.id === lid); if (!l) return;
     const rem = Math.max(0, VX.u.r2(l.principal - l.paid)), defAmt = Math.min(rem, l.emi || rem);
-    VX.u.modal('Pay Loan EMI — ' + l.name, '<div class="vy-field"><label>EMI / Payment Amount *</label><input id="pe-a" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + defAmt + '"></div><div class="vy-field"><label>Paid From</label><select id="pe-m" class="vy-input vy-input-sm"><option>Bank</option><option>Cash</option><option>UPI</option></select></div>', '<button class="btn btn-green btn-block" onclick="VX.app.payLoanEmi('' + lid + '')">Confirm Payment</button>', true);
+    VX.u.modal('Pay Loan EMI — ' + l.name, '<div class="vy-field"><label>EMI / Payment Amount *</label><input id="pe-a" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + defAmt + '"></div><div class="vy-field"><label>Paid From</label><select id="pe-m" class="vy-input vy-input-sm"><option>Bank</option><option>Cash</option><option>UPI</option></select></div>', '<button class="btn btn-green btn-block" onclick="VX.app.payLoanEmi(\'' + lid + '\')">Confirm Payment</button>', true);
   }
   function payLoanEmi(lid) {
     const f = VX.db.firm(), l = f.loans.find(x => x.id === lid); if (!l) return;
-    const rem = Math.max(0, VX.u.r2(l.principal - l.paid)), req = VX.u.pos((document.getElementById('pe-a') || {}).value || l.emi), mode = (document.getElementById('pe-m') || {}).value || 'Bank';
+    const rem = Math.max(0, VX.u.r2(l.principal - l.paid)), req = VX.u.pos(VX.u.val('pe-a') || l.emi), mode = VX.u.val('pe-m') || 'Bank';
     const amt = Math.min(rem, req); if (amt <= 0) return;
     l.paid = VX.u.r2(l.paid + amt);
     f.expenses.push({ id: VX.u.uid('exp'), seq: Date.now(), date: VX.u.todayISO(), category: 'Loan EMI', amount: amt, mode, notes: l.name });
@@ -4845,11 +4891,11 @@ VX.app = (function() {
   }
   function openAssetModal(aid) {
     const a = aid ? (VX.db.firm().fixedAssets || []).find(x => x.id === aid) : { name:'', value:0, date: VX.u.todayISO() };
-    VX.u.modal(aid ? 'Edit Fixed Asset' : 'Add Fixed Asset', '<div class="vy-field"><label>Asset Name *</label><input id="na-n" class="vy-input vy-input-sm" value="' + VX.u.esc(a.name) + '"></div><div class="vy-field"><label>Asset Value *</label><input id="na-v" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (a.value || '') + '"></div><div class="vy-field"><label>Purchase Date</label><input id="na-d" type="date" class="vy-input vy-input-sm" value="' + (a.date || VX.u.todayISO()) + '"></div>', '<button class="btn btn-blue btn-block" onclick="VX.app.saveAssetModal('' + (aid || '') + '')">Save Asset</button>', true);
+    VX.u.modal(aid ? 'Edit Fixed Asset' : 'Add Fixed Asset', '<div class="vy-field"><label>Asset Name *</label><input id="na-n" class="vy-input vy-input-sm" value="' + VX.u.esc(a.name) + '"></div><div class="vy-field"><label>Asset Value *</label><input id="na-v" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (a.value || '') + '"></div><div class="vy-field"><label>Purchase Date</label><input id="na-d" type="date" class="vy-input vy-input-sm" value="' + (a.date || VX.u.todayISO()) + '"></div>', '<button class="btn btn-blue btn-block" onclick="VX.app.saveAssetModal(\'' + (aid || '') + '\')">Save Asset</button>', true);
   }
   function saveAssetModal(aid) {
-    const n = document.getElementById('na-n').value.trim(), v = VX.u.pos(document.getElementById('na-v').value); if (!n || v <= 0) { VX.u.toast('Enter valid Asset & Value!', 'err'); return; }
-    const f = VX.db.firm(), obj = { id: aid || VX.u.uid('fa'), name: n, value: v, date: document.getElementById('na-d').value || VX.u.todayISO() };
+    const n = VX.u.val('na-n').trim(), v = VX.u.pos(VX.u.val('na-v')); if (!n || v <= 0) { VX.u.toast('Enter valid Asset & Value!', 'err'); return; }
+    const f = VX.db.firm(), obj = { id: aid || VX.u.uid('fa'), name: n, value: v, date: VX.u.val('na-d') || VX.u.todayISO() };
     if (aid) { const i = f.fixedAssets.findIndex(x => x.id === aid); if (i >= 0) f.fixedAssets[i] = obj; } else f.fixedAssets.push(obj);
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Fixed Asset saved!', 'ok'); render();
   }
@@ -4858,6 +4904,9 @@ VX.app = (function() {
     const f = VX.db.firm(), arr = f[arrName]; if (!Array.isArray(arr)) return;
     const i = arr.findIndex(x => x.id === id); if (i >= 0) { arr.splice(i, 1); VX.db.save(); VX.u.toast('Deleted.', 'warn'); render(); }
   }
+  function emptyTrashAll() { if (!confirm('Permanently empty Recycle Bin?')) return; VX.db.firm().trash = []; VX.db.save(); VX.u.toast('Recycle Bin emptied.', 'warn'); render(); }
+  function restoreTrashItem(tid) { if (VX.db.restoreTrash(tid)) { VX.u.toast('Restored ✓', 'ok'); render(); } else VX.u.toast('Already restored.', 'warn'); }
+
   function openLoyaltyModal() { const f = VX.db.firm(), rate = f.loyaltyRate || 1, map = {}; f.invoices.filter(i => i.type === 'Sale' && i.partyId).forEach(i => { map[i.partyId] = VX.u.r2((map[i.partyId] || 0) + i.grandTotal); }); const top = Object.entries(map).map(([pid, tot]) => ({ p: f.parties.find(x => x.id === pid), tot, pts: Math.floor((tot / 100) * rate) })).filter(x => x.p).sort((a, b) => b.pts - a.pts).slice(0, 12); VX.u.modal('Loyalty Points (' + rate + ' pt / ₹100)', top.length ? top.map(x => '<div class="drill-row" onclick="VX.u.closeModal();VX.app.openParty(\'' + x.p.id + '\')"><div><strong>' + VX.u.esc(x.p.name) + '</strong><div class="text-muted" style="font-size:0.74rem;">Sales: ' + VX.u.inr(x.tot) + '</div></div><strong class="text-blue">' + x.pts + ' pts ›</strong></div>').join('') : '<div class="text-muted">No sales yet.</div>', '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">Close</button>', true); }
   function openSetting(k) {
     const ui = VX.db.state.ui || {}, f = VX.db.firm();
@@ -4865,7 +4914,7 @@ VX.app = (function() {
     else if (k === 'transaction') VX.u.modal('Transaction Settings', '<div class="vy-field"><label>Sale Invoice Prefix</label><input id="st-pref" class="vy-input vy-input-sm" value="' + VX.u.esc(f.invoicePrefix || '2025-26/') + '"></div><label style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;"><span>Auto Round-Off Grand Total</span><span class="vy-sw"><input id="st-ro" type="checkbox" ' + (ui.autoRoundOff !== false ? 'checked' : '') + '><span class="vy-sl"></span></span></label>', '<button class="btn btn-blue btn-sm" onclick="VX.db.firm().invoicePrefix=document.getElementById(\'st-pref\').value;VX.db.state.ui.autoRoundOff=document.getElementById(\'st-ro\').checked;VX.db.save();VX.u.closeModal();VX.u.toast(\'Saved!\',\'ok\');">Save</button>', true);
     else if (k === 'print') VX.u.modal('Invoice Print Settings', '<div class="vy-field"><label>Invoice Terms &amp; Conditions</label><textarea id="st-tm" rows="4" class="vy-input vy-input-sm">' + VX.u.esc(f.printTerms || '') + '</textarea></div>', '<button class="btn btn-blue btn-sm" onclick="VX.db.firm().printTerms=document.getElementById(\'st-tm\').value;VX.db.save();VX.u.closeModal();VX.u.toast(\'Saved!\',\'ok\');">Save</button>', true);
     else if (k === 'gst') VX.u.modal('Taxes & GST', '<label style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;"><span>Enable GST on Invoices</span><span class="vy-sw"><input id="st-gst" type="checkbox" ' + (ui.gstEnabled ? 'checked' : '') + '><span class="vy-sl"></span></span></label><div class="vy-field"><label>Firm GSTIN</label><input id="st-gn" class="vy-input vy-input-sm" value="' + VX.u.esc(f.gstin || '') + '"></div>', '<button class="btn btn-blue btn-sm" onclick="VX.db.state.ui.gstEnabled=document.getElementById(\'st-gst\').checked;VX.db.firm().gstin=document.getElementById(\'st-gn\').value.trim().toUpperCase();VX.db.save();VX.u.closeModal();VX.u.toast(\'Saved!\',\'ok\');">Save</button>', true);
-    else if (k === 'users') { VX.app.goRoot('staff'); return; } else if (k === 'users_old') VX.u.modal('User Management', ((f.staff || []).length ? f.staff.map(s => '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);"><div><strong>' + VX.u.esc(s.name) + '</strong><div class="text-muted" style="font-size:0.75rem;">' + VX.u.esc(s.role) + ' • ' + VX.u.esc(s.phone || '-') + '</div></div><span class="vy-on-pill">Active</span></div>').join('') : '<div class="text-muted">No users yet.</div>') + '<div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input id="nu-n" class="vy-input vy-input-sm" placeholder="New User Name"><input id="nu-p" class="vy-input vy-input-sm" placeholder="Phone"></div>', '<button class="btn btn-blue btn-sm" onclick="const n=document.getElementById(\'nu-n\').value.trim();if(n){VX.db.firm().staff.push({id:VX.u.uid(\'st\'),name:n,role:\'Salesman\',phone:document.getElementById(\'nu-p\').value.trim(),active:true});VX.db.save();VX.app.openSetting(\'users\');}">+ Add User</button><button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
+    else if (k === 'users') { VX.app.goRoot('staff'); return; } 
     else if (k === 'sms') VX.u.modal('Transaction SMS / WhatsApp', '<div class="vy-field"><label>Template</label><textarea id="st-sms" rows="3" class="vy-input vy-input-sm">' + VX.u.esc(ui.smsTemplate || '') + '</textarea></div>', '<button class="btn btn-blue btn-sm" onclick="VX.db.state.ui.smsTemplate=document.getElementById(\'st-sms\').value;VX.db.save();VX.u.closeModal();VX.u.toast(\'Saved!\',\'ok\');">Save</button>', true);
     else if (k === 'reminders') VX.u.modal('Payment Reminders', '<div class="vy-field"><label>Reminder Message</label><textarea id="st-rem" rows="3" class="vy-input vy-input-sm">' + VX.u.esc(ui.reminderTemplate || '') + '</textarea></div>', '<button class="btn btn-blue btn-sm" onclick="VX.db.state.ui.reminderTemplate=document.getElementById(\'st-rem\').value;VX.db.save();VX.u.closeModal();VX.u.toast(\'Saved!\',\'ok\');">Save</button>', true);
     else if (k === 'party') VX.u.modal('Party Routes (' + (f.routes || []).length + ')', '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' + (f.routes || []).map(r => { const cnt = f.parties.filter(p => (p.route || 'General') === r).length; return '<span class="vy-chip" onclick="VX.u.closeModal();VX.app.openDrill(\'route_parties\',\'' + VX.u.esc(r).replace(/'/g,"\\'") + ' — Shops\',\'' + VX.u.esc(r).replace(/'/g,"\\'") + '\')">' + VX.u.esc(r) + ' (' + cnt + ')</span>'; }).join('') + '</div><input id="nr-n" class="vy-input vy-input-sm" placeholder="Add new route name...">', '<button class="btn btn-blue btn-sm" onclick="const r=document.getElementById(\'nr-n\').value.trim();if(r&&!VX.db.firm().routes.includes(r)){VX.db.firm().routes.push(r);VX.db.save();VX.app.openSetting(\'party\');}">+ Add Route</button><button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
@@ -4905,9 +4954,10 @@ VX.app = (function() {
     initHistoryGuard();
     applyTheme();
     render();
+    window._vxBooted = true;
     VX.cloud.startDaily6PM();
     if (VX.cloud.ready()) VX.cloud.pull(true);
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=15.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=16.0.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
@@ -4947,7 +4997,7 @@ VX.app = (function() {
       partyLedgerQ = v; const p = VX.db.firm().parties.find(x => x.id === activePartyId), bx = document.getElementById('vy-pl-rows');
       if (!p || !bx) return;
       const txns = buildPartyTxns(p).slice().reverse().filter(t => !partyLedgerQ || t.title.toLowerCase().includes(partyLedgerQ.toLowerCase()) || t.d.toLowerCase().includes(partyLedgerQ.toLowerCase()));
-      bx.innerHTML = txns.length ? txns.map(t => '<div class="drill-row" onclick="' + (t.kind ? 'VX.app.openTxnDetail('' + t.kind + '','' + t.id + '')' : '') + '"><div><div style="font-weight:750;">' + VX.u.esc(t.title) + '</div><div class="text-muted" style="font-size:0.75rem;">' + t.d + ' • Bal: ' + VX.u.inr(Math.abs(t.run)) + '</div></div><div style="text-align:right;">' + (t.dr > 0 ? '<div class="text-red num">-' + VX.u.inr(t.dr) + '</div>' : '') + (t.cr > 0 ? '<div class="text-green num">+' + VX.u.inr(t.cr) + '</div>' : '') + (t.kind ? '<div class="drill-hint">Voucher ›</div>' : '') + '</div></div>').join('') : '<div class="text-muted" style="text-align:center;padding:14px;">No matching entries.</div>';
+      bx.innerHTML = txns.length ? txns.map(t => '<div class="drill-row" onclick="' + (t.kind ? 'VX.app.openTxnDetail(\'' + t.kind + '\',\'' + t.id + '\')' : '') + '"><div><div style="font-weight:750;">' + VX.u.esc(t.title) + '</div><div class="text-muted" style="font-size:0.75rem;">' + t.d + ' • Bal: ' + VX.u.inr(Math.abs(t.run)) + '</div></div><div style="text-align:right;">' + (t.dr > 0 ? '<div class="text-red num">-' + VX.u.inr(t.dr) + '</div>' : '') + (t.cr > 0 ? '<div class="text-green num">+' + VX.u.inr(t.cr) + '</div>' : '') + (t.kind ? '<div class="drill-hint">Voucher ›</div>' : '') + '</div></div>').join('') : '<div class="text-muted" style="text-align:center;padding:14px;">No matching entries.</div>';
     },
     setReportQ: (v) => {
       reportQ = v; const tb = document.getElementById('vy-rep-tbl'); if (!tb || !activeReport) return;
@@ -4960,7 +5010,7 @@ VX.app = (function() {
     uploadLogo: (file) => { if (!file) return; const r = new FileReader(); r.onload = (e) => { VX.db.firm().logoDataUrl = e.target.result; VX.db.save(); render(); }; r.readAsDataURL(file); },
     saveProfile: () => {
       const f = VX.db.firm(), g = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : null; };
-      if (g('bp-name') !== null) { f.name = g('bp-name') || f.name; f.phone = g('bp-ph1'); f.phone2 = g('bp-ph2'); f.email = g('bp-email'); f.address = g('bp-addr'); f.pincode = g('bp-pin'); }
+      if (g('bp-name') !== null) { const pinV = g('bp-pin'); if (pinV && !/^[1-9]\d{5}$/.test(pinV)) { VX.u.toast('Pincode ठीक 6 अंकों का होना चाहिए (जैसे 251001)!', 'err'); return; } f.name = g('bp-name') || f.name; f.phone = g('bp-ph1'); f.phone2 = g('bp-ph2'); f.email = g('bp-email'); f.address = g('bp-addr'); f.pincode = pinV; }
       if (g('bp-bt') !== null) {
         const gVal = g('bp-gst').toUpperCase();
         if (gVal) { const chk = VX.u.validateGSTIN(gVal); if (!chk.valid) { VX.u.toast('Seller GSTIN त्रुटि: ' + chk.msg, 'err'); return; } f.gstin = gVal; f.state = chk.state || g('bp-st') || '09-Uttar Pradesh'; }
@@ -4980,11 +5030,11 @@ VX.app = (function() {
     tfFilterCust: (q) => { txnDraft.partyName = q; txnDraft.partyId = ''; const d = document.getElementById('tf-cust-drop'); if (d) { d.innerHTML = buildCustomerDropdownHTML(q); d.classList.add('open'); } },
     tfCloseCustDrop: () => { const d = document.getElementById('tf-cust-drop'); if (d) d.classList.remove('open'); },
     tfSelectCustomer: (pid) => { const p = VX.db.firm().parties.find(x => x.id === pid); if (!p) return; txnDraft.partyId = p.id; txnDraft.partyName = p.name; txnDraft.partyPhone = p.phone || ''; txnDraft.route = p.route || 'General'; render(); },
-    tfDelRow: (idx) => { txnDraft.items.splice(idx, 1); render(); },
+    tfDelRow: (idx) => { txnDraft.items.splice(idx, 1); if (!txnDraft.items.length && !txnDraft.manualTotal) txnDraft.manualTotal = 0; render(); },
     openItemPickerModal, selectItemInPicker, recalcItemModal, commitPickedItem,
     filterItemPicker: (q) => { itemPickerQ = q; const el = document.getElementById('ip-list'); if (el) el.innerHTML = buildItemPickerListHTML(q); },
     editInv: (id) => { const inv = VX.db.firm().invoices.find(x => x.id === id); if (inv) openTxnForm(inv.type, inv.partyId, inv); },
-    convertToSale: (invId) => { const inv = VX.db.firm().invoices.find(x => x.id === invId); if (!inv) return; const cp = JSON.parse(JSON.stringify(inv)); cp.id = VX.u.uid('inv'); cp.type = 'Sale'; cp.docNo = VX.db.nextDocNo('Sale'); cp.date = VX.u.todayISO(); cp.creditOrCash = 'Credit'; pushView(() => { editingTxnId = null; txnDraft = cp; screen = 'txn_form'; }); VX.u.toast('Converted to Sale — tap Save!', 'ok'); },
+    convertToSale: (invId) => { const inv = VX.db.firm().invoices.find(x => x.id === invId); if (!inv) return; const cp = JSON.parse(JSON.stringify(inv)); cp.id = VX.u.uid('inv'); cp.type = 'Sale'; cp.docNo = VX.db.nextDocNo('Sale'); cp.date = VX.u.todayISO(); cp.time = VX.u.nowTimeStr(); cp.creditOrCash = 'Credit'; cp.paidTotal = 0; cp.payMethod = 'Cash'; pushView(() => { editingTxnId = null; txnDraft = cp; screen = 'txn_form'; }); VX.u.toast('Converted to Sale — tap Save!', 'ok'); },
 
     // Payment-In / Out Searchable Party Autocomplete
     openPaymentModal, savePayment,
@@ -4995,16 +5045,15 @@ VX.app = (function() {
     openAddTxnSheet, openExpenseModal, saveExpense, openTxnMenu, openItemsShowAll,
     deleteTxn, deleteParty, deleteItem, deleteCashEntry: (cid) => { if(!confirm('Delete this manual Cash Adjustment (to Recycle Bin)?')) return; const f=VX.db.firm(), i=f.cashEntries.findIndex(x=>x.id===cid); if(i>=0){ VX.db.moveToTrash('cash', f.cashEntries[i], 'Cash Adj ' + VX.u.inr(f.cashEntries[i].amount)); f.cashEntries.splice(i,1); VX.db.save(); VX.u.toast('Cash adjustment moved to Recycle Bin.','warn'); render(); } }, printTxn, shareTxn,
     openPartyModal, saveParty, openStockAdjModal, saveStockAdj, openItemModal, saveItem,
-    openBankModal, saveBankModal, openBankAdjModal, openChequeModal, setChequeStatus, openLoanModal, openPayEmiModal, payLoanEmi, openAssetModal, saveAssetModal, deleteLedgerItem,
-    clearCheque: (cid) => { const c = VX.db.firm().cheques.find(x => x.id === cid); if (c && c.status !== 'Cleared') { c.status = 'Cleared'; VX.db.adjustPrimaryBank(VX.u.pos(c.amount)); VX.db.save(); VX.u.toast('Cheque Cleared!', 'ok'); render(); } },
+    openBankModal, saveBankModal, openBankAdjModal, saveBankAdj, openChequeModal, saveChequeModal, setChequeStatus, openLoanModal, saveLoanModal, openPayEmiModal, payLoanEmi, openAssetModal, saveAssetModal, deleteLedgerItem, emptyTrashAll, restoreTrashItem,
     shareItemWA: (iid) => { const f = VX.db.firm(), it = f.items.find(x => x.id === iid); if (it) VX.u.wa('', '*' + f.name + '*\nItem: *' + it.name + '*\nRate: ' + VX.u.inr(it.salePrice) + '\nContact: ' + f.phone); },
     shareOnlineStore: () => { const f = VX.db.firm(), lines = f.items.map((i, idx) => (idx + 1) + '. *' + i.name + '* — ' + VX.u.inr(i.salePrice)).join('\n'); VX.u.wa('', '*' + f.name + ' — Online Store Catalog*\n\n' + lines + '\n\nCall/WhatsApp: ' + f.phone); },
     sendPartyReminder: (pid) => { const f = VX.db.firm(), p = f.parties.find(x => x.id === pid); if (!p) return; VX.u.wa(p.phone, 'नमस्ते ' + p.name + ' जी,\n*' + f.name + '* पर आपका कुल बकाया *' + VX.u.inr(Math.abs(VX.db.getPartyBalance(pid))) + '* है। कृपया शीघ्र भुगतान करें।\nधन्यवाद'); },
     printPartyStatement,
-    printBeatSheet: () => { const f = VX.db.firm(), list = f.parties.map(p => ({ p, b: VX.db.getPartyBalance(p.id) })).filter(x => x.b > 0.01 && (partyRoute === 'ALL' || x.p.route === partyRoute)).sort((a, b) => b.b - a.b); VX.u.printHTML('<h2>' + VX.u.esc(f.name) + ' — Route Collection Sheet (' + VX.u.esc(partyRoute) + ')</h2><table class="p-tbl"><thead><tr><th>#</th><th>Party</th><th>Route</th><th>Phone</th><th style="text-align:right;">Balance</th><th style="width:90px;">Collected</th></tr></thead><tbody>' + list.map((x, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + VX.u.esc(x.p.name) + '</b></td><td>' + VX.u.esc(x.p.route || '-') + '</td><td>' + VX.u.esc(x.p.phone || '-') + '</td><td style="text-align:right;"><b>' + VX.u.inr(x.b) + '</b></td><td></td></tr>').join('') + '</tbody></table>', 'p-a4'); },
+    printBeatSheet: () => { const f = VX.db.firm(), list = f.parties.map(p => ({ p, b: VX.db.getPartyBalance(p.id) })).filter(x => x.b > 0.01 && (partyRoute === 'ALL' || x.p.route === partyRoute)).sort((a, b) => b.b - a.b); VX.u.printHTML('<h2>' + VX.u.esc(f.name) + ' — Route Collection Sheet (' + VX.u.esc(partyRoute) + ')</h2><table class="p-tbl"><thead><tr><th>#</th><th>Party</th><th>Route</th><th>Phone</th><th style="text-align:right;">Balance</th><th style="width:90px;">Collected</th></tr></thead><tbody>' + list.map((x, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + VX.u.esc(x.p.name) + '</b></td><td>' + VX.u.esc(x.p.route || '-') + '</td><td>' + VX.u.esc(x.p.phone || '-') + '</td><td style="text-align:right;"><b>' + VX.u.inr(x.b) + '</b></td><td></td></tr>').join('') + '</tbody></table><h3 style=\"text-align:right;\">Total Receivable: ' + VX.u.inr(list.reduce((s,x)=>s+x.b,0)) + '</h3>', 'p-a4', 'a4'); },
     exportItemsCSV: () => { const f = VX.db.firm(); VX.u.csv('Items_' + VX.u.todayISO() + '.csv', ['Item Name','Sale Price','Purchase Price','In Stock','Stock Value'], f.items.map(i => [i.name, i.salePrice, i.purchasePrice, i.stock, VX.db.getItemValue(i)])); },
     exportActiveReport: () => { const rp = buildReport(activeReport); VX.u.csv(activeReport + '_' + VX.u.todayISO() + '.csv', rp.h, rp.rows.map(x => x.cols)); },
-    printActiveReport: () => { const rp = buildReport(activeReport); VX.u.printHTML('<h2>' + VX.u.esc(VX.db.firm().name + ' — ' + rp.title) + '</h2><table class="p-tbl"><thead><tr>' + rp.h.map(c => '<th>' + VX.u.esc(c) + '</th>').join('') + '</tr></thead><tbody>' + rp.rows.map(rw => '<tr>' + rw.cols.map(c => '<td>' + VX.u.esc(String(c)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>', 'p-a4'); },
+    printActiveReport: () => { const rp = buildReport(activeReport); VX.u.printHTML('<h2>' + VX.u.esc(VX.db.firm().name + ' — ' + rp.title) + '</h2><table class="p-tbl"><thead><tr>' + rp.h.map(c => '<th>' + VX.u.esc(c) + '</th>').join('') + '</tr></thead><tbody>' + rp.rows.map(rw => '<tr>' + rw.cols.map(c => '<td>' + VX.u.esc(String(c)) + '</td>').join('') + '</tr>').join('') + '</tbody></table><h3 style=\"text-align:right;\">Total Receivable: ' + VX.u.inr(list.reduce((s,x)=>s+x.b,0)) + '</h3>', 'p-a4', 'a4'); },
     openCashAdjModal: () => VX.u.modal('Adjust Cash In-Hand', '<div class="vy-field"><label>Type</label><select id="ca-t" class="vy-input vy-input-sm"><option value="In">+ Add Cash</option><option value="Out">- Reduce Cash</option></select></div><div class="vy-field"><label>Amount</label><input id="ca-a" type="number" min="0" step="any" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Note</label><input id="ca-n" class="vy-input vy-input-sm"></div>', '<button class="btn btn-blue btn-block" onclick="const a=VX.u.pos(document.getElementById(\'ca-a\').value);if(a>0){VX.db.firm().cashEntries.push({id:VX.u.uid(\'ce\'),type:document.getElementById(\'ca-t\').value,date:VX.u.todayISO(),amount:a,mode:\'Cash\',note:document.getElementById(\'ca-n\').value});VX.db.save();VX.u.closeModal();VX.app.render();}">Save</button>', true),
     openNotifications: () => { const low = VX.db.getLowStockItems(); VX.u.modal('Alerts & Low Stock', '<div style="font-weight:750;margin-bottom:8px;">Low / Negative Stock (' + low.length + ') — Tap Item</div>' + (low.length ? low.map(i => '<div class="drill-row" onclick="VX.u.closeModal();VX.app.openItem(\'' + i.id + '\')"><span>' + VX.u.esc(i.name) + '</span><strong class="text-red">' + i.stock + ' ›</strong></div>').join('') : '<div class="text-muted">All stock healthy!</div>'), '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">Close</button>', true); },
     saveCloud: async () => { const c = VX.db.state.cloud; c.enabled = document.getElementById('cl-en').value === '1'; c.firebaseUrl = document.getElementById('cl-url').value.trim(); c.syncKey = document.getElementById('cl-key').value.trim(); VX.db.saveLocal(); if (c.enabled) await VX.cloud.push(false); render(); },
