@@ -1358,6 +1358,118 @@ body { letter-spacing: 0.01em; }
   opacity: 0.45; filter: grayscale(0.4);
 }
 
+
+/* ==================== v24.0 BIG-FONT SIMPLE STEP-BY-STEP STAFF PORTAL + LIVE PHOTO UPLOAD PROGRESS BAR ==================== */
+body.staff-easy-mode {
+  font-size: 18px;
+}
+body.staff-easy-mode .vy-card {
+  padding: 16px 15px; border-radius: 18px; margin-bottom: 14px;
+}
+body.staff-easy-mode .vy-card-title {
+  font-size: 1.12rem; font-weight: 900;
+}
+body.staff-easy-mode .btn {
+  min-height: 46px; font-size: 0.98rem; font-weight: 850; border-radius: 12px;
+}
+body.staff-easy-mode .btn-xs {
+  min-height: 38px; font-size: 0.86rem; padding: 7px 11px;
+}
+body.staff-easy-mode .btn-sm {
+  min-height: 44px; font-size: 0.94rem;
+}
+body.staff-easy-mode .vy-input,
+body.staff-easy-mode .vy-input-sm {
+  font-size: 1.06rem; padding: 11px 13px; min-height: 46px; font-weight: 750;
+}
+body.staff-easy-mode .gst-subtab {
+  font-size: 0.88rem; padding: 11px 4px; font-weight: 850;
+}
+body.staff-easy-mode .route-chk-chip {
+  font-size: 0.94rem; padding: 9px 14px; font-weight: 850;
+}
+
+/* Expressive Numbered Step Cards (Step 1 -> Step 5) */
+.st-step-card {
+  border-radius: 16px; padding: 15px 14px; margin-bottom: 14px;
+  background: var(--surface); border: 2px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+.st-step-card.step-now {
+  border-color: #0b74de; background: #f0f9ff;
+  box-shadow: 0 8px 22px -6px rgba(11, 116, 222, 0.28);
+}
+.st-step-card.step-done {
+  border-color: #10b981; background: #ecfdf5;
+}
+.st-step-card.step-lock {
+  opacity: 0.58; border-style: dashed; background: var(--surface-2);
+}
+[data-theme="midnight_dark"] .st-step-card.step-now {
+  background: rgba(11, 116, 222, 0.16); border-color: #60a5fa;
+}
+[data-theme="midnight_dark"] .st-step-card.step-done {
+  background: rgba(16, 185, 129, 0.16); border-color: #34d399;
+}
+
+.st-step-hdr {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;
+}
+.st-step-num {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 1.04rem; font-weight: 950; color: var(--text);
+}
+.st-step-circle {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.92rem; font-weight: 950; color: #ffffff; background: #64748b;
+}
+.step-now .st-step-circle { background: #0b74de; }
+.step-done .st-step-circle { background: #059669; }
+
+.st-step-badge {
+  padding: 4px 10px; border-radius: 99px; font-size: 0.76rem; font-weight: 900; white-space: nowrap;
+}
+.ssb-now { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+.ssb-done { background: #d1fae5; color: #047857; border: 1px solid #6ee7b7; }
+.ssb-lock { background: var(--surface-3); color: var(--text-muted); }
+[data-theme="midnight_dark"] .ssb-now { background: rgba(59,130,246,0.28); color: #bfdbfe; }
+[data-theme="midnight_dark"] .ssb-done { background: rgba(16,185,129,0.28); color: #a7f3d0; }
+
+/* Live Photo Upload Progress Bar + Clear Uploaded Badge */
+.photo-prog-wrap {
+  margin: 9px 0; padding: 10px 12px; border-radius: 12px;
+  background: #eff6ff; border: 1.6px solid #60a5fa;
+}
+[data-theme="midnight_dark"] .photo-prog-wrap {
+  background: rgba(37, 99, 235, 0.22); border-color: #60a5fa;
+}
+.photo-prog-track {
+  height: 12px; border-radius: 99px; background: rgba(15, 23, 42, 0.14);
+  overflow: hidden; margin-top: 6px;
+}
+.photo-prog-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #0b74de 0%, #10b981 100%);
+  transition: width 0.22s ease;
+}
+.photo-ok-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 11px; border-radius: 10px; margin-bottom: 8px;
+  background: #d1fae5; border: 1.5px solid #10b981; color: #065f46;
+  font-size: 0.88rem; font-weight: 900;
+}
+[data-theme="midnight_dark"] .photo-ok-banner {
+  background: rgba(16, 185, 129, 0.26); color: #a7f3d0; border-color: #34d399;
+}
+.odo-big-thumb {
+  width: 100%; max-height: 210px; object-fit: cover; border-radius: 12px;
+  border: 2px solid #10b981; margin-bottom: 8px; cursor: zoom-in; background: #0f172a;
+}
+.st-action-grid-2 {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 6px;
+}
+
 #print-root { display: none; }
 @media print {
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
