@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="vyapar_exact">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>VyaparX v9.0 — Billing, Dashboard, Items &amp; Reports</title>
+  <meta name="theme-color" content="#ffffff">
+  <link rel="manifest" href="./manifest.json?v=9.0.0">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css?v=9.0.0">
+  <script>
+    window._vxDeferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); window._vxDeferredPrompt = e; });
+    (function() {
+      var CUR = '9.0.0';
+      try {
+        if (localStorage.getItem('VX_EXACT_VER') !== CUR) {
+          localStorage.setItem('VX_EXACT_VER', CUR);
+          if ('caches' in window) caches.keys().then(function(ks) { ks.forEach(function(k) { if (k !== 'vyaparx-v9.0.0') caches.delete(k); }); });
+          if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function(rs) { rs.forEach(function(r) { r.unregister(); }); });
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="vy-root" class="vy-app"></div>
+
+  <div id="vy-modal-bg" class="vy-modal-bg" onclick="if(event.target===this)VX.u.closeModal()">
+    <div class="vy-modal">
+      <div class="vy-modal-hdr">
+        <h3 id="vy-modal-title" class="vy-modal-title">Info</h3>
+        <button class="btn btn-outline btn-xs" onclick="VX.u.closeModal()">✕</button>
+      </div>
+      <div id="vy-modal-body" class="vy-modal-body"></div>
+      <div id="vy-modal-ftr" class="vy-modal-ftr"></div>
+    </div>
+  </div>
+
+  <div id="vy-toast-wrap" class="vy-toast-wrap"></div>
+  <div id="print-root"></div>
+  <script src="./app.js?v=9.0.0"></script>
+</body>
+</html>
