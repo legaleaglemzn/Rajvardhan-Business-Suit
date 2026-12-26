@@ -1974,6 +1974,303 @@ body.staff-easy-mode .route-chk-chip {
 
 @media print { .vx-bg-orbs { display: none !important; } }
 
+
+/* ==================== v27.0 — 8K PEARL GLASS FLAGSHIP UI + VISIBLE SILKY 60FPS 3-LAYER ANIMATIONS ==================== */
+
+/* 1. 4th Modern Theme: Mint Aurora Glass 8K */
+[data-theme="mint_aurora"] {
+  --bg: #e8fbf5;
+  --surface: rgba(255, 255, 255, 0.84);
+  --surface-2: #f0fdf9;
+  --surface-3: #d8f5ec;
+  --blue: #0d9488;
+  --blue-deep: #0f766e;
+  --blue-soft: #e6fffa;
+  --blue-border: #99f6e4;
+}
+
+/* 2. Living Animated Pastel Aurora Mesh Canvas (Visible, Calm, Zero Gold/Yellow) */
+@keyframes vxAuroraBg {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+body {
+  background: linear-gradient(125deg, #e6f2ff 0%, #eafcf6 34%, #f2efff 68%, #e4f4fe 100%) !important;
+  background-size: 260% 260% !important;
+  animation: vxAuroraBg 16s ease-in-out infinite !important;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+[data-theme="pure_white"] body,
+html[data-theme="pure_white"] body {
+  background: linear-gradient(125deg, #f8fafc 0%, #eff6ff 50%, #f5f3ff 100%) !important;
+  background-size: 240% 240% !important;
+}
+[data-theme="mint_aurora"] body,
+html[data-theme="mint_aurora"] body {
+  background: linear-gradient(125deg, #e4fbf4 0%, #e0f7ff 45%, #eef2ff 100%) !important;
+  background-size: 260% 260% !important;
+}
+[data-theme="midnight_dark"] body,
+html[data-theme="midnight_dark"] body {
+  background: linear-gradient(130deg, #060b18 0%, #0b1630 40%, #101836 72%, #071324 100%) !important;
+  background-size: 260% 260% !important;
+}
+
+/* 3. Luminous Floating Pastel Aurora Orbs + Delicate Glass Bokeh Bubbles (Clearly Visible Behind Frosted Glass Cards!) */
+.vx-bg-orbs span {
+  filter: blur(46px) !important;
+  opacity: 0.62 !important;
+}
+.vx-bg-orbs .orb-1 {
+  width: 310px; height: 310px; top: -60px; left: -55px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.55) 0%, rgba(59, 130, 246, 0) 70%) !important;
+  animation: vxFloatA 12s ease-in-out infinite alternate !important;
+}
+.vx-bg-orbs .orb-2 {
+  width: 330px; height: 330px; top: 32%; right: -75px;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.52) 0%, rgba(16, 185, 129, 0) 70%) !important;
+  animation: vxFloatB 15s ease-in-out infinite alternate !important;
+}
+.vx-bg-orbs .orb-3 {
+  width: 300px; height: 300px; bottom: -40px; left: 8%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.48) 0%, rgba(139, 92, 246, 0) 70%) !important;
+  animation: vxFloatC 14s ease-in-out infinite alternate !important;
+}
+.vx-bg-orbs .orb-4 {
+  width: 240px; height: 240px; top: 58%; left: -50px;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.45) 0%, rgba(6, 182, 212, 0) 70%);
+  animation: vxFloatA 17s ease-in-out infinite alternate-reverse;
+}
+[data-theme="midnight_dark"] .vx-bg-orbs span { opacity: 0.28 !important; }
+
+/* Delicate Rising Glass Bokeh Rings (Jewel-Like Motion!) */
+.vx-bg-orbs i {
+  position: absolute; display: block; border-radius: 50%; pointer-events: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(147, 197, 253, 0.14));
+  box-shadow: inset 0 1px 4px rgba(255, 255, 255, 0.8);
+  will-change: transform, opacity;
+}
+.vx-bg-orbs .bk-1 { width: 42px; height: 42px; left: 14%; bottom: -50px; animation: vxBokehRise 14s linear infinite; }
+.vx-bg-orbs .bk-2 { width: 26px; height: 26px; left: 74%; bottom: -40px; animation: vxBokehRise 11s linear 3s infinite; }
+.vx-bg-orbs .bk-3 { width: 34px; height: 34px; left: 46%; bottom: -45px; animation: vxBokehRise 16s linear 6s infinite; }
+[data-theme="midnight_dark"] .vx-bg-orbs i {
+  border-color: rgba(147, 197, 253, 0.28);
+  background: linear-gradient(135deg, rgba(96, 165, 250, 0.16), rgba(16, 185, 129, 0.08));
+  box-shadow: none;
+}
+@keyframes vxBokehRise {
+  0%   { transform: translate3d(0, 0, 0) scale(0.85); opacity: 0; }
+  12%  { opacity: 0.72; }
+  85%  { opacity: 0.52; }
+  100% { transform: translate3d(24px, -108vh, 0) scale(1.15); opacity: 0; }
+}
+
+/* 4. Clearly Visible Delicate Breathing Animations + Live Radar Pulse Dot + Glass Sheen Sweep */
+@keyframes vxBreatheSoft {
+  0%, 100% { transform: scale(1); box-shadow: 0 6px 18px -4px rgba(11, 116, 222, 0.28); }
+  50%      { transform: scale(1.016); box-shadow: 0 12px 30px -2px rgba(16, 185, 129, 0.48); }
+}
+@keyframes vxBreathePill {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.32); }
+  50%      { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(225, 29, 72, 0); }
+}
+@keyframes vxLiveRadar {
+  0%   { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.85); transform: scale(1); }
+  70%  { box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); transform: scale(1.1); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); transform: scale(1); }
+}
+.vx-live-dot {
+  width: 9px; height: 9px; border-radius: 50%; display: inline-block;
+  background: #34d399; animation: vxLiveRadar 1.9s ease-out infinite;
+}
+.vx-sheen { position: relative; overflow: hidden; }
+.vx-sheen::after {
+  content: ""; position: absolute; top: 0; left: -120%; width: 58%; height: 100%;
+  background: linear-gradient(108deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.24) 50%, rgba(255,255,255,0) 100%);
+  transform: skewX(-18deg); pointer-events: none;
+  animation: vxSheenSweep 5.8s ease-in-out infinite;
+}
+@keyframes vxSheenSweep {
+  0%, 55% { left: -120%; }
+  100%    { left: 165%; }
+}
+
+/* 5. Silky Foreground Staggered Card Glide-In (Noticeable, Smooth, Zero Scroll Lag!) */
+@keyframes vxFgRise {
+  0%   { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.vx-fg-rise { animation: vxFgRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) both !important; }
+.vx-fg-rise:nth-child(2) { animation-delay: 0.03s !important; }
+.vx-fg-rise:nth-child(3) { animation-delay: 0.06s !important; }
+.vx-fg-rise:nth-child(4) { animation-delay: 0.09s !important; }
+.vx-fg-rise:nth-child(5) { animation-delay: 0.12s !important; }
+.vx-fg-rise:nth-child(6) { animation-delay: 0.15s !important; }
+.vx-fg-rise:nth-child(7) { animation-delay: 0.18s !important; }
+.vx-fg-rise:nth-child(8) { animation-delay: 0.21s !important; }
+
+/* 6. 8K Delicate Frosted Pearl-Glass Surfaces (So Living Background Gently Glows Through!) */
+.vy-card {
+  background: rgba(255, 255, 255, 0.80) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.88) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 28px -12px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+[data-theme="midnight_dark"] .vy-card {
+  background: rgba(17, 29, 54, 0.78) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+.vy-txn-card, .vy-item-card {
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  border-radius: 17px !important;
+  box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.82) !important;
+}
+.vy-kpi-card {
+  background: rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 18px !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.12) !important;
+}
+[data-theme="midnight_dark"] .vy-kpi-card {
+  background: rgba(19, 31, 56, 0.82) !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+}
+
+/* 7. Delicate Frosted Glass Topbar & Floating Pill Bottom Dock */
+.vy-topbar {
+  background: rgba(255, 255, 255, 0.76) !important;
+  backdrop-filter: blur(22px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(170%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.7) !important;
+  box-shadow: 0 4px 20px -8px rgba(15, 23, 42, 0.10) !important;
+}
+[data-theme="midnight_dark"] .vy-topbar {
+  background: rgba(12, 20, 38, 0.80) !important;
+  border-bottom-color: rgba(148, 163, 184, 0.18) !important;
+}
+.vy-shop-ring {
+  box-shadow: 0 0 0 3px rgba(11, 116, 222, 0.14);
+}
+.vy-bottom-nav {
+  background: rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.8) !important;
+  box-shadow: 0 -8px 28px -8px rgba(15, 23, 42, 0.12) !important;
+}
+[data-theme="midnight_dark"] .vy-bottom-nav {
+  background: rgba(12, 20, 38, 0.86) !important;
+  border-top-color: rgba(148, 163, 184, 0.20) !important;
+}
+.vy-bnav-btn.active .bnav-ico-wrap {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px -2px rgba(11, 116, 222, 0.26);
+}
+.vy-bnav-btn .bnav-ico-wrap { transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.18s ease, box-shadow 0.2s ease; }
+
+/* 8. Refined Pill Tabs, Quick Link Squircles, Breathing FAB & Button Tap Spring */
+.vy-pill-strip.vy-pill-3 {
+  background: rgba(255, 255, 255, 0.66) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+[data-theme="midnight_dark"] .vy-pill-strip.vy-pill-3 {
+  background: rgba(12, 20, 38, 0.68) !important;
+}
+.vy-pill-tab {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  transition: transform 0.15s ease, background 0.18s ease, box-shadow 0.18s ease !important;
+}
+.vy-pill-tab.active {
+  background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%) !important;
+  border-color: #fb7185 !important;
+  box-shadow: 0 4px 14px -4px rgba(225, 29, 72, 0.28) !important;
+}
+.vy-ql-ico {
+  border-radius: 16px !important;
+  box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.vy-ql-item:active .vy-ql-ico { transform: scale(0.90); }
+.vy-fab {
+  background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%) !important;
+  box-shadow: 0 10px 26px -4px rgba(225, 29, 72, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+  animation: vxBreatheSoft 3.6s ease-in-out infinite;
+}
+.btn { transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, opacity 0.14s ease; }
+.btn:active { transform: scale(0.955); }
+
+/* 9. Command Center & Salesman Stepper 8K Polish */
+.cmd-staff-card {
+  background: rgba(255, 255, 255, 0.82) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+.cmd-drill-tile {
+  border-radius: 16px !important;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease !important;
+}
+.cmd-drill-tile:active { transform: scale(0.95) !important; }
+.st-stepper-bar {
+  background: rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: 18px !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+}
+[data-theme="midnight_dark"] .st-stepper-bar {
+  background: rgba(17, 29, 54, 0.82) !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+}
+.st-step-card {
+  border-radius: 20px !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.st-step-card.step-now {
+  box-shadow: 0 10px 28px -8px rgba(11, 116, 222, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+.staff-banner-mode {
+  background: linear-gradient(90deg, #0b1938 0%, #15428c 55%, #0891b2 100%) !important;
+  padding: 8px 13px !important;
+}
+
+/* Translucent Pastel Date & Beat Cards so Aurora shines subtly while staying 100% distinct */
+.dt-card-0 { background: rgba(239, 246, 255, 0.86) !important; }
+.dt-card-1 { background: rgba(236, 253, 245, 0.86) !important; }
+.dt-card-2 { background: rgba(245, 243, 255, 0.86) !important; }
+.dt-card-3 { background: rgba(236, 254, 255, 0.86) !important; }
+.dt-card-4 { background: rgba(255, 241, 245, 0.86) !important; }
+.dt-card-5 { background: rgba(238, 242, 255, 0.86) !important; }
+.bt-card-0 { background: rgba(239, 246, 255, 0.86) !important; }
+.bt-card-1 { background: rgba(236, 253, 245, 0.86) !important; }
+.bt-card-2 { background: rgba(245, 243, 255, 0.86) !important; }
+.bt-card-3 { background: rgba(236, 254, 255, 0.86) !important; }
+.bt-card-4 { background: rgba(255, 241, 245, 0.86) !important; }
+.bt-card-5 { background: rgba(238, 242, 255, 0.86) !important; }
+.bt-card-6 { background: rgba(240, 253, 250, 0.86) !important; }
+.bt-card-7 { background: rgba(248, 250, 252, 0.86) !important; }
+
+@media print {
+  body { background: #ffffff !important; animation: none !important; }
+  .vx-bg-orbs, .vx-sheen::after { display: none !important; }
+  * { animation: none !important; transition: none !important; }
+}
+
 #print-root { display: none; }
 @media print {
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }

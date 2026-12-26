@@ -915,7 +915,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '26.0.1', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '27.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -1685,6 +1685,7 @@ VX.cloud = (function() {
         changed = true;
       }
       VX.db.state.cloud.lastSyncAt = Date.now(); VX.db.saveLocal();
+      if (VX.staff && VX.staff.restoreStaffSession && !VX.staff.isStaffMode()) VX.staff.restoreStaffSession();
       if (changed && VX.app && !(silent && (VX.u.isModalOpen() || Date.now() < pullPausedUntil))) VX.app.render();
       if (!silent) VX.u.toast('ताज़ा डेटा व डिलीट 100% सिंक हो गए!', 'ok');
     } catch (e) { if (!silent) VX.u.toast('क्लाउड त्रुटि: ' + e.message, 'err'); }
@@ -1761,7 +1762,7 @@ VX.sec = (function() {
     return JSON.parse(new TextDecoder().decode(plain));
   }
 
-  function isPinActive() { const s = VX.db.state && VX.db.state.security; return Boolean(s && s.pinEnabled && s.pinHash && !unlocked); }
+  function isPinActive() { try { if (!unlocked && sessionStorage.getItem('RBA_OWNER_PIN_OK') === '1') unlocked = true; } catch (e) {} const s = VX.db.state && VX.db.state.security; return Boolean(s && s.pinEnabled && s.pinHash && !unlocked); }
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
@@ -1777,7 +1778,7 @@ VX.sec = (function() {
     const s = VX.db.state && VX.db.state.security;
     if (!s || !s.pinHash) { unlocked = true; VX.app.render(); return; }
     const h = await sha256Hex(val);
-    if (h === s.pinHash) { unlocked = true; VX.u.toast('Unlocked ✓', 'ok'); VX.app.render(); }
+    if (h === s.pinHash) { unlocked = true; try { sessionStorage.setItem('RBA_OWNER_PIN_OK', '1'); } catch (e) {} VX.u.toast('Unlocked ✓', 'ok'); VX.app.render(); }
     else { VX.u.toast('गलत PIN! फिर प्रयास करें।', 'err'); const el = document.getElementById('pin-in'); if (el) { el.value = ''; el.focus(); } }
   }
   function openPinModal() {
@@ -1800,7 +1801,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v26.0.1';
+  const VERSION = 'v27.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -1821,7 +1822,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=26.0.1&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=27.0.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -2637,7 +2638,7 @@ VX.gst = (function() {
         '<button class="gst-subtab ' + (subTab === 'eway' ? 'active' : '') + '" onclick="VX.gst.setTab(\'eway\')">E-Way Bill</button>' +
       '</div>' +
       '<main class="vy-content">' +
-        '<div class="gst-hero">' +
+        '<div class="gst-hero vx-sheen">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-weight:800;font-size:0.95rem;">Pakka GST Books (A4 Full Page) ' + VX.help.btn('gst_hub', 'hb-dark') + '</span><span class="gst-badge">GST 2.0 Verified ✓</span></div>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;">' +
             '<div><div style="font-size:0.7rem;opacity:0.84;">Net GST Sales</div><div class="num" style="font-weight:850;font-size:0.98rem;">' + VX.u.inr(s.netSaleVal) + '</div></div>' +
@@ -2947,8 +2948,8 @@ VX.ops = (function() {
     const stObj = ((VX.db.firm && VX.db.firm() && VX.db.firm().staff) || []).find(x => x.id === devStId);
     if (allRev.has(devStId) || (stObj && stObj.active === false && !VX.staff.getSession().previewing)) {
       wipedLocked = true;
-      try { localStorage.removeItem('VX_REAL_VYAPAR_V1'); localStorage.removeItem('VX_REAL_VYAPAR_REC'); localStorage.removeItem('RBA_STAFF_HB'); } catch (e) {}
-      try { if (window.indexedDB) indexedDB.deleteDatabase('VX_REAL_VYAPAR_DB'); } catch (e) {}
+      try { localStorage.removeItem('VYAPARX_EXACT_V8'); localStorage.removeItem('VYAPARX_EXACT_V8_RECOVERY'); localStorage.removeItem('RBA_STAFF_SESSION'); localStorage.removeItem('RBA_STAFF_DEVICE_ID'); localStorage.removeItem('RBA_STAFF_HB'); } catch (e) {}
+      try { if (window.indexedDB) indexedDB.deleteDatabase('VyaparXExactDB_v8'); } catch (e) {}
       if (VX.app) VX.app.render();
       return true;
     }
@@ -3269,9 +3270,16 @@ VX.staff = (function() {
   function getSession() { return session; }
   function isStaffMode() {
     if (session.role !== 'staff' || !session.staffId) return false;
-    const st = currentStaff();
-    if (!st || st.active === false) {
-      if (!session.previewing) session = { role: 'owner', staffId: '', staffName: 'Owner', previewing: false };
+    const f = VX.db.firm();
+    const staffArr = (f && f.staff) || [];
+    const st = staffArr.find(s => s && s.id === session.staffId) || null;
+    if (!st) {
+      if (!staffArr.length) return true; // Waiting for initial cloud sync
+      if (!session.previewing) { clearStaffSession(); session = { role: 'owner', staffId: '', staffName: 'Owner', previewing: false }; }
+      return false;
+    }
+    if (st.active === false) {
+      if (!session.previewing) { clearStaffSession(); session = { role: 'owner', staffId: '', staffName: 'Owner', previewing: false }; }
       return false;
     }
     return true;
@@ -3588,6 +3596,51 @@ VX.staff = (function() {
   }
 
   // ==================== STAFF LOGIN & SHAREABLE LINK ====================
+  const STAFF_SESS_KEY = 'RBA_STAFF_SESSION';
+  function saveStaffSession(st) {
+    if (!st || !st.id) return;
+    try {
+      localStorage.setItem(STAFF_SESS_KEY, JSON.stringify({
+        staffId: st.id, staffName: st.name || 'Salesman',
+        pin: String(st.pin || '1111'), loggedAt: Date.now()
+      }));
+      localStorage.setItem('RBA_STAFF_DEVICE_ID', st.id);
+    } catch (e) {}
+  }
+  function clearStaffSession() {
+    try { localStorage.removeItem(STAFF_SESS_KEY); } catch (e) {}
+  }
+  function restoreStaffSession() {
+    if (session.previewing) return true;
+    try {
+      const raw = localStorage.getItem(STAFF_SESS_KEY);
+      if (!raw) return false;
+      const saved = JSON.parse(raw);
+      if (!saved || !saved.staffId) return false;
+      const f = VX.db.firm();
+      const revoked = Array.isArray(f && f.revokedStaffIds) ? f.revokedStaffIds : [];
+      if (revoked.includes(saved.staffId)) { clearStaffSession(); return false; }
+      const staffArr = (f && f.staff) || [];
+      const st = staffArr.find(x => x && x.id === saved.staffId);
+      if (st) {
+        if (st.active === false) { clearStaffSession(); return false; }
+        // PIN changed by Sir -> require fresh login for security; otherwise keep permanently logged in!
+        if (saved.pin && String(st.pin || '1111') !== String(saved.pin)) { clearStaffSession(); return false; }
+        session = { role: 'staff', staffId: st.id, staffName: st.name, previewing: false };
+        fgStartTs = Date.now();
+        writeHeartbeat();
+        const tdLog = getTodayDutyLog(st.id, false);
+        if (tdLog && tdLog.startTime && !tdLog.endTime && tdLog.status === 'Open') startDutyGeoTracker();
+        return true;
+      }
+      // If cloud has not synced f.staff yet on cold start, keep session temporarily alive until pull validates!
+      if (!staffArr.length) {
+        session = { role: 'staff', staffId: saved.staffId, staffName: saved.staffName || 'Salesman', previewing: false };
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
   function checkUrlStaffBoot() {
     startLifecycleTracking();
     try {
@@ -3603,10 +3656,14 @@ VX.staff = (function() {
         } catch (e) {}
       }
       if (stId || fbB64 || sKey) {
-        if (stId) localStorage.setItem('RBA_STAFF_DEVICE_ID', stId);
+        if (stId) {
+          const prevDev = localStorage.getItem('RBA_STAFF_DEVICE_ID');
+          if (prevDev && prevDev !== stId) clearStaffSession();
+          localStorage.setItem('RBA_STAFF_DEVICE_ID', stId);
+        }
         try { history.replaceState({}, '', location.pathname); } catch (e) {}
-        if (stId) return stId;
       }
+      restoreStaffSession();
       return localStorage.getItem('RBA_STAFF_DEVICE_ID') || '';
     } catch (e) { return ''; }
   }
@@ -3645,6 +3702,7 @@ VX.staff = (function() {
     pinFails = 0;
     detectPrevAbruptClose(st);
     session = { role: 'staff', staffId: st.id, staffName: st.name, previewing: false };
+    saveStaffSession(st);
     fgStartTs = Date.now(); subTab = 'duty';
     logActivity('LOGIN', 'ऐप में लॉगिन किया (PIN Verified)', st.role || 'Staff', 0, st);
     writeHeartbeat();
@@ -3661,14 +3719,14 @@ VX.staff = (function() {
       return;
     }
     if (!confirm('Switch this device back to Owner Mode?')) return;
-    stopDutyGeoTracker(); localStorage.removeItem('RBA_STAFF_DEVICE_ID');
+    stopDutyGeoTracker(); clearStaffSession(); localStorage.removeItem('RBA_STAFF_DEVICE_ID');
     session = { role: 'owner_override', staffId: '', staffName: 'Owner', previewing: false };
     VX.app.goRoot('home');
   }
   async function verifyOwnerSwitch() {
     const val = VX.u.val('ow-ov-pin').trim(), sec = VX.db.state && VX.db.state.security;
     if (sec && sec.pinHash && await VX.sec.hashPin(val) !== sec.pinHash) { VX.u.toast('गलत Owner PIN!', 'err'); return; }
-    stopDutyGeoTracker(); localStorage.removeItem('RBA_STAFF_DEVICE_ID');
+    stopDutyGeoTracker(); clearStaffSession(); localStorage.removeItem('RBA_STAFF_DEVICE_ID');
     session = { role: 'owner_override', staffId: '', staffName: 'Owner', previewing: false };
     VX.u.closeModal(); VX.u.toast('Owner Mode Active ✓', 'ok'); VX.app.goRoot('home');
   }
@@ -3681,8 +3739,12 @@ VX.staff = (function() {
     VX.app.goRoot('staff');
   }
   function exitStaffPreview() {
+    if (!session.previewing && isStaffMode()) {
+      if (!confirm('क्या आप सच में Staff मोड से लॉगआउट करना चाहते हैं?')) return;
+      logActivity('LOGOUT', 'लॉगआउट किया', '', fgStartTs ? (Date.now() - fgStartTs) : 0);
+      clearStaffSession();
+    }
     stopDutyGeoTracker();
-    if (!session.previewing && isStaffMode()) logActivity('LOGOUT', 'लॉगआउट किया', '', fgStartTs ? (Date.now() - fgStartTs) : 0);
     if (session.previewing) { session = { role: 'owner', staffId: '', staffName: 'Owner', previewing: false }; subTab = 'team'; VX.u.toast('Returned to Owner Mode ✓', 'ok'); VX.app.goRoot('staff'); }
     else { session = { role: 'owner', staffId: '', staffName: 'Owner', previewing: false }; VX.app.render(); }
   }
@@ -5548,7 +5610,7 @@ VX.staff = (function() {
       (locked
         ? '<div class="duty-live-banner dlb-done"><span>🏁 आज की ड्यूटी पूरी व लॉक (' + VX.u.esc(log.startTime || '-') + ' → ' + VX.u.esc(log.endTime || '-') + ')</span><span>' + (log.status === 'Verified' ? '✅ Verified' : '🔒 Frozen') + '</span></div>'
         : (dutyStarted
-            ? '<div class="duty-live-banner dlb-active vx-breathe-soft"><span>✅ ड्यूटी शुरू हो चुकी है (' + VX.u.esc(log.startTime) + ' से) • ' + liveHrs + '/8 घंटे</span><span>🟢 LIVE</span></div>'
+            ? '<div class="duty-live-banner dlb-active vx-breathe-soft vx-sheen"><span>✅ ड्यूटी चालू (' + VX.u.esc(log.startTime) + ' से) • ' + liveHrs + '/8 घंटे</span><span style="display:inline-flex;align-items:center;gap:6px;"><span class="vx-live-dot"></span>LIVE</span></div>'
             : '<div class="duty-live-banner dlb-idle"><span>⏸️ अभी ड्यूटी शुरू नहीं हुई — नीचे कदम 1 से शुरू करें</span></div>')) +
 
       // ==================== STEP 1: START DUTY (CODE ONLY — NO SELFIE!) ====================
@@ -5886,7 +5948,7 @@ VX.staff = (function() {
   return {
     DEFAULT_PERMS, ROLE_PRESETS, PERM_LABELS, roundKmExact, daysInMonth, dayColorClass, getSession, isStaffMode, currentStaff, hasPerm, getActiveVisit, checkFieldGate,
     logActivity, recordLocationPing, captureLocationResilient,
-    checkUrlStaffBoot, isStaffLockedOut, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA,
+    checkUrlStaffBoot, restoreStaffSession, isStaffLockedOut, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA,
     applyRolePreset, getDailyOfficeCode, openOfficeLockModal, saveOfficeCfg, saveOfficeGpsNow, shareCodeToFatherWA, printMonthlyOfficeCodes, openStartDutyModal, setStartSelfie, confirmStartDuty, recalcOwnerVerifyKm, refreshVisitPhoneBox, openStaffModal, saveStaffModal, openGiveAdvanceModal, saveGiveAdvance, toggleStaffActive, deleteStaff, getOrphanStaffCount, cleanOrphanStaffData, deleteVisit, deleteDutyLog, deleteSchedule, deleteActivityLog, clearDayActivityLogs, dismissAlert, clearAllDayAlerts, buildStaffAlertsList, buildDayRouteEvents, weekdayHindi, yesterdayISO, fmtDur,
     getTodayDutyLog, startDuty, endDuty, toggleRouteVisit, clearTodayBeats, setDutyField, uploadMeterPhoto, deleteMeterPhoto, deleteVisitPhoto, openPhoto, freezeStartMeter, freezeDutyLog, getBeatVisitStats, openRemainingBeatShopsModal,
     openChangeRequestModal, submitChangeRequest, ownerActChangeReq,
@@ -5963,7 +6025,7 @@ VX.report = (function() {
 
     return VX.app.renderTopHeader() +
       '<main class="vy-content" style="padding-bottom:88px;">' +
-        '<div class="cmd-hero-bar ' + (isToday ? 'cmd-hero-today' : 'cmd-hero-past') + '">' +
+        '<div class="cmd-hero-bar vx-sheen ' + (isToday ? 'cmd-hero-today' : 'cmd-hero-past') + '">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
             '<div><div style="font-size:1.14rem;font-weight:950;">' + (isToday ? '🟢 आज की स्टाफ रिपोर्ट (LIVE)' : '🗓️ पुराने दिन की स्टाफ रिपोर्ट') + '</div><div style="font-size:0.86rem;opacity:0.95;margin-top:2px;">📅 ' + VX.u.fmtDateDash(repDate) + ' • ' + VX.staff.weekdayHindi(repDate) + '</div></div>' +
             '<div style="display:flex;gap:6px;align-items:center;"><button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="VX.cloud.pull(false)">🔄 Live</button><button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="VX.app.navTo(\'charts\')">📊 ग्राफ</button><button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="VX.staff.setTab(\'team\');VX.app.goRoot(\'staff\')">⚙️ टीम</button></div>' +
@@ -6499,6 +6561,7 @@ VX.app = (function() {
     navStack.push(takeSnapshot());
     try { history.pushState({ vxDepth: navStack.length }, ''); } catch (e) {}
     screen = tabScreen; activeReport = ''; drillSpec = null; homeSwipeDir = '';
+    try { localStorage.setItem('RBA_LAST_SCREEN', tabScreen); } catch (e) {}
     render();
     window.scrollTo(0, 0);
   }
@@ -6644,7 +6707,7 @@ VX.app = (function() {
         ];
     return '<nav class="vy-bottom-nav ' + (tabs.length >= 6 ? 'vy-bnav-6' : '') + '" style="grid-template-columns:repeat(' + tabs.length + ',minmax(0,1fr));">' +
       tabs.map(([id, ic, lbl]) =>
-        '<button class="vy-bnav-btn ' + (screen === id ? 'active' : '') + '" onclick="VX.app.goRoot(\'' + id + '\')">' +
+        '<button class="vy-bnav-btn ' + ((screen === id || (id === 'staff_report' && ['staff_deep','shop_deep','charts'].includes(screen)) || (id === 'home' && ['party_detail','txn_detail'].includes(screen)) || (id === 'items' && screen === 'item_detail')) ? 'active' : '') + '" onclick="VX.app.goRoot(\'' + id + '\')">' +
           '<span class="bnav-ico-wrap">' + VX.ico(ic, 'svg-sm') + '</span>' +
           '<span class="bnav-lbl">' + lbl + '</span>' +
         '</button>'
@@ -6800,7 +6863,7 @@ VX.app = (function() {
         '</div>';
     }).join('') : '<div class="vy-card text-green" style="text-align:center;padding:30px 16px;font-weight:850;">✅ कोई पेंडिंग ऑर्डर बाकी नहीं है — सभी ऑर्डर सेल में कन्वर्ट हो चुके हैं!</div>';
 
-    return '<div class="po-hero-card vx-fg-rise">' +
+    return '<div class="po-hero-card vx-fg-rise vx-sheen">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
           '<div><div style="font-size:1.02rem;font-weight:950;">📦 पेंडिंग ऑर्डर (सेल में कन्वर्ट बाकी)</div><div style="font-size:0.78rem;opacity:0.92;margin-top:2px;">कुल: <b>' + filtered.length + '</b> ऑर्डर' + (apprWaitCnt ? (' • ⏳ अप्रूवल बाकी: <b>' + apprWaitCnt + '</b>') : '') + '</div></div>' +
           '<div class="num" style="font-size:1.22rem;font-weight:950;background:rgba(255,255,255,0.18);padding:6px 11px;border-radius:11px;">' + VX.u.inr(totVal) + '</div>' +
@@ -6875,7 +6938,7 @@ VX.app = (function() {
       const hrs = smT.duty && smT.duty.startTs ? Math.min(8, VX.u.r2(((smT.duty.endTs || Date.now()) - smT.duty.startTs) / 3600000)) : 0;
       const shopDisp = bSt.beatTotal > 0 ? (bSt.visitedBeatCount + ' / ' + bSt.beatTotal) : (smT.visits.length + ' दुकान');
       const shopLbl = bSt.beatTotal > 0 ? ('🏪 बीट अनिवार्य (' + bSt.remainingShops.length + ' बाकी ›)') : '🏪 दुकान विजिट';
-      return '<div class="staff-today-idx">' +
+      return '<div class="staff-today-idx vx-sheen vx-fg-rise">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px;">' +
           '<div><strong style="font-size:0.98rem;">📋 आज का मेरा काम (' + VX.u.fmtDateDash(tdIso) + ')</strong>' +
           '<div style="font-size:0.74rem;margin-top:2px;font-weight:800;color:' + (dutyOn ? '#a7f3d0' : '#fecdd3') + ';">' + (dutyOn ? ('✅ ड्यूटी शुरू है (' + VX.u.esc(smT.duty.startTime) + ')' + (smT.duty.startFrozenTime ? (' • 🔒 Start: ' + VX.u.esc(smT.duty.startFrozenTime)) : '') + (smT.duty.endFrozenTime ? (' • 🔒 End: ' + VX.u.esc(smT.duty.endFrozenTime)) : '')) : '⏸️ ड्यूटी शुरू नहीं हुई — ड्यूटी टैब से शुरू करें') + '</div></div>' +
@@ -8511,7 +8574,7 @@ VX.app = (function() {
   }
   function openThemePicker() {
     const ui = VX.db.state.ui || {}, curT = ui.theme || 'vyapar_exact', curF = ui.font || 'large', curL = VX.lang.cur();
-    const ths = [['vyapar_exact','Vyapar Classic Sky-Blue (Default)','#eaf4fc'],['pure_white','Pure White Pro','#ffffff'],['midnight_dark','Midnight Dark (High-Contrast)','#09101f']];
+    const ths = [['vyapar_exact','Pearl Frost Glass 8K (Default)','#eaf4fc'],['mint_aurora','Mint Aurora Glass 8K','#e6fbf5'],['pure_white','Crystal White Pro 8K','#f7f9fc'],['midnight_dark','Sapphire Obsidian Dark 8K','#070d1b']];
     const fts = [['normal','Normal (15.5px)'],['large','Large (17px — Default)'],['xl','Extra Large (18.5px)']];
     VX.u.modal('App Theme, Font Size & Language',
       '<div style="font-weight:800;font-size:0.84rem;margin-bottom:6px;">1. भाषा (App Language)</div>' +
@@ -8561,6 +8624,11 @@ VX.app = (function() {
     VX.ops.checkSupervisorUrl();
     VX.staff.checkUrlStaffBoot();
     await VX.ops.checkAndExecuteRemoteWipe([]);
+    try {
+      const lastSc = localStorage.getItem('RBA_LAST_SCREEN') || '';
+      if (VX.staff.isStaffMode()) { screen = ['staff','home','items','gst','sync'].includes(lastSc) ? lastSc : 'staff'; }
+      else if (['home','staff_report','dashboard','gst','items','menu','staff'].includes(lastSc)) { screen = lastSc; }
+    } catch (e) {}
     if (VX.db.firm().autoArchive90 !== false) VX.ops.archiveOldMedia(90, true);
     initHistoryGuard();
     applyTheme();
@@ -8569,7 +8637,7 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     VX.ops.startReminderScheduler();
     if (VX.cloud.ready()) VX.cloud.pull(true);
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=26.0.1').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=27.0.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
