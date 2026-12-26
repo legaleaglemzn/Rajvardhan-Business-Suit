@@ -915,7 +915,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '26.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '26.0.1', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -1800,7 +1800,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v26.0.0';
+  const VERSION = 'v26.0.1';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -1821,7 +1821,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=26.0.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=26.0.1&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -6858,8 +6858,7 @@ VX.app = (function() {
           '<button class="vy-chip ' + (partyBalFilter === 'GIVE' ? 'active' : '') + '" onclick="VX.app.setPartyBalFilter(\'GIVE\')">You\'ll Give</button>' +
           routes.map(r => { const cl = r !== 'ALL' && VX.ops.isRouteClosedOn(r, VX.u.todayISO()); return '<button class="vy-chip ' + (partyRoute === r ? 'active' : '') + (cl && VX.staff.isStaffMode() ? ' route-closed-blur' : '') + '" onclick="' + (cl && VX.staff.isStaffMode() ? 'VX.u.toast(\'🚫 आज ' + VX.u.jsStr(r) + ' बाज़ार बंदी है!\',\'err\')' : ('VX.app.setPartyRoute(\'' + VX.u.jsStr(r) + '\')')) + '">' + (cl ? '🚫 ' : '') + VX.u.esc(r) + '</button>'; }).join('') +
         '</div>' +
-        '<div id="vy-party-feed">' + buildPartyCardsHTML() + '</div>';
-
+        '<div id="vy-party-feed">' + buildPartyCardsHTML() + '</div>'
     );
     const fab = isOrd ? (VX.staff.hasPerm('canSale') ? '<button class="vy-fab vx-breathe-soft" onclick="VX.app.openTxnForm(\'Order\')">' + VX.ico('cart', 'svg-sm') + '<span>+ नया ऑर्डर लें</span></button>' : '') : (isTxn
       ? (VX.staff.hasPerm('canSale') ? '<button class="vy-fab" onclick="VX.app.openTxnForm(\'Sale\')">' + VX.ico('rupee', 'svg-sm') + '<span>' + VX.lang.t('Add New Sale') + '</span> ' + VX.help.btn('credit_cash','hb-dark') + '</button>' : '')
@@ -8570,7 +8569,7 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     VX.ops.startReminderScheduler();
     if (VX.cloud.ready()) VX.cloud.pull(true);
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=26.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=26.0.1').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
