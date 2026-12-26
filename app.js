@@ -243,8 +243,8 @@ VX.help = (function() {
     },
     order_flow: {
       t: 'ऑर्डर व सप्लाई अप्रूवल सिस्टम (लाल → हरा)',
-      w: 'बाज़ार से लड़का जो ऑर्डर लाता है वह पहले लाल (सप्लाई बाकी) दिखता है। माल पहुँचने पर लड़का "सप्लाई कर दिया" दबाता है और सर के अप्रूवल के बाद ही स्टॉक व खाते में पक्का जुड़ता है।',
-      h: '1) लड़का "+ ऑर्डर" से ऑर्डर दर्ज करेगा (लाल कार्ड)। 2) माल पहुँचाने पर "📦 सप्लाई किया" दबाएगा। 3) सर "Verify" या ऑर्डर कार्ड पर "✅ सप्लाई अप्रूव करें" दबाएँगे — तुरंत स्टॉक कम होकर दोनों के फोन पर हरा "सप्लाई हो चुका ✓" दिखने लगेगा!',
+      w: 'बाज़ार से सेल्समैन जो ऑर्डर लाता है वह पहले लाल (सप्लाई बाकी) दिखता है। माल पहुँचने पर सेल्समैन "सप्लाई कर दिया" दबाता है और सर के अप्रूवल के बाद ही स्टॉक व खाते में पक्का जुड़ता है।',
+      h: '1) सेल्समैन "+ ऑर्डर" से ऑर्डर दर्ज करेगा (लाल कार्ड)। 2) माल पहुँचाने पर "📦 सप्लाई किया" दबाएगा। 3) सर "Verify" या ऑर्डर कार्ड पर "✅ सप्लाई अप्रूव करें" दबाएँगे — तुरंत स्टॉक कम होकर दोनों के फोन पर हरा "सप्लाई हो चुका ✓" दिखने लगेगा!',
       l: '', warn: 'बिना सर के अप्रूवल के कोई भी ऑर्डर सप्लाई माना नहीं जाएगा।'
     },
     sale_return_guard: {
@@ -285,7 +285,7 @@ VX.help = (function() {
     },
     firm_upi_qr: {
       t: 'फर्म बैंक UPI QR कोड (सीधे फर्म खाते में भुगतान)',
-      w: 'सेल्समैन के फोन में केवल आपकी फर्म का UPI QR दिखता है ताकि ग्राहक लड़के के निजी खाते में नहीं, सीधे फर्म के खाते में पैसा भेजे।',
+      w: 'सेल्समैन के फोन में केवल आपकी फर्म का UPI QR दिखता है ताकि ग्राहक सेल्समैन के निजी खाते में नहीं, सीधे फर्म के खाते में पैसा भेजे।',
       h: 'Business Profile में अपनी फर्म का UPI ID लिखें या बैंक का आधिकारिक QR फोटो अपलोड करें।',
       l: '', warn: ''
     },
@@ -879,7 +879,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '24.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '24.1.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -942,6 +942,17 @@ VX.db = (function() {
       });
       f.staffDutyLogs = Array.from(dm.values());
     }
+    (f.staffDutyLogs || []).forEach(d => {
+      if (d && d.startKm !== '' && d.startKm != null && d.endKm !== '' && d.endKm != null) {
+        const sk = VX.u.num(d.startKm), ek = VX.u.num(d.endKm);
+        if (ek >= sk) {
+          d.rawKm = VX.u.r2(ek - sk);
+          const wh = Math.floor(d.rawKm), fr = Math.round((d.rawKm - wh) * 10000) / 10000;
+          d.roundedKm = fr >= 0.5 ? (wh + 1) : wh;
+          d.amount = VX.u.r2(d.roundedKm * VX.u.pos(d.ratePerKm != null ? d.ratePerKm : 2));
+        }
+      }
+    });
     saveLocal();
     return state;
   }
@@ -1463,7 +1474,11 @@ VX.cloud = (function() {
       if (locRec.endPhotoUploaded || remRec.endPhotoUploaded || out.endPhoto) out.endPhotoUploaded = true;
       if (remRec.startFrozen && (!out.startFrozen || (remRec.startFrozenAt || 0) > (out.startFrozenAt || 0))) { out.startFrozen = true; out.startFrozenAt = remRec.startFrozenAt; out.startFrozenTime = remRec.startFrozenTime; }
       if (remRec.endFrozen && (!out.endFrozen || (remRec.endFrozenAt || 0) > (out.endFrozenAt || 0))) { out.endFrozen = true; out.endFrozenAt = remRec.endFrozenAt; out.endFrozenTime = remRec.endFrozenTime; }
-      out.routesVisited = Array.from(new Set((locRec.routesVisited || []).concat(remRec.routesVisited || [])));
+      // STRICT timestamp-wins for beats (so unchecking a beat NEVER bounces back!)
+      const locRtTs = Number(locRec.routesUpdatedAt || 0), remRtTs = Number(remRec.routesUpdatedAt || 0);
+      if (remRtTs > locRtTs) { out.routesVisited = Array.isArray(remRec.routesVisited) ? remRec.routesVisited.slice() : []; out.routesUpdatedAt = remRtTs; }
+      else if (locRtTs > remRtTs) { out.routesVisited = Array.isArray(locRec.routesVisited) ? locRec.routesVisited.slice() : []; out.routesUpdatedAt = locRtTs; }
+      else { out.routesVisited = Array.isArray(locRec.routesVisited) ? locRec.routesVisited.slice() : (Array.isArray(remRec.routesVisited) ? remRec.routesVisited.slice() : []); }
       if (!out.customPlace && remRec.customPlace) out.customPlace = remRec.customPlace;
       if ((remRec.startPhotoDeletedAt || 0) >= (locRec.startPhotoDeletedAt || 0) && remRec.startPhotoDeletedAt) { out.startPhoto = ''; out.startPhotoPlace = ''; out.startPhotoUploaded = false; out.startPhotoDeletedAt = remRec.startPhotoDeletedAt; }
       else if ((locRec.startPhotoDeletedAt || 0) > (remRec.startPhotoDeletedAt || 0)) { out.startPhoto = ''; out.startPhotoPlace = ''; out.startPhotoUploaded = false; out.startPhotoDeletedAt = locRec.startPhotoDeletedAt; }
@@ -1482,6 +1497,16 @@ VX.cloud = (function() {
       (locRec.extraTrips || []).forEach(t => { if (t && t.id) etMap.set(t.id, t); });
       (remRec.extraTrips || []).forEach(t => { if (t && t.id) { const ex = etMap.get(t.id); etMap.set(t.id, (ex && ex.verified && !t.verified) ? ex : t); } });
       if (etMap.size) out.extraTrips = Array.from(etMap.values());
+      // Always auto-recompute End KM - Start KM after merge so Verified/Pending KM is NEVER stale 0!
+      if (out.startKm !== '' && out.startKm != null && out.endKm !== '' && out.endKm != null) {
+        const sk = VX.u.num(out.startKm), ek = VX.u.num(out.endKm);
+        if (ek >= sk) {
+          out.rawKm = VX.u.r2(ek - sk);
+          const wh = Math.floor(out.rawKm), fr = Math.round((out.rawKm - wh) * 10000) / 10000;
+          out.roundedKm = fr >= 0.5 ? (wh + 1) : wh;
+          out.amount = VX.u.r2(out.roundedKm * VX.u.pos(out.ratePerKm != null ? out.ratePerKm : 2));
+        }
+      }
       return out;
     }
     if (arrKey === 'staffVisits') {
@@ -1733,7 +1758,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v24.0.0';
+  const VERSION = 'v24.1.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -1754,7 +1779,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=24.0.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=24.1.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -2718,7 +2743,7 @@ VX.ops = (function() {
         '<div class="sup-code-card">' +
           '<div style="font-size:0.95rem;font-weight:800;opacity:0.95;">🔐 आज का ऑफिस ड्यूटी स्टार्ट कोड (' + VX.u.fmtDateDash(td) + ') ' + VX.help.btn('supervisor_mode', 'hb-dark') + '</div>' +
           (codeReady
-            ? ('<div class="sup-code-giant">' + todayCode + '</div><div style="font-size:0.86rem;opacity:0.94;">लड़का दुकान पर आ जाए तब यह कोड बताएँ — कोड भरते ही उस समय से उसकी ड्यूटी शुरू हो जाएगी।</div>')
+            ? ('<div class="sup-code-giant">' + todayCode + '</div><div style="font-size:0.86rem;opacity:0.94;">सेल्समैन दुकान पर आ जाए तब यह कोड बताएँ — कोड भरते ही उस समय से उसकी ड्यूटी शुरू हो जाएगी।</div>')
             : '<div style="font-size:1.15rem;font-weight:900;margin:12px 0;">⏰ सुबह 8:00 बजे आज का कोड अपने आप दिखेगा</div><div style="font-size:0.82rem;opacity:0.9;">अभी समय: ' + VX.u.nowTimeStr() + '</div>') +
         '</div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">' +
@@ -3901,7 +3926,7 @@ VX.staff = (function() {
   function shareCodeToFatherWA() {
     const cfg = getOfficeCfg(), td = VX.u.todayISO(), code = getDailyOfficeCode(td);
     const ph = VX.u.val('oc-fph') || cfg.fatherPhone || '';
-    const msg = 'नमस्ते पापा जी 🙏\nआज (' + VX.u.fmtDateDash(td) + ', ' + weekdayHindi(td) + ') का *ऑफिस ड्यूटी स्टार्ट कोड* है:\n\n🔐 *' + code + '*\n\nजब लड़का सुबह 10 बजे दुकान/ऑफिस आ जाए, तब उसे यह 4 अंकों का कोड बता दें।';
+    const msg = 'नमस्ते पापा जी 🙏\nआज (' + VX.u.fmtDateDash(td) + ', ' + weekdayHindi(td) + ') का *ऑफिस ड्यूटी स्टार्ट कोड* है:\n\n🔐 *' + code + '*\n\nजब सेल्समैन सुबह 10 बजे दुकान/ऑफिस आ जाए, तब उसे यह 4 अंकों का कोड बता दें।';
     VX.u.wa(ph, msg);
   }
   function printMonthlyOfficeCodes() {
@@ -3912,7 +3937,7 @@ VX.staff = (function() {
       const isSun = new Date(dt + 'T00:00:00').getDay() === 0;
       rows.push('<tr style="' + (isSun ? 'background:#ffe4e6;' : '') + '"><td><b>' + VX.u.fmtDateDash(dt) + '</b></td><td>' + weekdayHindi(dt) + (isSun ? ' (Sunday Off)' : '') + '</td><td style="font-size:13pt;font-weight:900;letter-spacing:4px;text-align:center;">' + getDailyOfficeCode(dt) + '</td></tr>');
     }
-    VX.u.printHTML('<h2>' + VX.u.esc(f.name) + ' — Monthly Office Start-Duty Code Sheet (' + ym + ')</h2><p><b>पापा / ऑफिस डेस्क के लिए गुप्त पर्ची:</b> इसे काउंटर के अंदर रखें। रोज़ सुबह लड़का दुकान पर आ जाए तब उस तारीख़ का 4-अंक कोड बता दें।</p><table class="p-tbl"><thead><tr><th>तारीख़ (Date)</th><th>दिन (Day)</th><th style="text-align:center;">4-अंक ऑफिस कोड</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>', 'p-a4', 'a4', 'Office Desk Code Sheet');
+    VX.u.printHTML('<h2>' + VX.u.esc(f.name) + ' — Monthly Office Start-Duty Code Sheet (' + ym + ')</h2><p><b>पापा / ऑफिस डेस्क के लिए गुप्त पर्ची:</b> इसे काउंटर के अंदर रखें। रोज़ सुबह सेल्समैन दुकान पर आ जाए तब उस तारीख़ का 4-अंक कोड बता दें।</p><table class="p-tbl"><thead><tr><th>तारीख़ (Date)</th><th>दिन (Day)</th><th style="text-align:center;">4-अंक ऑफिस कोड</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>', 'p-a4', 'a4', 'Office Desk Code Sheet');
   }
 
   let meterUploadState = { start: null, end: null }; // { pct: 0-100, msg: '' }
@@ -4000,10 +4025,22 @@ VX.staff = (function() {
     if (!log || !log.startTime) { VX.u.toast('⛔ पहले कदम 1 में "🌅 ड्यूटी शुरू करें" दबाएँ, तभी आज की बीट चुन पाएँगे!', 'err'); return; }
     if (log.status === 'Frozen' || log.status === 'Verified') { VX.u.toast('🔒 लॉग फ्रीज हो चुका है — सर को Request भेजें!', 'err'); return; }
     if (VX.ops.isRouteClosedOn(routeName, log.date)) { VX.u.toast('🚫 आज ' + routeName + ' में साप्ताहिक बाज़ार बंदी है!', 'err'); return; }
-    log.routesVisited = log.routesVisited || [];
-    const idx = log.routesVisited.indexOf(routeName);
+    if (VX.cloud && VX.cloud.pausePull) VX.cloud.pausePull(8000);
+    log.routesVisited = Array.isArray(log.routesVisited) ? log.routesVisited : [];
+    const idx = log.routesVisited.findIndex(x => String(x).toLowerCase() === String(routeName).toLowerCase());
     if (idx >= 0) log.routesVisited.splice(idx, 1); else log.routesVisited.push(routeName);
+    log.routesUpdatedAt = Date.now();
     VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
+    VX.app.render();
+  }
+  function clearTodayBeats(staffId) {
+    const log = getTodayDutyLog(staffId, false);
+    if (!log || !log.startTime || log.status === 'Frozen' || log.status === 'Verified') return;
+    if (VX.cloud && VX.cloud.pausePull) VX.cloud.pausePull(8000);
+    log.routesVisited = [];
+    log.routesUpdatedAt = Date.now();
+    VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
+    VX.u.toast('🧹 सभी चुनी हुई बीट हटा दी गईं — अब सही बीट चुनें।', 'ok');
     VX.app.render();
   }
 
@@ -4196,8 +4233,11 @@ VX.staff = (function() {
   function ownerVerifyDutyModal(logId) {
     if (isStaffMode()) return;
     const log = (VX.db.firm().staffDutyLogs || []).find(x => x.id === logId); if (!log) return;
+    // ALWAYS recompute End KM - Start KM live so Start=1995, End=2025 IMMEDIATELY shows 30 km (₹60.00)!
+    recalcDutyLog(log);
     const durStr = fmtDur(log.dutyDurMs), hrsNum = log.dutyDurMs ? VX.u.r2(log.dutyDurMs / 3600000) : 0;
-    const initKm = log.verifiedKm != null ? log.verifiedKm : log.roundedKm, rate = VX.u.pos(log.ratePerKm != null ? log.ratePerKm : 2);
+    const initKm = (log.status === 'Verified' && log.verifiedKm != null) ? log.verifiedKm : log.roundedKm;
+    const rate = VX.u.pos(log.ratePerKm != null ? log.ratePerKm : 2);
     const sPlace = log.startPhotoPlace || VX.geo.displayName(log.startGps), ePlace = log.endPhotoPlace || VX.geo.displayName(log.endGps);
     VX.u.modal('Verify & Edit Bike Meter — ' + log.staffName,
       '<div style="font-size:0.86rem;margin-bottom:8px;"><b>Date:</b> ' + VX.u.fmtDateDash(log.date) + ' • <b>Duty:</b> ' + (log.startTime || '-') + ' → ' + (log.endTime || '-') + (durStr ? (' (<b>' + hrsNum + ' hrs / 8 hrs</b>)') : '') + '</div>' +
@@ -4217,7 +4257,7 @@ VX.staff = (function() {
           '<label style="font-size:0.74rem;font-weight:750;">सही End KM (Owner Edit)</label><input id="ov-ek" type="number" step="0.1" min="0" class="vy-input vy-input-sm" value="' + VX.u.esc(log.endKm) + '" oninput="VX.staff.recalcOwnerVerifyKm(' + rate + ')">' +
         '</div>' +
       '</div>' +
-      '<div style="padding:10px 12px;background:var(--green-soft);border:1.4px solid var(--green-border);border-radius:10px;font-size:0.9rem;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;"><span>Raw: <b id="ov-raw">' + log.rawKm + '</b> km → Round: <b id="ov-rnd">' + log.roundedKm + '</b> km</span><strong id="ov-amt" class="text-green" style="font-size:1.1rem;">' + VX.u.inr(initKm * rate) + '</strong></div>' +
+      '<div style="padding:11px 13px;background:var(--green-soft);border:1.6px solid var(--green-border);border-radius:11px;font-size:0.9rem;margin-bottom:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><div style="font-size:0.78rem;color:var(--text-muted);font-weight:750;">शाम (' + (log.endKm !== '' ? log.endKm : '0') + ') − सुबह (' + (log.startKm !== '' ? log.startKm : '0') + ')</div><div style="font-weight:900;margin-top:2px;">अंतर: <b id="ov-raw">' + log.rawKm + '</b> km → राउंड: <b id="ov-rnd">' + log.roundedKm + '</b> km</div></div><strong id="ov-amt" class="text-green" style="font-size:1.22rem;">' + VX.u.inr(VX.u.r2(initKm * rate)) + '</strong></div></div>' +
       ((log.extraTrips && log.extraTrips.length) ? '<div style="margin-bottom:10px;"><div style="font-weight:800;font-size:0.84rem;margin-bottom:4px;">➕ शाम की अतिरिक्त विजिट (' + log.extraTrips.length + '):</div>' + log.extraTrips.map(tr => '<div class="extra-trip-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><b>' + VX.u.esc(tr.place) + '</b> (' + tr.time + ')<div class="text-muted" style="font-size:0.76rem;">' + (tr.roundedKm > 0 ? (tr.roundedKm + ' km = ' + VX.u.inr(tr.amount)) : 'No extra KM') + '</div></div><button class="btn ' + (tr.verified ? 'btn-green' : 'btn-outline') + ' btn-xs" onclick="VX.staff.ownerVerifyExtraTrip(\'' + log.id + '\',\'' + tr.id + '\')">' + (tr.verified ? '✅ OK' : 'Verify') + '</button></div>').join('') + '</div>' : '') +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Final Approved KM (×₹' + rate + ')</label><input id="ov-km" type="number" min="0" step="1" class="vy-input vy-input-sm" value="' + initKm + '" oninput="document.getElementById(\'ov-amt\').textContent=VX.u.inr(VX.u.pos(this.value)*' + rate + ')"></div><div class="vy-field"><label>Owner Remark</label><input id="ov-nt" class="vy-input vy-input-sm" value="' + VX.u.esc(log.ownerNote || '') + '" placeholder="Verified OK"></div></div>',
       '<button class="btn btn-red btn-sm" onclick="VX.staff.ownerActDuty(\'' + log.id + '\',\'reject\')">🔓 Unlock</button>' +
@@ -4308,7 +4348,7 @@ VX.staff = (function() {
     if (isStaffMode()) {
       const log = getTodayDutyLog(session.staffId, true);
       log.routesVisited = log.routesVisited || [];
-      if (!log.routesVisited.some(x => x.toLowerCase() === nm.toLowerCase())) log.routesVisited.push(nm);
+      if (!log.routesVisited.some(x => x.toLowerCase() === nm.toLowerCase())) log.routesVisited.push(nm); log.routesUpdatedAt = Date.now();
     }
     VX.db.save();
     visitAddBeatOpen = false;
@@ -4707,6 +4747,7 @@ VX.staff = (function() {
   function computeDailyStaffSummary(st, dt) {
     const f = VX.db.firm();
     const duty = (f.staffDutyLogs || []).find(d => d.staffId === st.id && d.date === dt) || null;
+    if (duty) recalcDutyLog(duty);
     const visits = (f.staffVisits || []).filter(v => v.staffId === st.id && v.date === dt);
     const activeVis = visits.find(v => !v.checkOutTime) || null;
     const sales = (f.invoices || []).filter(i => i.salesmanId === st.id && (i.type === 'Sale' || (i.type === 'Order' && i.orderStatus === 'Supplied')) && i.date === dt);
@@ -5157,74 +5198,112 @@ VX.staff = (function() {
     const advR = paidRec ? VX.u.pos(paidRec.advRec) : pr.advDeduct;
     const grossE = VX.u.r2(pr.grossPay + bonus);
     const netP = paidRec ? paidRec.netPay : pr.netPay;
-    const slipRef = 'PS/' + ym + '/' + String(st.id || '001').slice(-4).toUpperCase();
+    const slipRef = 'PAY-' + String(ym).replace('-', '') + '-' + String(st.id || '001').slice(-4).toUpperCase();
     const issueDt = VX.u.fmtDateDash((paidRec && paidRec.paidAt) || VX.u.todayISO());
-    const payMode = (paidRec && paidRec.mode) || 'Cash / Bank Transfer';
+    const payMode = (paidRec && paidRec.mode) || 'Bank Transfer / Cash';
     const [py, pm] = String(ym).split('-').map(Number);
     const monFull = (['January','February','March','April','May','June','July','August','September','October','November','December'][(pm || 1) - 1] || ym) + ' ' + (py || '');
+    const workDays = pr.reqWorkDays || pr.totalDays;
+    const newShopInc = VX.u.pos(pr.newShopBonus || 0);
     const logoHtml = f.logoDataUrl
-      ? '<img src="' + f.logoDataUrl + '" style="width:48px;height:48px;border-radius:10px;object-fit:cover;border:2px solid rgba(255,255,255,0.45);">'
-      : '<div style="width:46px;height:46px;border-radius:10px;background:rgba(255,255,255,0.16);border:1.5px solid rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16pt;color:#fff;">' + VX.u.esc((f.name || 'R').charAt(0).toUpperCase()) + '</div>';
+      ? '<img src="' + f.logoDataUrl + '" style="width:54px;height:54px;border-radius:12px;object-fit:cover;border:2px solid rgba(255,255,255,0.55);background:#fff;">'
+      : '<div style="width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,#06b6d4,#2563eb);border:2px solid rgba(255,255,255,0.45);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20pt;color:#ffffff;letter-spacing:-1px;">' + VX.u.esc((f.name || 'R').charAt(0).toUpperCase()) + '</div>';
 
-    const html = '<div class="exec-slip">' +
-      '<div class="es-header">' +
-        '<div style="display:flex;align-items:center;gap:12px;">' + logoHtml + '<div><div class="es-co-name">' + VX.u.esc(f.name) + '</div><div class="es-co-sub">' + VX.u.esc(f.address || '') + (f.pincode ? (' - ' + VX.u.esc(f.pincode)) : '') + '<br>Phone: ' + VX.u.esc(f.phone || '-') + (f.email ? (' | Email: ' + VX.u.esc(f.email)) : '') + (f.gstin ? (' | GSTIN: ' + VX.u.esc(f.gstin)) : '') + '</div></div></div>' +
-        '<div class="es-badge-box"><div class="es-badge-title">PAYSLIP</div><div class="es-badge-meta"><b>' + VX.u.esc(monFull) + '</b><br>Ref: ' + VX.u.esc(slipRef) + '<br>Date: ' + issueDt + '</div></div>' +
-      '</div>' +
-
-      '<div class="es-body">' +
-        '<div class="es-info-grid">' +
-          '<div class="es-info-box">' +
-            '<div class="es-box-hdr">Employee Information</div>' +
-            '<div class="es-kv"><span>Employee Name</span><strong>' + VX.u.esc(st.name) + '</strong></div>' +
-            '<div class="es-kv"><span>Employee Code</span><strong>EMP-' + VX.u.esc(String(st.id || '').slice(-4).toUpperCase()) + '</strong></div>' +
-            '<div class="es-kv"><span>Designation / Role</span><strong>' + VX.u.esc(st.role || 'Field Salesman') + '</strong></div>' +
-            '<div class="es-kv"><span>Date of Joining</span><strong>' + VX.u.fmtDateDash(st.joinDate) + '</strong></div>' +
-            '<div class="es-kv"><span>Contact Number</span><strong>' + VX.u.esc(st.phone || '-') + '</strong></div>' +
-            '<div class="es-kv"><span>Payment Mode</span><strong>' + VX.u.esc(payMode) + '</strong></div>' +
+    const html = '<div class="intl-slip">' +
+      '<div class="is-hero">' +
+        '<div style="display:flex;align-items:center;gap:14px;min-width:0;">' +
+          logoHtml +
+          '<div style="min-width:0;">' +
+            '<div class="is-co-name">' + VX.u.esc(f.name) + '</div>' +
+            '<div class="is-co-meta">' + VX.u.esc(f.address || '') + (f.pincode ? (' - ' + VX.u.esc(f.pincode)) : '') + '</div>' +
+            '<div class="is-co-meta">Tel: ' + VX.u.esc(f.phone || '-') + (f.email ? ('  •  ' + VX.u.esc(f.email)) : '') + (f.gstin ? ('  •  GSTIN: ' + VX.u.esc(f.gstin)) : '') + '</div>' +
           '</div>' +
-          '<div class="es-info-box">' +
-            '<div class="es-box-hdr">Attendance &amp; Field Duty Summary</div>' +
-            '<div class="es-kv"><span>Calendar Days</span><strong>' + pr.totalDays + ' Days</strong></div>' +
-            '<div class="es-kv"><span>Present / Half-Day</span><strong>' + pr.pDays + ' P  /  ' + pr.hdDays + ' HD</strong></div>' +
-            '<div class="es-kv"><span>Paid Leave / Holidays</span><strong>' + pr.plDays + ' PL  /  ' + pr.hDays + ' H</strong></div>' +
-            '<div class="es-kv"><span>Loss of Pay (Absent)</span><strong style="color:#b91c1c;">' + pr.aDays + ' Days</strong></div>' +
-            '<div class="es-kv"><span>Total Payable Days</span><strong style="color:#047857;">' + pr.payableDays + ' / ' + pr.totalDays + ' Days</strong></div>' +
-            '<div class="es-kv"><span>Verified Bike Travel</span><strong>' + pr.verifiedKm + ' km @ ₹' + (st.petrolRate || 2) + '/km</strong></div>' +
+        '</div>' +
+        '<div class="is-doc-meta">' +
+          '<div class="is-doc-pill">CONFIDENTIAL PAYSLIP</div>' +
+          '<div class="is-doc-month">' + VX.u.esc(monFull) + '</div>' +
+          '<div class="is-doc-sub">Ref: <b>' + VX.u.esc(slipRef) + '</b> • Issued: ' + issueDt + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="is-accent-bar"></div>' +
+
+      '<div class="is-body">' +
+        '<div class="is-grid-2">' +
+          '<div class="is-panel">' +
+            '<div class="is-panel-title">EMPLOYEE PARTICULARS</div>' +
+            '<div class="is-kv"><span>Full Name</span><strong>' + VX.u.esc(st.name) + '</strong></div>' +
+            '<div class="is-kv"><span>Employee ID</span><strong>EMP-' + VX.u.esc(String(st.id || '').slice(-4).toUpperCase()) + '</strong></div>' +
+            '<div class="is-kv"><span>Designation</span><strong>' + VX.u.esc(st.role || 'Field Salesman') + '</strong></div>' +
+            '<div class="is-kv"><span>Date of Joining</span><strong>' + VX.u.fmtDateDash(st.joinDate) + '</strong></div>' +
+            '<div class="is-kv"><span>Contact Mobile</span><strong>' + VX.u.esc(st.phone || '-') + '</strong></div>' +
+            '<div class="is-kv"><span>Disbursement Mode</span><strong>' + VX.u.esc(payMode) + '</strong></div>' +
+          '</div>' +
+          '<div class="is-panel">' +
+            '<div class="is-panel-title">ATTENDANCE &amp; DUTY COMPLIANCE</div>' +
+            '<div class="is-kv"><span>Pay Period Days</span><strong>' + pr.totalDays + ' Days (' + workDays + ' Working)</strong></div>' +
+            '<div class="is-kv"><span>Present / Half-Day</span><strong>' + pr.pDays + ' P  /  ' + pr.hdDays + ' HD</strong></div>' +
+            '<div class="is-kv"><span>Paid Leave / Sundays</span><strong>' + pr.plDays + ' PL  /  ' + pr.hDays + ' Off</strong></div>' +
+            '<div class="is-kv"><span>Loss of Pay (Absent)</span><strong style="color:#be123c;">' + pr.aDays + ' Days</strong></div>' +
+            '<div class="is-kv"><span>Effective Payable Days</span><strong style="color:#047857;">' + pr.payableDays + ' / ' + workDays + ' Days</strong></div>' +
+            '<div class="is-kv"><span>Approved Bike Travel</span><strong>' + pr.verifiedKm + ' km @ ₹' + (st.petrolRate || 2) + '/km</strong></div>' +
           '</div>' +
         '</div>' +
 
-        '<table class="es-tbl">' +
-          '<thead><tr><th style="width:36%;">Earnings Component</th><th style="width:18%;text-align:right;">Amount (₹)</th><th style="width:30%;">Deductions Component</th><th style="width:16%;text-align:right;">Amount (₹)</th></tr></thead>' +
+        '<table class="is-table">' +
+          '<thead><tr><th style="width:36%;">EARNINGS</th><th style="width:16%;text-align:right;">AMOUNT (INR)</th><th style="width:32%;">DEDUCTIONS</th><th style="width:16%;text-align:right;">AMOUNT (INR)</th></tr></thead>' +
           '<tbody>' +
-            '<tr><td><b>Basic Salary (Earned)</b><br><small style="color:#64748b;">Base ' + VX.u.inr(st.baseSalary) + ' × ' + pr.payableDays + '/' + pr.totalDays + ' days</small></td><td class="bos-num"><b>' + VX.u.inr(pr.earnedSalary) + '</b></td><td><b>Advance Salary Recovery</b><br><small style="color:#64748b;">Remaining Bal: ' + VX.u.inr(st.advanceBal) + '</small></td><td class="bos-num"><b>' + VX.u.inr(advR) + '</b></td></tr>' +
-            '<tr><td><b>Sales Incentive / Commission</b><br><small style="color:#64748b;">' + st.commissionPct + '% on Net Sales ' + VX.u.inr(pr.netStaffSales) + '</small></td><td class="bos-num">' + VX.u.inr(pr.commission) + '</td><td><b>Leave / Other Deductions</b><br><small style="color:#64748b;">Pro-rata adjusted in basic</small></td><td class="bos-num">' + VX.u.inr(0) + '</td></tr>' +
-            '<tr><td><b>Conveyance / Bike Petrol TA</b><br><small style="color:#64748b;">Owner-Verified ' + pr.verifiedKm + ' km × ₹' + (st.petrolRate || 2) + '/km</small></td><td class="bos-num">' + VX.u.inr(pr.petrolTA) + '</td><td></td><td></td></tr>' +
-            (bonus > 0 ? '<tr><td><b>Performance Bonus / Allowance</b></td><td class="bos-num">' + VX.u.inr(bonus) + '</td><td></td><td></td></tr>' : '') +
-            '<tr class="es-tot"><td>GROSS EARNINGS (A)</td><td class="bos-num">' + VX.u.inr(grossE) + '</td><td>TOTAL DEDUCTIONS (B)</td><td class="bos-num">' + VX.u.inr(advR) + '</td></tr>' +
+            '<tr>' +
+              '<td><div class="is-item-t">Basic Salary (Earned)</div><div class="is-item-s">Monthly Base ' + VX.u.inr(st.baseSalary) + ' × ' + pr.payableDays + '/' + workDays + ' working days</div></td>' +
+              '<td class="is-num"><b>' + VX.u.inr(pr.earnedSalary) + '</b></td>' +
+              '<td><div class="is-item-t">Salary Advance Recovery</div><div class="is-item-s">Outstanding Balance: ' + VX.u.inr(st.advanceBal) + '</div></td>' +
+              '<td class="is-num" style="color:#be123c;"><b>' + VX.u.inr(advR) + '</b></td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td><div class="is-item-t">Conveyance / Fuel Allowance (TA)</div><div class="is-item-s">Verified Travel: ' + pr.verifiedKm + ' km × ₹' + (st.petrolRate || 2) + '/km</div></td>' +
+              '<td class="is-num"><b>' + VX.u.inr(pr.petrolTA) + '</b></td>' +
+              '<td><div class="is-item-t">Loss of Pay / Unpaid Leave</div><div class="is-item-s">Pro-rata adjusted in Basic Earnings</div></td>' +
+              '<td class="is-num">' + VX.u.inr(0) + '</td>' +
+            '</tr>' +
+            '<tr>' +
+              '<td><div class="is-item-t">Sales Performance Commission</div><div class="is-item-s">' + (st.commissionPct || 0) + '% on Net Sales of ' + VX.u.inr(pr.netStaffSales) + '</div></td>' +
+              '<td class="is-num"><b>' + VX.u.inr(pr.commission) + '</b></td>' +
+              '<td><div class="is-item-t">Statutory / Other Deductions</div><div class="is-item-s">Nil</div></td>' +
+              '<td class="is-num">' + VX.u.inr(0) + '</td>' +
+            '</tr>' +
+            (newShopInc > 0 ? '<tr><td><div class="is-item-t">New Outlet Expansion Incentive</div><div class="is-item-s">Approved New Retailers × ₹25</div></td><td class="is-num"><b>' + VX.u.inr(newShopInc) + '</b></td><td></td><td></td></tr>' : '') +
+            (bonus > 0 ? '<tr><td><div class="is-item-t">Special Performance Bonus</div><div class="is-item-s">Discretionary Employer Award</div></td><td class="is-num"><b>' + VX.u.inr(bonus) + '</b></td><td></td><td></td></tr>' : '') +
+            '<tr class="is-tot-row">' +
+              '<td>TOTAL GROSS EARNINGS (A)</td><td class="is-num">' + VX.u.inr(grossE) + '</td>' +
+              '<td>TOTAL DEDUCTIONS (B)</td><td class="is-num">' + VX.u.inr(advR) + '</td>' +
+            '</tr>' +
           '</tbody>' +
         '</table>' +
 
-        '<div class="es-net-band">' +
-          '<div style="min-width:0;"><div style="font-size:7.8pt;text-transform:uppercase;letter-spacing:0.8px;opacity:0.88;">Net Salary Payable (A − B)</div><div style="font-size:9.2pt;font-weight:700;margin-top:3px;">In Words: ' + VX.u.esc(VX.u.amountInWords(netP)) + '</div><div style="font-size:7.6pt;opacity:0.86;margin-top:2px;">Status: ' + (paidRec ? ('PAID via ' + VX.u.esc(payMode) + ' on ' + issueDt) : 'COMPUTED — READY FOR DISBURSEMENT') + '</div></div>' +
-          '<div class="es-net-amt">' + VX.u.inr(netP) + '</div>' +
+        '<div class="is-net-card">' +
+          '<div style="min-width:0;">' +
+            '<div class="is-net-lbl">NET TAKE-HOME SALARY PAYABLE (A − B)</div>' +
+            '<div class="is-net-words">Rupees ' + VX.u.esc(VX.u.amountInWords(netP).replace(/\s*Rupees\s*only$/i, '')) + ' Only</div>' +
+            '<div class="is-net-status">' + (paidRec ? ('✅ DISBURSED via ' + VX.u.esc(payMode) + ' on ' + issueDt) : '● APPROVED STATEMENT — READY FOR DISBURSEMENT') + '</div>' +
+          '</div>' +
+          '<div class="is-net-val">' + VX.u.inr(netP) + '</div>' +
         '</div>' +
 
-        '<div class="es-kpi-strip">' +
-          '<div class="es-kpi"><div class="es-kpi-l">Monthly Net Sales</div><div class="es-kpi-v">' + VX.u.inr(pr.netStaffSales) + '</div></div>' +
-          '<div class="es-kpi"><div class="es-kpi-l">Collections (Ugaahi)</div><div class="es-kpi-v">' + VX.u.inr(pr.collected) + '</div></div>' +
-          '<div class="es-kpi"><div class="es-kpi-l">Verified Field KM</div><div class="es-kpi-v">' + pr.verifiedKm + ' km</div></div>' +
-          '<div class="es-kpi"><div class="es-kpi-l">Daily Basic Rate</div><div class="es-kpi-v">' + VX.u.inr(pr.perDay) + '</div></div>' +
+        '<div class="is-kpi-row">' +
+          '<div class="is-kpi"><div class="is-kpi-l">Net Monthly Sales</div><div class="is-kpi-v">' + VX.u.inr(pr.netStaffSales) + '</div></div>' +
+          '<div class="is-kpi"><div class="is-kpi-l">Collections Received</div><div class="is-kpi-v">' + VX.u.inr(pr.collected) + '</div></div>' +
+          '<div class="is-kpi"><div class="is-kpi-l">Verified Bike Distance</div><div class="is-kpi-v">' + pr.verifiedKm + ' km</div></div>' +
+          '<div class="is-kpi"><div class="is-kpi-l">Shop Visits Logged</div><div class="is-kpi-v">' + (pr.visitsCount || 0) + ' Visits</div></div>' +
         '</div>' +
 
-        '<div class="es-sign-grid">' +
-          '<div class="es-sign-box"><span>Employee Signature &amp; Date</span><span>' + VX.u.esc(st.name) + '</span></div>' +
-          '<div class="es-sign-box"><span>Authorized Signatory &amp; Seal</span><span>For ' + VX.u.esc(f.name) + '</span></div>' +
+        '<div class="is-sign-row">' +
+          '<div class="is-sign-col"><div class="is-sign-line"></div><div class="is-sign-cap"><span>Employee Signature</span><span>' + VX.u.esc(st.name) + '</span></div></div>' +
+          '<div class="is-sign-col"><div class="is-sign-line"></div><div class="is-sign-cap"><span>Authorised Signatory</span><span>For ' + VX.u.esc(f.name) + '</span></div></div>' +
         '</div>' +
       '</div>' +
-      '<div class="es-footer">CONFIDENTIAL • System-Generated Corporate Payslip • ' + VX.u.esc(f.name) + ' • Generated via Rajvardhan Business App</div>' +
+
+      '<div class="is-footer">This is a system-generated confidential payroll statement issued by ' + VX.u.esc(f.name) + ' • Verified digitally via Rajvardhan Business Suite • Ref: ' + VX.u.esc(slipRef) + '</div>' +
     '</div>';
-    VX.u.printHTML(html, 'exec-slip', 'a4', 'Executive Payslip — ' + st.name);
+    VX.u.printHTML(html, 'p-a4', 'a4', 'Executive Payslip — ' + st.name + ' (' + monFull + ')');
   }
 
   function sharePayslipWA(sid, ym) {
@@ -5330,7 +5409,7 @@ VX.staff = (function() {
       '<div class="st-step-card ' + s3Cls + '">' +
         '<div class="st-step-hdr">' +
           '<div class="st-step-num"><span class="st-step-circle">' + (log.routesVisited && log.routesVisited.length ? '✓' : '3') + '</span><span>कदम 3: आज की बीट चुनें</span></div>' +
-          '<span class="st-step-badge ' + (!dutyStarted ? 'ssb-lock' : (log.routesVisited && log.routesVisited.length ? 'ssb-done' : 'ssb-now')) + '">' + (!dutyStarted ? '🔒 पहले कदम 1' : (log.routesVisited && log.routesVisited.length ? (log.routesVisited.length + ' बीट चुनी ✓') : '👉 बीट चुनें')) + '</span>' +
+          '<div style="display:flex;align-items:center;gap:6px;">' + (dutyStarted && !locked && log.routesVisited && log.routesVisited.length ? '<button type="button" class="btn btn-outline btn-xs" style="min-height:28px;padding:3px 8px;font-size:0.74rem;color:var(--red);" onclick="VX.staff.clearTodayBeats(\'' + staffId + '\')">✕ हटाएँ</button>' : '') + '<span class="st-step-badge ' + (!dutyStarted ? 'ssb-lock' : (log.routesVisited && log.routesVisited.length ? 'ssb-done' : 'ssb-now')) + '">' + (!dutyStarted ? '🔒 पहले कदम 1' : (log.routesVisited && log.routesVisited.length ? (log.routesVisited.length + ' बीट चुनी ✓') : '👉 बीट चुनें')) + '</span></div>' +
         '</div>' +
         '<div class="route-multi-wrap ' + (!dutyStarted ? 'beat-locked-wrap' : '') + '">' + routes.map(r => { const sel = (log.routesVisited || []).includes(r), closed = VX.ops.isRouteClosedOn(r, log.date); return '<span class="route-chk-chip ' + (sel ? 'sel' : '') + (closed ? ' route-closed-blur' : '') + (locked ? ' locked' : '') + '" onclick="' + (!dutyStarted ? 'VX.u.toast(\'⛔ पहले कदम 1 में ड्यूटी शुरू करें, तभी बीट चुन पाएँगे!\',\'err\')' : (closed ? 'VX.u.toast(\'🚫 आज ' + VX.u.jsStr(r) + ' में साप्ताहिक बाज़ार बंदी है!\',\'err\')' : ('VX.staff.toggleRouteVisit(\'' + staffId + '\',\'' + VX.u.jsStr(r) + '\')'))) + '">' + (closed ? '🚫 ' : (sel ? '✓ ' : '')) + VX.u.esc(r) + (closed ? ' (बंदी)' : '') + '</span>'; }).join('') + '</div>' +
         '<div class="vy-field" style="margin:8px 0 6px;"><input class="vy-input vy-input-sm" ' + (locked || !dutyStarted ? 'disabled' : '') + ' placeholder="' + (dutyStarted ? 'कोई अन्य गाँव / बाज़ार लिखें (वैकल्पिक)' : 'पहले कदम 1 में ड्यूटी शुरू करें...') + '" value="' + VX.u.esc(log.customPlace || '') + '" onchange="VX.staff.setDutyField(\'' + staffId + '\',\'customPlace\',this.value)"></div>' +
@@ -5628,7 +5707,7 @@ VX.staff = (function() {
     logActivity, recordLocationPing, captureLocationResilient,
     checkUrlStaffBoot, isStaffLockedOut, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA,
     applyRolePreset, getDailyOfficeCode, openOfficeLockModal, saveOfficeCfg, saveOfficeGpsNow, shareCodeToFatherWA, printMonthlyOfficeCodes, openStartDutyModal, setStartSelfie, confirmStartDuty, recalcOwnerVerifyKm, refreshVisitPhoneBox, openStaffModal, saveStaffModal, openGiveAdvanceModal, saveGiveAdvance, toggleStaffActive, deleteStaff, getOrphanStaffCount, cleanOrphanStaffData, deleteVisit, deleteDutyLog, deleteSchedule, buildDayRouteEvents, weekdayHindi, yesterdayISO, fmtDur,
-    getTodayDutyLog, startDuty, endDuty, toggleRouteVisit, setDutyField, uploadMeterPhoto, deleteMeterPhoto, deleteVisitPhoto, openPhoto, freezeStartMeter, freezeDutyLog, getBeatVisitStats, openRemainingBeatShopsModal,
+    getTodayDutyLog, startDuty, endDuty, toggleRouteVisit, clearTodayBeats, setDutyField, uploadMeterPhoto, deleteMeterPhoto, deleteVisitPhoto, openPhoto, freezeStartMeter, freezeDutyLog, getBeatVisitStats, openRemainingBeatShopsModal,
     openChangeRequestModal, submitChangeRequest, ownerActChangeReq,
     ownerVerifyDutyModal, ownerActDuty, printMonthlyDutySheet,
     toggleVisitAddBeat, addBeatInCheckIn, openNewVisitModal, oneClickCaptureVisitLoc, pickQuickArea, setStaffCalMonth: (m) => { staffCalMonth = m || VX.u.todayISO().slice(0, 7); VX.app.render(); }, setStaffCalDay: (d) => { staffCalDay = d || VX.u.todayISO(); VX.app.render(); }, setStaffHistMode: (m) => { staffHistMode = m || 'cal'; VX.app.render(); }, setVisitPhoto, filterVisitParty, pickVisitParty, doCheckIn, doCheckOut, oneClickAttachLocation,
@@ -6375,11 +6454,29 @@ VX.app = (function() {
   }
 
   function renderBottomNav() {
-    const inStaff = VX.staff.isStaffMode();
+    const inStaff = VX.staff.isStaffMode(), isHi = VX.lang.cur() === 'hi';
     const tabs = inStaff
-      ? [['staff','users','DUTY'],['home','home','BILLS/KHATA']].concat(VX.staff.hasPerm('canViewStock') ? [['items','items','ITEMS']] : [], VX.staff.hasPerm('canGst') ? [['gst','gst','GST']] : [], [['sync','sync','SYNC']])
-      : [['home','home','HOME'],['staff_report','report','स्टाफ रिपोर्ट'],['dashboard','dash','DASHBOARD'],['gst','gst','GST'],['items','items','ITEMS'],['menu','menu','MENU']];
-    return '<nav class="vy-bottom-nav ' + (tabs.length >= 6 ? 'vy-bnav-6' : '') + '" style="grid-template-columns:repeat(' + tabs.length + ',1fr);">' + tabs.map(([id, ic, lbl]) => '<button class="vy-bnav-btn ' + (screen === id ? 'active' : '') + '" onclick="VX.app.goRoot(\'' + id + '\')">' + VX.ico(ic, 'svg-sm') + '<span>' + lbl + '</span></button>').join('') + '</nav>';
+      ? [['staff','users', isHi ? 'ड्यूटी' : 'Duty'],['home','home', isHi ? 'बिल/खाता' : 'Bills']].concat(
+          VX.staff.hasPerm('canViewStock') ? [['items','items', isHi ? 'सामान' : 'Items']] : [],
+          VX.staff.hasPerm('canGst') ? [['gst','gst','GST']] : [],
+          [['sync','sync', isHi ? 'सिंक' : 'Sync']]
+        )
+      : [
+          ['home','home', isHi ? 'होम' : 'Home'],
+          ['staff_report','users', isHi ? 'स्टाफ' : 'Staff'],
+          ['dashboard','dash', isHi ? 'डैशबोर्ड' : 'Dash'],
+          ['gst','gst','GST'],
+          ['items','items', isHi ? 'सामान' : 'Items'],
+          ['menu','menu', isHi ? 'मेन्यू' : 'Menu']
+        ];
+    return '<nav class="vy-bottom-nav ' + (tabs.length >= 6 ? 'vy-bnav-6' : '') + '" style="grid-template-columns:repeat(' + tabs.length + ',minmax(0,1fr));">' +
+      tabs.map(([id, ic, lbl]) =>
+        '<button class="vy-bnav-btn ' + (screen === id ? 'active' : '') + '" onclick="VX.app.goRoot(\'' + id + '\')">' +
+          '<span class="bnav-ico-wrap">' + VX.ico(ic, 'svg-sm') + '</span>' +
+          '<span class="bnav-lbl">' + lbl + '</span>' +
+        '</button>'
+      ).join('') +
+    '</nav>';
   }
 
   /* ==================== SCREEN 1: SWIPEABLE HOME ==================== */
@@ -7437,8 +7534,12 @@ VX.app = (function() {
     '</main>' + renderBottomNav();
   }
 
+  let _lastRenderedScreen = '';
   function render() {
     const root = document.getElementById('vy-root'); if (!root) return;
+    const prevScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    const sameScreen = (_lastRenderedScreen === screen);
+    _lastRenderedScreen = screen;
     try {
       applyTheme();
     if (VX.ops && VX.ops.isWipedLocked()) { root.innerHTML = VX.ops.renderWipedScreen(); return; }
@@ -7469,6 +7570,7 @@ VX.app = (function() {
     else if (screen === 'cashbook') root.innerHTML = renderCashBook();
     else if (screen === 'expenses') root.innerHTML = renderExpenses();
     else if (['banks','cheques','loans','assets','trash'].includes(screen)) root.innerHTML = renderSimpleLedger(screen);
+    if (sameScreen && prevScrollY > 0) { requestAnimationFrame(() => window.scrollTo(0, prevScrollY)); }
   
     } catch (err) {
       root.innerHTML = '<div style="padding:20px;max-width:420px;margin:28px auto;background:#fff;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,0.12);font-family:sans-serif;">' +
@@ -8088,7 +8190,7 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     VX.ops.startReminderScheduler();
     if (VX.cloud.ready()) VX.cloud.pull(true);
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=24.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=24.1.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
