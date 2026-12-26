@@ -510,30 +510,199 @@ table.vy-table tr:last-child td { border-bottom: none; }
 .slab-chip.active { background: var(--blue); color: #fff; border-color: var(--blue); }
 
 /* ==================== EXACT A5 BILL OF SUPPLY & GST TAX INVOICE PRINT ENGINE ==================== */
+
+
+/* ==================== v12.0 HINDI (!) HELP BADGES & LEGAL GUIDE STYLING ==================== */
+.hb-bang {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 17px; height: 17px; min-width: 17px; border-radius: 50%;
+  background: #e0f2fe; color: #0369a1; border: 1.3px solid #38bdf8;
+  font-weight: 900; font-size: 0.67rem; line-height: 1;
+  margin-left: 5px; vertical-align: middle; cursor: pointer; user-select: none;
+  flex-shrink: 0; transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+.hb-bang:hover, .hb-bang:active { background: #0284c7; color: #ffffff; transform: scale(1.16); }
+.hb-corner {
+  position: absolute; top: 4px; right: 4px; margin-left: 0;
+  width: 16px; height: 16px; min-width: 16px; font-size: 0.62rem;
+}
+.hb-dark { background: rgba(255,255,255,0.22); color: #ffffff; border-color: rgba(255,255,255,0.65); }
+.hb-law { background: #ecfdf5; color: #047857; border-color: #34d399; }
+[data-theme="midnight_dark"] .hb-bang { background: rgba(56,189,248,0.18); color: #7dd3fc; border-color: rgba(56,189,248,0.5); }
+[data-theme="midnight_dark"] .hb-law { background: rgba(16,185,129,0.2); color: #6ee7b7; border-color: rgba(52,211,153,0.5); }
+
+.vy-ql-item, .vy-kpi-card, .vy-sub-box { position: relative; }
+
+.help-sec { padding: 10px 12px; border-radius: 11px; margin-bottom: 9px; font-size: 0.85rem; line-height: 1.5; }
+.help-what { background: var(--blue-soft); border-left: 4px solid var(--blue); }
+.help-how { background: var(--surface-2); border: 1px solid var(--border); }
+.help-law { background: var(--green-soft); border-left: 4px solid var(--green); }
+.help-warn { background: var(--red-soft); border-left: 4px solid var(--red); }
+
+/* ==================== DYNAMIC PRINT ENGINE: KACHCHA = A5 LANDSCAPE | PAKKA GST & REPORTS = A4 PORTRAIT ==================== */
+
+/* ==================== v14.0 STAFF, FIELD FORCE, ODOMETER, VOICE & PAYROLL UI ==================== */
+.staff-hero {
+  background: linear-gradient(135deg, #064e3b 0%, #059669 52%, #0284c7 100%);
+  color: #ffffff; border-radius: 16px; padding: 16px; margin-bottom: 12px;
+  box-shadow: 0 10px 24px -6px rgba(5, 150, 105, 0.35);
+}
+.staff-banner-mode {
+  background: linear-gradient(90deg, #0f2557, #1d4ed8); color: #fff;
+  padding: 7px 14px; font-size: 0.78rem; font-weight: 750;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.perm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 8px 0 12px; }
+.perm-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 0.78rem; font-weight: 650;
+}
+.route-multi-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.route-chk-chip {
+  padding: 6px 11px; border-radius: 99px; border: 1.3px solid var(--border-strong);
+  background: var(--surface); color: var(--text-muted); font-size: 0.78rem; font-weight: 700;
+  cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 4px;
+}
+.route-chk-chip.sel { background: var(--blue); color: #fff; border-color: var(--blue); }
+.route-chk-chip.locked { opacity: 0.78; pointer-events: none; }
+
+.odo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.odo-box {
+  border: 1.4px dashed var(--border-strong); border-radius: 12px; padding: 10px;
+  background: var(--surface-2); text-align: center;
+}
+.odo-thumb {
+  width: 100%; height: 112px; object-fit: cover; border-radius: 8px;
+  border: 1px solid var(--border); margin-bottom: 6px; cursor: zoom-in; background: #0f172a;
+}
+.status-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px;
+  font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+}
+.st-open { background: var(--blue-soft); color: var(--blue); }
+.st-frozen { background: var(--amber-soft); color: var(--amber); }
+.st-verified { background: var(--green-soft); color: var(--green); }
+.st-rejected { background: var(--red-soft); color: var(--red); }
+
+.voice-rec-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border-radius: 12px; background: var(--red-soft); border: 1.3px solid var(--red-border);
+  margin: 8px 0;
+}
+.voice-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); display: inline-block; animation: pulseDot 1s infinite; }
+@keyframes pulseDot { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.75); } }
+.audio-card {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px;
+  padding: 9px 11px; margin-bottom: 8px;
+}
+.audio-card audio { width: 100%; height: 34px; margin-top: 6px; }
+
+.att-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
+.att-day {
+  padding: 7px 2px; border-radius: 8px; text-align: center; font-size: 0.72rem; font-weight: 800;
+  border: 1px solid var(--border); cursor: pointer; background: var(--surface-2);
+}
+.att-P { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
+.att-HD { background: var(--amber-soft); color: var(--amber); border-color: #fcd34d; }
+.att-PL { background: var(--blue-soft); color: var(--blue); border-color: var(--blue-border); }
+.att-A { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
+.att-H { background: var(--purple-soft); color: var(--purple); border-color: #ddd6fe; }
+
+
+/* ==================== v15.0 VISUAL ROUTE TIMELINE, COVERAGE, CHANGE REQUEST & PER-DAY COLORED STATS ==================== */
+.tl-wrap { position: relative; padding-left: 24px; margin: 10px 0; }
+.tl-wrap::before {
+  content: ""; position: absolute; left: 9px; top: 8px; bottom: 8px;
+  width: 2.5px; background: var(--blue-border); border-radius: 99px;
+}
+.tl-item { position: relative; margin-bottom: 11px; }
+.tl-dot {
+  position: absolute; left: -21px; top: 10px; width: 14px; height: 14px;
+  border-radius: 50%; border: 2.5px solid var(--surface); background: var(--blue);
+  box-shadow: 0 0 0 2px var(--blue-border);
+}
+.tl-dot.green { background: var(--green); box-shadow: 0 0 0 2px var(--green-border); }
+.tl-dot.red { background: var(--red); box-shadow: 0 0 0 2px var(--red-border); }
+.tl-dot.purple { background: var(--purple); box-shadow: 0 0 0 2px #ddd6fe; }
+.tl-dot.cyan { background: #0891b2; box-shadow: 0 0 0 2px #a5f3fc; }
+.tl-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px 12px; box-shadow: 0 1px 4px rgba(15,23,42,0.04);
+}
+.tl-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+.tl-time {
+  display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.72rem;
+  font-weight: 800; background: var(--blue-soft); color: var(--blue);
+}
+.tl-src-tag { font-size: 0.68rem; font-weight: 750; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); color: var(--text-muted); }
+
+/* Visited vs Not Visited Route Coverage Pills */
+.cov-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cov-yes { padding: 4px 10px; border-radius: 99px; background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); font-size: 0.75rem; font-weight: 750; }
+.cov-no { padding: 4px 10px; border-radius: 99px; background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border); font-size: 0.75rem; font-weight: 750; }
+
+/* Change Request Card */
+.chg-req-box {
+  background: #f5f3ff; border: 1.5px solid #c4b5fd; border-radius: 12px;
+  padding: 11px 12px; margin-bottom: 10px;
+}
+[data-theme="midnight_dark"] .chg-req-box { background: rgba(109, 40, 217, 0.18); border-color: rgba(167, 139, 250, 0.45); }
+
+/* Per-Day Distinct Soft Pastel Cards for App Activity Statistics (Zero Yellow/Gold!) */
+.day-stat-card {
+  border-radius: 15px; padding: 13px 14px; margin-bottom: 13px;
+  border: 1.4px solid var(--border); box-shadow: var(--shadow-card);
+}
+.day-tint-0 { background: #eff6ff; border-left: 5px solid #2563eb; } /* Sky Blue */
+.day-tint-1 { background: #ecfdf5; border-left: 5px solid #059669; } /* Mint Emerald */
+.day-tint-2 { background: #f5f3ff; border-left: 5px solid #7c3aed; } /* Soft Lavender */
+.day-tint-3 { background: #ecfeff; border-left: 5px solid #0891b2; } /* Ice Cyan */
+.day-tint-4 { background: #fff1f2; border-left: 5px solid #e11d48; } /* Soft Rose */
+.day-tint-5 { background: #eef2ff; border-left: 5px solid #4f46e5; } /* Cool Indigo */
+
+[data-theme="midnight_dark"] .day-tint-0 { background: rgba(37,99,235,0.14); }
+[data-theme="midnight_dark"] .day-tint-1 { background: rgba(5,150,105,0.14); }
+[data-theme="midnight_dark"] .day-tint-2 { background: rgba(124,58,237,0.14); }
+[data-theme="midnight_dark"] .day-tint-3 { background: rgba(8,145,178,0.14); }
+[data-theme="midnight_dark"] .day-tint-4 { background: rgba(225,29,72,0.14); }
+[data-theme="midnight_dark"] .day-tint-5 { background: rgba(79,70,229,0.14); }
+
+.stat-kpi-strip {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 9px 0;
+}
+.stat-mini {
+  background: rgba(255,255,255,0.82); border: 1px solid rgba(15,23,42,0.07);
+  border-radius: 9px; padding: 6px 8px; text-align: center;
+}
+[data-theme="midnight_dark"] .stat-mini { background: rgba(15,23,42,0.48); border-color: rgba(255,255,255,0.1); }
+.stat-mini-lbl { font-size: 0.67rem; color: var(--text-muted); font-weight: 650; }
+.stat-mini-val { font-size: 0.88rem; font-weight: 850; color: var(--text); margin-top: 1px; }
+
+.act-log-row {
+  display: flex; align-items: flex-start; gap: 9px; padding: 7px 9px;
+  background: rgba(255,255,255,0.78); border-radius: 9px; margin-bottom: 5px;
+  border: 1px solid rgba(15,23,42,0.06); font-size: 0.8rem;
+}
+[data-theme="midnight_dark"] .act-log-row { background: rgba(15,23,42,0.42); border-color: rgba(255,255,255,0.08); }
+.act-time-col { font-size: 0.72rem; font-weight: 800; color: var(--blue); white-space: nowrap; min-width: 62px; padding-top: 1px; }
+
 #print-root { display: none; }
 @media print {
-  @page { size: A5 landscape; margin: 6mm; }
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
   body > *:not(#print-root) { display: none !important; }
-  #print-root {
-    display: block !important; background: #ffffff !important; color: #000000 !important;
-    font-family: "Times New Roman", Georgia, "Segoe UI", "Noto Sans Devanagari", serif;
-    width: 100%;
-  }
-  /* Exact Match to Vyapar A5 Bill of Supply (75889.jpg) */
+  #print-root { display: block !important; background: #ffffff !important; color: #000000 !important; width: 100%; }
+
+  /* 1. KACHCHA BILL OF SUPPLY — EXACT A5 LANDSCAPE (Matches 75889.jpg) */
   .bos-sheet {
-    width: 100%; max-width: 198mm; margin: 0 auto; color: #000;
-    font-size: 10.5pt; line-height: 1.32;
+    font-family: "Times New Roman", Georgia, "Segoe UI", "Noto Sans Devanagari", serif;
+    width: 100%; max-width: 198mm; margin: 0 auto; color: #000; font-size: 10.5pt; line-height: 1.32;
   }
-  .bos-top-title {
-    text-align: center; font-size: 13.5pt; font-weight: 600; margin: 0 0 6px 0;
-    letter-spacing: 0.2px;
-  }
+  .bos-top-title { text-align: center; font-size: 13.5pt; font-weight: 600; margin: 0 0 6px 0; }
   .bos-box { border: 1px solid #222; width: 100%; border-collapse: collapse; }
   .bos-box td, .bos-box th { border: 1px solid #222; padding: 4px 6px; vertical-align: top; }
   .bos-firm-hdr { text-align: center !important; padding: 6px 8px !important; }
   .bos-firm-name { font-size: 12pt; font-weight: 700; }
-  .bos-subhdr { font-weight: 600; font-size: 9.8pt; border-bottom: 1px solid #222 !important; }
   .bos-items-tbl { width: 100%; border-collapse: collapse; margin-top: -1px; }
   .bos-items-tbl th, .bos-items-tbl td { border: 1px solid #222; padding: 4px 6px; font-size: 9.8pt; }
   .bos-items-tbl th { font-weight: 700; background: #ffffff !important; }
@@ -544,10 +713,26 @@ table.vy-table tr:last-child td { border-bottom: none; }
   .bos-words-hdr { text-align: center; padding: 3px 6px; border-bottom: 1px solid #222; font-size: 9.5pt; }
   .bos-words-val { text-align: center; padding: 6px; font-size: 10pt; font-weight: 600; }
 
-  /* Thermal 80mm & A4 Reports */
+  /* 2. PAKKA GST TAX INVOICE — FULL PAGE A4 PORTRAIT (CGST Rule 46 Compliant!) */
+  .gst-a4-sheet {
+    font-family: Arial, "Segoe UI", "Noto Sans Devanagari", sans-serif;
+    width: 100%; max-width: 192mm; margin: 0 auto; color: #000; font-size: 9.4pt; line-height: 1.35;
+  }
+  .gst-a4-hdr { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .gst-a4-title { font-size: 14pt; font-weight: 800; letter-spacing: 0.4px; }
+  .gst-a4-copy { font-size: 8.5pt; font-weight: 600; border: 1px solid #333; padding: 2px 7px; }
+  .gst-a4-tbl { width: 100%; border-collapse: collapse; margin-top: -1px; }
+  .gst-a4-tbl th, .gst-a4-tbl td { border: 1px solid #222; padding: 4.5px 6px; vertical-align: top; }
+  .gst-a4-tbl th { background: #eef2f7 !important; font-weight: 700; font-size: 8.6pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .gst-a4-seller { font-size: 13.5pt; font-weight: 800; color: #0f2557; margin-bottom: 2px; }
+  .gst-a4-sec-lbl { font-size: 8pt; font-weight: 700; text-transform: uppercase; color: #334155; margin-bottom: 2px; border-bottom: 1px solid #cbd5e1; padding-bottom: 2px; }
+  .gst-a4-totrow td { font-weight: 700; background: #f8fafc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .gst-a4-sign { min-height: 46px; display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
+
+  /* 3. THERMAL 80MM & A4 REPORTS */
   .p-th80 { width: 76mm; margin: 0 auto; font-size: 10pt; font-family: monospace; color: #000; }
-  .p-a4 { width: 100%; font-size: 10pt; font-family: Arial, "Noto Sans Devanagari", sans-serif; color: #000; }
+  .p-a4 { width: 100%; font-size: 9.8pt; font-family: Arial, "Noto Sans Devanagari", sans-serif; color: #000; }
   .p-tbl { width: 100%; border-collapse: collapse; margin-top: 6px; }
-  .p-tbl th, .p-tbl td { border: 1px solid #222; padding: 4px 6px; text-align: left; }
+  .p-tbl th, .p-tbl td { border: 1px solid #222; padding: 4.5px 6px; text-align: left; }
   .p-tbl th { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
