@@ -43,7 +43,8 @@ VX.ico = (function() {
     palette: '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="9.5" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="9.5" r="1.2" fill="currentColor"/>',
     trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
     edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
-    exit: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>'
+    exit: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+    cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'
   };
   return function(name, cls) { return '<svg class="svg-i ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (P[name] || P.home) + '</svg>'; };
 })();
@@ -59,6 +60,8 @@ VX.u = (function() {
   function pos(v) { return Math.max(0, num(v)); }
   function cur() { return (VX.db.state && VX.db.state.ui && VX.db.state.ui.currency) || '₹'; }
   function inr(a) { const n = r2(num(a)); return (n < 0 ? '-' : '') + cur() + ' ' + Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function nowTimeStr() { const d = new Date(); return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }); }
+  function fmtDateSlash(iso) { if (!iso) return ''; const p = String(iso).slice(0, 10).split('-'); return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso; }
   function fmtDateVy(iso) { if (!iso) return '-'; const p = String(iso).slice(0, 10).split('-'); if (p.length !== 3) return iso; return p[2] + ' ' + (MON[parseInt(p[1], 10) - 1] || p[1]) + ', ' + p[0].slice(2); }
   function toast(msg, type) {
     let w = document.getElementById('vy-toast-wrap');
@@ -98,7 +101,7 @@ VX.u = (function() {
     if (!isNaN(n) && n > 25000 && n < 65000) return new Date((n - 25569) * 86400000).toISOString().slice(0, 10);
     return todayISO();
   }
-  return { MON, uid, todayISO, esc, r2, num, pos, cur, inr, fmtDateVy, toast, isModalOpen, modal, closeModal, printHTML, wa, csv, excelDate };
+  return { MON, uid, todayISO, nowTimeStr, fmtDateSlash, esc, r2, num, pos, cur, inr, fmtDateVy, toast, isModalOpen, modal, closeModal, printHTML, wa, csv, excelDate };
 })();
 
 /* ==================== 3. CONCRETE TRIPLE-SAFE DATABASE + EXACT ACCOUNTING ENGINE ==================== */
@@ -126,7 +129,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '9.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '10.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -245,6 +248,17 @@ VX.db = (function() {
     return rows.reverse();
   }
 
+  function adjustPrimaryBank(delta) {
+    const f = firm();
+    if (!delta || !f.banks || !f.banks.length) return;
+    f.banks[0].balance = VX.u.r2(VX.u.num(f.banks[0].balance) + delta);
+  }
+  function adjustBankForInvoice(inv, mult) {
+    const bAmt = VX.u.r2(VX.u.pos(inv.paidUpi) + VX.u.pos(inv.paidBank));
+    if (bAmt <= 0) return;
+    const dir = (inv.type === 'Sale' || inv.type === 'Purchase Return') ? 1 : ((inv.type === 'Purchase' || inv.type === 'Sale Return') ? -1 : 0);
+    if (dir) adjustPrimaryBank(dir * mult * bAmt);
+  }
   function adjustStockForInvoice(inv, mult) {
     const f = firm(), dir = (inv.type === 'Sale' || inv.type === 'Purchase Return') ? -1 : ((inv.type === 'Purchase' || inv.type === 'Sale Return') ? 1 : 0);
     if (!dir) return;
@@ -265,9 +279,9 @@ VX.db = (function() {
   function restoreTrash(tid) {
     const f = firm(), i = f.trash.findIndex(x => x.id === tid); if (i < 0) return false;
     const tr = f.trash[i];
-    if (tr.kind === 'invoice') { f.invoices.push(tr.data); adjustStockForInvoice(tr.data, 1); }
-    else if (tr.kind === 'payment') f.payments.push(tr.data);
-    else if (tr.kind === 'expense') f.expenses.push(tr.data);
+    if (tr.kind === 'invoice') { f.invoices.push(tr.data); adjustStockForInvoice(tr.data, 1); adjustBankForInvoice(tr.data, 1); }
+    else if (tr.kind === 'payment') { f.payments.push(tr.data); if (tr.data.mode === 'UPI' || tr.data.mode === 'Bank') adjustPrimaryBank((tr.data.type === 'In' ? 1 : -1) * VX.u.pos(tr.data.amount)); }
+    else if (tr.kind === 'expense') { f.expenses.push(tr.data); if (tr.data.mode === 'UPI' || tr.data.mode === 'Bank') adjustPrimaryBank(-VX.u.pos(tr.data.amount)); }
     else if (tr.kind === 'party') f.parties.push(tr.data);
     else if (tr.kind === 'item') f.items.push(tr.data);
     else if (tr.kind === 'cash') f.cashEntries.push(tr.data);
@@ -304,7 +318,7 @@ VX.db = (function() {
     VX.u.toast('Backup downloaded safely!', 'ok');
   }
 
-  return { get state() { return state; }, init, save, saveLocal, firm, emptyFirm, getPartyBalance, getCashBreakdown, getCashInHand, getItemValue, getStockValue, getLowStockItems, getItemLedger, adjustStockForInvoice, moveToTrash, restoreTrash, nextDocNo, nextPayNo, replaceFullState, downloadBackup };
+  return { get state() { return state; }, init, save, saveLocal, firm, emptyFirm, getPartyBalance, getCashBreakdown, getCashInHand, getItemValue, getStockValue, getLowStockItems, getItemLedger, adjustPrimaryBank, adjustBankForInvoice, adjustStockForInvoice, moveToTrash, restoreTrash, nextDocNo, nextPayNo, replaceFullState, downloadBackup };
 })();
 
 /* ==================== 4. DIRECT VYAPAR (.vyb/.vyp SQLite) + .vxbackup IMPORTER ==================== */
@@ -493,12 +507,12 @@ VX.imp = (function() {
 VX.cloud = (function() {
   let timer = null;
   function base() { const c = VX.db.state.cloud || {}; let u = String(c.firebaseUrl || '').trim().replace(/\/+$/, ''); return u ? (u.startsWith('http') ? u : 'https://' + u) : ''; }
-  function key() { return String((VX.db.state.cloud && VX.db.state.cloud.syncKey) || 'vx9_key').trim().replace(/[^a-zA-Z0-9_-]/g, '_'); }
+  function key() { return String((VX.db.state.cloud && VX.db.state.cloud.syncKey) || 'vx10_key').trim().replace(/[^a-zA-Z0-9_-]/g, '_'); }
   function ready() { const c = VX.db.state.cloud || {}; return Boolean(c.enabled && base() && c.syncKey); }
   async function push(silent) {
     if (!ready() || !navigator.onLine) return;
     try {
-      const r = await fetch(base() + '/vx9/' + key() + '/master.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _savedAt: Date.now(), activeFirmId: VX.db.state.activeFirmId, firms: VX.db.state.firms }) });
+      const r = await fetch(base() + '/vx10/' + key() + '/master.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _savedAt: Date.now(), activeFirmId: VX.db.state.activeFirmId, firms: VX.db.state.firms }) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       VX.db.state.cloud.lastSyncAt = Date.now(); VX.db.saveLocal();
       if (!silent) VX.u.toast('क्लाउड सिंक सफल!', 'ok');
@@ -507,7 +521,7 @@ VX.cloud = (function() {
   async function pull(silent) {
     if (!ready() || !navigator.onLine) return;
     try {
-      const r = await fetch(base() + '/vx9/' + key() + '/master.json'); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const r = await fetch(base() + '/vx10/' + key() + '/master.json'); if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if (d && d.firms && d.firms.length && (d._savedAt || 0) > (VX.db.state._savedAt || 0)) {
         VX.db.state.firms = d.firms; VX.db.state.activeFirmId = d.activeFirmId || d.firms[0].id; VX.db.state._savedAt = d._savedAt; VX.db.saveLocal();
@@ -520,7 +534,7 @@ VX.cloud = (function() {
   async function test() {
     if (!base() || !(VX.db.state.cloud && VX.db.state.cloud.syncKey)) { VX.u.toast('Firebase URL और Sync Code भरें।', 'warn'); return; }
     try {
-      const u = base() + '/vx9/' + key() + '/_ping.json';
+      const u = base() + '/vx10/' + key() + '/_ping.json';
       const w = await fetch(u, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: true, ts: Date.now() }) });
       if (!w.ok) throw new Error('HTTP ' + w.status + ' — Firebase Rules Publish करें');
       VX.u.toast('✅ Firebase कनेक्शन 100% सफल!', 'ok');
@@ -532,7 +546,7 @@ VX.cloud = (function() {
       const c = VX.db.state && VX.db.state.cloud; if (!c || !ready()) return;
       const today = VX.u.todayISO();
       if (new Date().getHours() >= 18 && c.lastDailyBackupDate !== today) {
-        fetch(base() + '/vx9/' + key() + '/daily_backup_latest.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: today, at: Date.now(), firms: VX.db.state.firms }) })
+        fetch(base() + '/vx10/' + key() + '/daily_backup_latest.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: today, at: Date.now(), firms: VX.db.state.firms }) })
           .then(() => { c.lastDailyBackupDate = today; c.lastDailyBackupAt = Date.now(); VX.db.saveLocal(); }).catch(() => {});
       }
     }, 60000);
@@ -542,7 +556,7 @@ VX.cloud = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v9.0.0';
+  const VERSION = 'v10.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -563,58 +577,55 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=9.0.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=10.0.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
 
-/* ==================== 7. WORLD-CLASS VYAPAR UI ENGINE (EXACT BACK STACK + 100% DEEP SOURCE DRILL-DOWN) ==================== */
+
+/* ==================== 7. EXACT VYAPAR v10.0 UI ENGINE (SWIPE HOME + EXACT SALE + SEARCH EVERYWHERE + DEEP DRILL-DOWN) ==================== */
 VX.app = (function() {
   let screen = 'home';
-  let homeSub = 'txns';
+  let homeSub = 'txns', homeSwipeDir = '';
   let txnQ = '', txnTypeFilter = 'ALL', txnLimit = 35;
   let partyQ = '', partyRoute = 'ALL', partyBalFilter = 'ALL', partyLimit = 45;
   let itemQ = '', itemFilter = 'ALL';
+  let drillQ = '', reportQ = '';
   let dashMonth = '';
   let menuOpen = { sale: false, purchase: false, backup: false, utilities: false };
   let profileTab = 'basic', settingQ = '';
   let activePartyId = '', activeItemId = '', activeTxnKind = '', activeTxnId = '', activeReport = '';
-  let drillSpec = null; // { kind, title, subtitle, value, arg }
+  let drillSpec = null;
   let txnDraft = null, editingTxnId = null;
+  let itemPickerQ = '', itemPickerSelectedId = '', itemPickerEditIdx = -1;
+  let payModalPartyId = '', payModalType = 'In', payModalEditId = '';
 
-  // ==================== EXACT NAVIGATION HISTORY STACK + SCROLL RESTORATION + EXIT CONFIRM ====================
-  let navStack = [];
-  let allowExit = false;
-  let ignorePop = false;
+  // ==================== EXACT NAVIGATION HISTORY STACK + SCROLL RESTORATION + EXIT GUARD ====================
+  let navStack = [], allowExit = false, ignorePop = false;
 
   function takeSnapshot() {
     return {
       screen, homeSub, txnQ, txnTypeFilter, txnLimit,
       partyQ, partyRoute, partyBalFilter, partyLimit,
-      itemQ, itemFilter, dashMonth, profileTab, settingQ,
+      itemQ, itemFilter, drillQ, reportQ, dashMonth, profileTab, settingQ,
       activePartyId, activeItemId, activeTxnKind, activeTxnId, activeReport,
       drillSpec: drillSpec ? Object.assign({}, drillSpec) : null,
       scrollY: window.scrollY || document.documentElement.scrollTop || 0
     };
   }
-
   function restoreSnapshot(snap) {
-    screen = snap.screen; homeSub = snap.homeSub;
+    screen = snap.screen; homeSub = snap.homeSub; homeSwipeDir = '';
     txnQ = snap.txnQ; txnTypeFilter = snap.txnTypeFilter; txnLimit = snap.txnLimit;
     partyQ = snap.partyQ; partyRoute = snap.partyRoute; partyBalFilter = snap.partyBalFilter; partyLimit = snap.partyLimit;
-    itemQ = snap.itemQ; itemFilter = snap.itemFilter; dashMonth = snap.dashMonth;
-    profileTab = snap.profileTab; settingQ = snap.settingQ;
+    itemQ = snap.itemQ; itemFilter = snap.itemFilter; drillQ = snap.drillQ || ''; reportQ = snap.reportQ || '';
+    dashMonth = snap.dashMonth; profileTab = snap.profileTab; settingQ = snap.settingQ;
     activePartyId = snap.activePartyId; activeItemId = snap.activeItemId;
     activeTxnKind = snap.activeTxnKind; activeTxnId = snap.activeTxnId;
     activeReport = snap.activeReport; drillSpec = snap.drillSpec;
     render();
-    const targetY = snap.scrollY || 0;
-    requestAnimationFrame(() => {
-      window.scrollTo(0, targetY);
-      setTimeout(() => window.scrollTo(0, targetY), 40);
-    });
+    const y = snap.scrollY || 0;
+    requestAnimationFrame(() => { window.scrollTo(0, y); setTimeout(() => window.scrollTo(0, y), 45); });
   }
-
   function pushView(mutator) {
     navStack.push(takeSnapshot());
     if (navStack.length > 60) navStack.shift();
@@ -623,21 +634,14 @@ VX.app = (function() {
     render();
     window.scrollTo(0, 0);
   }
-
   function goRoot(tabScreen) {
     if (screen === tabScreen && navStack.length === 0) return;
-    if (['home','dashboard','items','menu','sync'].includes(screen) && navStack.length === 0) {
-      // Save previous root tab on stack so Back returns to the exact previous tab & scroll!
-      pushView(() => { screen = tabScreen; activeReport = ''; drillSpec = null; });
-      return;
-    }
     navStack.push(takeSnapshot());
     try { history.pushState({ vxDepth: navStack.length }, ''); } catch (e) {}
-    screen = tabScreen; activeReport = ''; drillSpec = null;
+    screen = tabScreen; activeReport = ''; drillSpec = null; homeSwipeDir = '';
     render();
     window.scrollTo(0, 0);
   }
-
   function showExitConfirm() {
     VX.u.modal('Exit Application',
       '<div style="text-align:center;padding:8px 4px;">' +
@@ -646,57 +650,55 @@ VX.app = (function() {
         '<div class="text-muted" style="font-size:0.84rem;">क्या आप ऐप से बाहर निकलना चाहते हैं? आपका सारा डेटा सुरक्षित है।</div>' +
       '</div>',
       '<button class="btn btn-outline" style="flex:1;" onclick="VX.u.closeModal()">No (नहीं)</button>' +
-      '<button class="btn btn-red" style="flex:1;" onclick="VX.app.confirmExitYes()">Yes (हाँ, बाहर जाएँ)</button>',
-      true
-    );
+      '<button class="btn btn-red" style="flex:1;" onclick="VX.app.confirmExitYes()">Yes (हाँ, बाहर जाएँ)</button>', true);
   }
-
   function confirmExitYes() {
-    VX.u.closeModal();
-    allowExit = true;
+    VX.u.closeModal(); allowExit = true;
     try { history.go(-(navStack.length + 2)); } catch (e) {}
     setTimeout(() => { try { window.close(); } catch (e) {} }, 180);
   }
-
-  function goBack(fromPopState) {
+  function goBack(fromPop) {
     if (VX.u.isModalOpen()) {
       VX.u.closeModal();
-      if (fromPopState) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} }
+      if (fromPop) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} }
       return;
     }
     if (navStack.length > 0) {
       const snap = navStack.pop();
-      if (!fromPopState) {
-        ignorePop = true;
-        try { history.back(); } catch (e) {}
-        setTimeout(() => { ignorePop = false; }, 120);
-      }
+      if (!fromPop) { ignorePop = true; try { history.back(); } catch (e) {} setTimeout(() => { ignorePop = false; }, 120); }
       restoreSnapshot(snap);
       return;
     }
-    // Root level — trap exit and ask "Do you want to exit? Yes / No"
-    if (fromPopState) {
-      try { history.pushState({ vxGuard: true }, ''); } catch (e) {}
-    }
+    if (fromPop) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} }
     showExitConfirm();
   }
-
   function initHistoryGuard() {
-    try {
-      history.replaceState({ vxRoot: true }, '');
-      history.pushState({ vxGuard: true }, '');
-    } catch (e) {}
-    window.addEventListener('popstate', () => {
-      if (allowExit) return;
-      if (ignorePop) { ignorePop = false; return; }
-      goBack(true);
-    });
+    try { history.replaceState({ vxRoot: true }, ''); history.pushState({ vxGuard: true }, ''); } catch (e) {}
+    window.addEventListener('popstate', () => { if (allowExit) return; if (ignorePop) { ignorePop = false; return; } goBack(true); });
   }
 
-  function applyTheme() {
-    const th = (VX.db.state && VX.db.state.ui && VX.db.state.ui.theme) || 'vyapar_exact';
-    document.documentElement.setAttribute('data-theme', th);
+  // ==================== HOME HORIZONTAL SWIPE (Transaction Details <-> Party Details!) ====================
+  let touchX0 = 0, touchY0 = 0, touchSkip = false;
+  function bindHomeSwipe() {
+    const el = document.getElementById('vy-home-swipe');
+    if (!el) return;
+    el.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      touchSkip = Boolean(e.target && e.target.closest && e.target.closest('.vy-chips, input, select, textarea'));
+      touchX0 = e.touches[0].clientX; touchY0 = e.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      if (touchSkip || !e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchX0;
+      const dy = e.changedTouches[0].clientY - touchY0;
+      if (Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy) * 1.45) {
+        if (dx < 0 && homeSub === 'txns') { homeSub = 'parties'; homeSwipeDir = 'swipe-right-in'; render(); }
+        else if (dx > 0 && homeSub === 'parties') { homeSub = 'txns'; homeSwipeDir = 'swipe-left-in'; render(); }
+      }
+    }, { passive: true });
   }
+
+  function applyTheme() { document.documentElement.setAttribute('data-theme', (VX.db.state && VX.db.state.ui && VX.db.state.ui.theme) || 'vyapar_exact'); }
 
   function allTransactions() {
     const f = VX.db.firm(), list = [];
@@ -736,59 +738,42 @@ VX.app = (function() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length;
     const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : VX.ico('shop', 'svg-sm');
     return '<header class="vy-topbar">' +
-      '<button class="vy-firm-btn" onclick="VX.app.navTo(\'profile\')">' +
-        '<div class="vy-shop-ring">' + shopInner + '</div>' +
-        '<div class="vy-firm-name">' + VX.u.esc(f.name) + '</div>' +
-      '</button>' +
+      '<button class="vy-firm-btn" onclick="VX.app.navTo(\'profile\')"><div class="vy-shop-ring">' + shopInner + '</div><div class="vy-firm-name">' + VX.u.esc(f.name) + '</div></button>' +
       '<div class="vy-top-icons">' +
         '<button class="vy-icon-btn" onclick="VX.app.openNotifications()" title="Alerts">' + VX.ico('bell') + (lowCnt > 0 ? '<span class="vy-notif-dot"></span>' : '') + '</button>' +
         '<button class="vy-icon-btn" onclick="VX.app.navTo(\'settings\')" title="Settings">' + VX.ico('gear') + '</button>' +
-        '<button class="vy-icon-btn" onclick="VX.app.showExitConfirm()" title="Exit App" style="color:var(--red);">' + VX.ico('exit', 'svg-sm') + '</button>' +
+        '<button class="vy-icon-btn" onclick="VX.app.showExitConfirm()" title="Exit" style="color:var(--red);">' + VX.ico('exit', 'svg-sm') + '</button>' +
       '</div>' +
     '</header>';
   }
 
   function renderSubHeader(title, subtitle, rightHtml) {
     return '<header class="vy-subbar">' +
-      '<div class="vy-subbar-left">' +
-        '<button class="vy-icon-btn" style="color:var(--text);" onclick="VX.app.goBack(false)" title="Back">' + VX.ico('back') + '</button>' +
-        '<div style="min-width:0;"><div class="vy-subbar-title">' + VX.u.esc(title) + '</div>' + (subtitle ? '<div class="vy-subbar-sub">' + VX.u.esc(subtitle) + '</div>' : '') + '</div>' +
-      '</div>' +
+      '<div class="vy-subbar-left"><button class="vy-icon-btn" style="color:var(--text);" onclick="VX.app.goBack(false)">' + VX.ico('back') + '</button><div style="min-width:0;"><div class="vy-subbar-title">' + VX.u.esc(title) + '</div>' + (subtitle ? '<div class="vy-subbar-sub">' + VX.u.esc(subtitle) + '</div>' : '') + '</div></div>' +
       '<div>' + (rightHtml || '') + '</div>' +
     '</header>';
   }
 
   function renderBottomNav() {
     const tabs = [['home','home','HOME'],['dashboard','dash','DASHBOARD'],['items','items','ITEMS'],['menu','menu','MENU'],['sync','sync','BACKUP']];
-    return '<nav class="vy-bottom-nav">' + tabs.map(([id, ic, lbl]) =>
-      '<button class="vy-bnav-btn ' + (screen === id ? 'active' : '') + '" onclick="VX.app.goRoot(\'' + id + '\')">' + VX.ico(ic, 'svg-sm') + '<span>' + lbl + '</span></button>'
-    ).join('') + '</nav>';
+    return '<nav class="vy-bottom-nav">' + tabs.map(([id, ic, lbl]) => '<button class="vy-bnav-btn ' + (screen === id ? 'active' : '') + '" onclick="VX.app.goRoot(\'' + id + '\')">' + VX.ico(ic, 'svg-sm') + '<span>' + lbl + '</span></button>').join('') + '</nav>';
   }
 
-  /* ==================== SCREEN 1: HOME ==================== */
+  /* ==================== SCREEN 1: SWIPEABLE HOME ==================== */
   function buildTxnCardsHTML() {
     const q = txnQ.toLowerCase();
     const list = allTransactions().filter(t => (txnTypeFilter === 'ALL' || t.type === txnTypeFilter) && (!q || t.name.toLowerCase().includes(q) || t.refNo.toLowerCase().includes(q) || t.type.toLowerCase().includes(q)));
-    if (!list.length) {
-      return '<div class="vy-card" style="text-align:center;padding:30px 16px;"><div style="font-weight:800;font-size:1rem;margin-bottom:6px;">No Transactions Found</div><div class="text-muted" style="font-size:0.84rem;margin-bottom:14px;">Load your Vyapar <b>.vyb</b> or <b>.vxbackup</b> file from the BACKUP tab, or tap <b>Add New Sale</b>.</div><button class="btn btn-blue btn-sm" onclick="VX.app.goRoot(\'sync\')">📥 Restore Backup</button></div>';
-    }
-    const shown = list.slice(0, txnLimit);
-    return shown.map(t =>
+    if (!list.length) return '<div class="vy-card" style="text-align:center;padding:30px 16px;"><div style="font-weight:800;font-size:1rem;margin-bottom:6px;">No Transactions Found</div><div class="text-muted" style="font-size:0.84rem;margin-bottom:14px;">Load your Vyapar <b>.vyb</b> / <b>.vxbackup</b> file from the BACKUP tab, or tap <b>Add New Sale</b>.</div><button class="btn btn-blue btn-sm" onclick="VX.app.goRoot(\'sync\')">📥 Restore Backup</button></div>';
+    return list.slice(0, txnLimit).map(t =>
       '<div class="vy-txn-card" onclick="VX.app.openTxnDetail(\'' + t.kind + '\',\'' + t.id + '\')">' +
-        '<div class="vy-txn-top">' +
-          '<div class="vy-txn-name">' + VX.u.esc(t.name) + '</div>' +
-          '<div class="vy-txn-ref">' + (t.refNo ? ('<div>#' + VX.u.esc(t.refNo) + '</div>') : '') + '<div>' + VX.u.fmtDateVy(t.date) + '</div></div>' +
-        '</div>' +
+        '<div class="vy-txn-top"><div class="vy-txn-name">' + VX.u.esc(t.name) + '</div><div class="vy-txn-ref">' + (t.refNo ? ('<div>#' + VX.u.esc(t.refNo) + '</div>') : '') + '<div>' + VX.u.fmtDateVy(t.date) + '</div></div></div>' +
         '<span class="vy-txn-badge ' + t.badgeCls + '">' + VX.u.esc(t.badge) + '</span>' +
         '<div class="vy-txn-bottom">' +
-          '<div class="vy-txn-metrics">' +
-            '<div><div class="vy-m-lbl">Total</div><div class="vy-m-val num">' + VX.u.inr(t.total) + '</div></div>' +
-            '<div><div class="vy-m-lbl">' + t.secondaryLbl + '</div><div class="vy-m-val num">' + (typeof t.secondaryVal === 'number' ? VX.u.inr(t.secondaryVal) : VX.u.esc(t.secondaryVal)) + '</div></div>' +
-          '</div>' +
+          '<div class="vy-txn-metrics"><div><div class="vy-m-lbl">Total</div><div class="vy-m-val num">' + VX.u.inr(t.total) + '</div></div><div><div class="vy-m-lbl">' + t.secondaryLbl + '</div><div class="vy-m-val num">' + (typeof t.secondaryVal === 'number' ? VX.u.inr(t.secondaryVal) : VX.u.esc(t.secondaryVal)) + '</div></div></div>' +
           '<div class="vy-txn-acts" onclick="event.stopPropagation()">' +
-            '<button class="vy-act-ico" title="Print" onclick="VX.app.printTxn(\'' + t.kind + '\',\'' + t.id + '\')">' + VX.ico('print', 'svg-sm') + '</button>' +
-            '<button class="vy-act-ico" title="Share" onclick="VX.app.shareTxn(\'' + t.kind + '\',\'' + t.id + '\')">' + VX.ico('share', 'svg-sm') + '</button>' +
-            '<button class="vy-act-ico" title="Options" onclick="VX.app.openTxnMenu(\'' + t.kind + '\',\'' + t.id + '\')">' + VX.ico('more', 'svg-sm') + '</button>' +
+            '<button class="vy-act-ico" onclick="VX.app.printTxn(\'' + t.kind + '\',\'' + t.id + '\')">' + VX.ico('print', 'svg-sm') + '</button>' +
+            '<button class="vy-act-ico" onclick="VX.app.shareTxn(\'' + t.kind + '\',\'' + t.id + '\')">' + VX.ico('share', 'svg-sm') + '</button>' +
+            '<button class="vy-act-ico" onclick="VX.app.openTxnMenu(\'' + t.kind + '\',\'' + t.id + '\')">' + VX.ico('more', 'svg-sm') + '</button>' +
           '</div>' +
         '</div>' +
       '</div>'
@@ -806,8 +791,7 @@ VX.app = (function() {
     }).sort((a, b) => Math.abs(b.bal) - Math.abs(a.bal));
 
     if (!list.length) return '<div class="vy-card text-muted" style="text-align:center;padding:28px;">No parties found.</div>';
-    const shown = list.slice(0, partyLimit);
-    return shown.map(({ p, bal }) =>
+    return list.slice(0, partyLimit).map(({ p, bal }) =>
       '<div class="vy-txn-card" onclick="VX.app.openParty(\'' + p.id + '\')">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
           '<div style="min-width:0;flex:1;"><div class="vy-txn-name">' + VX.u.esc(p.name) + '</div><div class="text-muted" style="font-size:0.78rem;margin-top:3px;">' + VX.u.esc(p.route || 'General') + (p.phone ? ' • ' + VX.u.esc(p.phone) : '') + '</div></div>' +
@@ -830,8 +814,7 @@ VX.app = (function() {
             '<div class="vy-ql-item" onclick="VX.app.goRoot(\'menu\')"><div class="vy-ql-ico qi-green">' + VX.ico('chevR') + '</div><div class="vy-ql-lbl">Show All</div></div>' +
           '</div></div>' +
         '<div class="vy-search-row">' +
-          '<div class="vy-search-box">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search for a transaction" value="' + VX.u.esc(txnQ) + '" oninput="VX.app.setTxnQ(this.value)"></div>' +
-          '<button class="vy-filter-btn" onclick="VX.app.openTxnFilter()" title="Filter">' + VX.ico('filter', 'svg-sm') + '</button>' +
+          '<div class="vy-search-box">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search for a transaction" value="' + VX.u.esc(txnQ) + '" oninput="VX.app.setTxnQ(this.value)"><button class="vy-inline-filter" onclick="VX.app.openTxnFilter()" title="Filter">' + VX.ico('filter', 'svg-sm') + '</button></div>' +
         '</div>' +
         (txnTypeFilter !== 'ALL' ? '<div class="vy-chips"><button class="vy-chip active" onclick="VX.app.setTxnFilter(\'ALL\')">' + VX.u.esc(txnTypeFilter) + ' ✕</button></div>' : '') +
         '<div id="vy-txn-feed">' + buildTxnCardsHTML() + '</div>'
@@ -843,8 +826,7 @@ VX.app = (function() {
             '<div class="vy-ql-item" onclick="VX.app.openSetting(\'party\')"><div class="vy-ql-ico qi-purple">' + VX.ico('gear') + '</div><div class="vy-ql-lbl">Party Settings</div></div>' +
           '</div></div>' +
         '<div class="vy-search-row">' +
-          '<div class="vy-search-box">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search party, route or phone" value="' + VX.u.esc(partyQ) + '" oninput="VX.app.setPartyQ(this.value)"></div>' +
-          '<button class="vy-filter-btn" onclick="VX.app.setPartyBalFilter(VX.app.nextBalFilter())" title="Filter Balance">' + VX.ico('filter', 'svg-sm') + '</button>' +
+          '<div class="vy-search-box">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search party, route or phone" value="' + VX.u.esc(partyQ) + '" oninput="VX.app.setPartyQ(this.value)"><button class="vy-inline-filter" onclick="VX.app.setPartyBalFilter(VX.app.nextBalFilter())" title="Filter">' + VX.ico('filter', 'svg-sm') + '</button></div>' +
         '</div>' +
         '<div class="vy-chips">' +
           '<button class="vy-chip ' + (partyBalFilter === 'ALL' ? 'active' : '') + '" onclick="VX.app.setPartyBalFilter(\'ALL\')">All (' + f.parties.length + ')</button>' +
@@ -863,14 +845,13 @@ VX.app = (function() {
         '<button class="vy-pill-tab ' + (isTxn ? 'active' : '') + '" onclick="VX.app.setHomeSub(\'txns\')">Transaction Details</button>' +
         '<button class="vy-pill-tab ' + (!isTxn ? 'active' : '') + '" onclick="VX.app.setHomeSub(\'parties\')">Party Details</button>' +
       '</div>' +
-      '<main class="vy-content">' + body + '</main>' + fab + renderBottomNav();
+      '<main id="vy-home-swipe" class="vy-content ' + homeSwipeDir + '">' + body + '</main>' + fab + renderBottomNav();
   }
 
-  /* ==================== SCREEN 2: DASHBOARD (100% EVERY VALUE CLICKABLE TO DEEPEST SOURCE!) ==================== */
+  /* ==================== SCREEN 2: EXACT DASHBOARD (MATCHING 75869.jpg!) ==================== */
   function buildDualLineChartSVG(curMonths, lastMonths, labels, yms) {
     const w = 340, h = 170, padL = 16, padR = 16, padT = 20, padB = 28;
-    const ch = h - padT - padB, cw = w - padL - padR;
-    const mx = Math.max(100, ...curMonths, ...lastMonths);
+    const ch = h - padT - padB, cw = w - padL - padR, mx = Math.max(100, ...curMonths, ...lastMonths);
     const pt = (arr, i) => [padL + (cw * i / Math.max(1, arr.length - 1)), padT + ch - ((arr[i] / mx) * ch)];
     const pathD = (arr) => arr.map((_, i) => (i === 0 ? 'M' : 'L') + pt(arr, i).map(v => v.toFixed(1)).join(',')).join(' ');
     let svg = '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:175px;display:block;">';
@@ -880,7 +861,7 @@ VX.app = (function() {
     curMonths.forEach((v, i) => {
       const [x, y] = pt(curMonths, i), [x2, y2] = pt(lastMonths, i);
       svg += '<circle cx="' + x2.toFixed(1) + '" cy="' + y2.toFixed(1) + '" r="3.4" fill="#60a5fa"/>';
-      svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6" fill="var(--blue)" style="cursor:pointer;" onclick="VX.app.openDrill(\'month_sale\',\'Sale Bills — ' + labels[i] + ' ' + yms[i].slice(0,4) + '\',\'' + yms[i] + '\')"><title>' + labels[i] + ': ' + VX.u.inr(v) + '</title></circle>';
+      svg += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6" fill="var(--blue)" style="cursor:pointer;" onclick="VX.app.openDrill(\'month_sale\',\'Sale Bills — ' + labels[i] + ' ' + yms[i].slice(0,4) + '\',\'' + yms[i] + '\')"/>';
       svg += '<text x="' + x.toFixed(1) + '" y="' + (h - 6) + '" text-anchor="' + (i === 0 ? 'start' : (i === labels.length - 1 ? 'end' : 'middle')) + '" font-size="11.5" font-weight="700" fill="var(--blue)" style="cursor:pointer;" onclick="VX.app.openDrill(\'month_sale\',\'Sale Bills — ' + labels[i] + ' ' + yms[i].slice(0,4) + '\',\'' + yms[i] + '\')">' + labels[i] + '</text>';
     });
     return svg + '</svg>';
@@ -893,54 +874,52 @@ VX.app = (function() {
 
     const now = new Date();
     const curYM = dashMonth || (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
-    const [yr, mo] = curYM.split('-').map(Number);
-    const monName = VX.u.MON[mo - 1] || 'Dec';
+    const [yr, mo] = curYM.split('-').map(Number), monName = VX.u.MON[mo - 1] || 'Dec';
     const sumMonth = (type, ym) => VX.u.r2(f.invoices.filter(i => i.type === type && (i.date || '').startsWith(ym)).reduce((s, i) => s + i.grandTotal, 0));
     const expMonth = (ym) => VX.u.r2(f.expenses.filter(e => (e.date || '').startsWith(ym)).reduce((s, e) => s + e.amount, 0));
 
     const mSale = sumMonth('Sale', curYM), mPur = sumMonth('Purchase', curYM), mExp = expMonth(curYM);
     const ymShift = (y, m, d) => { const dt = new Date(y, m - 1 + d, 1); return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0'); };
-    const ymM2 = ymShift(yr, mo, -2), ymM1 = ymShift(yr, mo, -1), ym0 = curYM;
-    const prevM = sumMonth('Sale', ymM1);
+    const ymM2 = ymShift(yr, mo, -2), ymM1 = ymShift(yr, mo, -1), ym0 = curYM, prevM = sumMonth('Sale', ymM1);
     const pct = prevM > 0 ? Math.round(((mSale - prevM) / prevM) * 100) : (mSale > 0 ? 100 : 0);
-
-    const curSeries = [sumMonth('Sale', ymM2), prevM, mSale];
-    const lastSeries = [sumMonth('Sale', (yr - 1) + ymM2.slice(4)), sumMonth('Sale', (yr - 1) + ymM1.slice(4)), sumMonth('Sale', (yr - 1) + ym0.slice(4))];
-    const lbls = [VX.u.MON[parseInt(ymM2.slice(5), 10) - 1], VX.u.MON[parseInt(ymM1.slice(5), 10) - 1], monName];
-    const yms = [ymM2, ymM1, ym0];
+    const curSeries = [sumMonth('Sale', ymM2), prevM, mSale], lastSeries = [sumMonth('Sale', (yr - 1) + ymM2.slice(4)), sumMonth('Sale', (yr - 1) + ymM1.slice(4)), sumMonth('Sale', (yr - 1) + ym0.slice(4))];
+    const lbls = [VX.u.MON[parseInt(ymM2.slice(5), 10) - 1], VX.u.MON[parseInt(ymM1.slice(5), 10) - 1], monName], yms = [ymM2, ymM1, ym0];
 
     const cashHand = VX.db.getCashInHand(), stockVal = VX.db.getStockValue(), lowItems = VX.db.getLowStockItems();
     const expMap = {};
     (f.expenses || []).forEach(e => { const k = e.category || 'Other'; expMap[k] = VX.u.r2((expMap[k] || 0) + VX.u.num(e.amount)); });
-    const topExps = Object.entries(expMap).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    // Order matches Vyapar screenshot cleanly: Transport, Salary, Petrol + remaining top categories
+    const prefOrder = ['Transport', 'Salary', 'Petrol'];
+    const allExpEntries = Object.entries(expMap).sort((a, b) => {
+      const ia = prefOrder.indexOf(a[0]), ib = prefOrder.indexOf(b[0]);
+      if (ia >= 0 && ib >= 0) return ia - ib;
+      if (ia >= 0) return -1; if (ib >= 0) return 1;
+      return b[1] - a[1];
+    }).slice(0, 5);
     const ymOpts = ['2026-12','2026-11','2026-10','2026-09','2026-08','2026-07','2026-06','2026-05','2026-04','2026-03','2025-12'];
 
     return renderTopHeader() + '<main class="vy-content">' +
       '<div class="vy-grid-2">' +
-        '<div class="vy-kpi-card" onclick="VX.app.openDrill(\'receivable\',\'You\\\'ll Get — Source Breakdown\',\'\')"><div class="vy-kpi-lbl"><span style="display:flex;align-items:center;gap:6px;"><span class="vy-kpi-dot get">' + VX.ico('downLeft', 'svg-sm') + '</span>You\'ll Get</span><span class="drill-hint">›</span></div><div class="vy-kpi-val num">' + VX.u.inr(getAmt) + '</div></div>' +
-        '<div class="vy-kpi-card" onclick="VX.app.openDrill(\'payable\',\'You\\\'ll Give — Source Breakdown\',\'\')"><div class="vy-kpi-lbl"><span style="display:flex;align-items:center;gap:6px;"><span class="vy-kpi-dot give">' + VX.ico('upRight', 'svg-sm') + '</span>You\'ll Give</span><span class="drill-hint">›</span></div><div class="vy-kpi-val num">' + VX.u.inr(giveAmt) + '</div></div>' +
+        '<div class="vy-kpi-card" onclick="VX.app.openDrill(\'receivable\',\'You\\\'ll Get — Parties\',\'\')"><div class="vy-kpi-lbl"><span style="display:flex;align-items:center;gap:6px;"><span class="vy-kpi-dot get">' + VX.ico('downLeft', 'svg-sm') + '</span>You\'ll Get</span><span>›</span></div><div class="vy-kpi-val num">' + VX.u.inr(getAmt) + '</div></div>' +
+        '<div class="vy-kpi-card" onclick="VX.app.openDrill(\'payable\',\'You\\\'ll Give — Suppliers\',\'\')"><div class="vy-kpi-lbl"><span style="display:flex;align-items:center;gap:6px;"><span class="vy-kpi-dot give">' + VX.ico('upRight', 'svg-sm') + '</span>You\'ll Give</span><span>›</span></div><div class="vy-kpi-val num">' + VX.u.inr(giveAmt) + '</div></div>' +
       '</div>' +
 
       '<div class="vy-card">' +
         '<div class="vy-card-head"><h3 class="vy-card-title">Your Sale Overview (' + monName + ')</h3>' +
-          '<select class="vy-input vy-input-sm" style="width:auto;padding:4px 8px;font-size:0.78rem;" onchange="VX.app.setDashMonth(this.value)">' +
-            ymOpts.map(y => '<option value="' + y + '" ' + (curYM === y ? 'selected' : '') + '>' + VX.u.MON[parseInt(y.slice(5), 10) - 1] + ' ' + y.slice(0, 4) + '</option>').join('') +
-          '</select>' +
+          '<select class="vy-input vy-input-sm" style="width:auto;padding:4px 8px;font-size:0.78rem;" onchange="VX.app.setDashMonth(this.value)">' + ymOpts.map(y => '<option value="' + y + '" ' + (curYM === y ? 'selected' : '') + '>' + VX.u.MON[parseInt(y.slice(5), 10) - 1] + ' ' + y.slice(0, 4) + '</option>').join('') + '</select>' +
         '</div>' +
         '<div style="text-align:center;margin-bottom:6px;cursor:pointer;" onclick="VX.app.openDrill(\'month_sale\',\'Sale Bills — ' + monName + ' ' + yr + '\',\'' + curYM + '\')">' +
-          '<div class="text-muted" style="font-size:0.82rem;">Total Sale (Tap for Bills ›)</div>' +
+          '<div class="text-muted" style="font-size:0.82rem;">Total Sale</div>' +
           '<div class="num ' + (mSale > 0 ? 'text-green' : 'text-red') + '" style="font-size:1.38rem;font-weight:850;margin:2px 0;">' + VX.u.inr(mSale) + '</div>' +
           '<div style="font-size:0.77rem;color:' + (pct >= 0 ? 'var(--green)' : 'var(--red)') + ';">' + (pct >= 0 ? '↑ ' + pct + '% Growth This Month' : '↓ ' + Math.abs(pct) + '% Decline This Month') + '</div>' +
         '</div>' +
         buildDualLineChartSVG(curSeries, lastSeries, lbls, yms) +
-        '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:4px;">' +
-          yms.map((ym, idx) => '<button class="vy-chip" onclick="VX.app.openDrill(\'month_sale\',\'Sale Bills — ' + lbls[idx] + ' ' + ym.slice(0,4) + '\',\'' + ym + '\')">' + lbls[idx] + ': ' + VX.u.inr(curSeries[idx]) + ' ›</button>').join('') +
-        '</div>' +
+        '<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:4px;">' + yms.map((ym, idx) => '<button class="vy-chip" onclick="VX.app.openDrill(\'month_sale\',\'Sale Bills — ' + lbls[idx] + ' ' + ym.slice(0,4) + '\',\'' + ym + '\')">' + lbls[idx] + ': ' + VX.u.inr(curSeries[idx]) + ' ›</button>').join('') + '</div>' +
       '</div>' +
 
       '<div class="vy-grid-2">' +
-        '<div class="vy-kpi-card" onclick="VX.app.openDrill(\'month_purchase\',\'Purchases — ' + monName + ' ' + yr + '\',\'' + curYM + '\')"><div class="vy-kpi-lbl"><span>Purchases (' + monName + ')</span><span class="drill-hint">›</span></div><div class="vy-kpi-val num">' + VX.u.inr(mPur) + '</div></div>' +
-        '<div class="vy-kpi-card" onclick="VX.app.openDrill(\'month_expense\',\'Expenses — ' + monName + ' ' + yr + '\',\'' + curYM + '\')"><div class="vy-kpi-lbl"><span>Expenses (' + monName + ')</span><span class="drill-hint">›</span></div><div class="vy-kpi-val num">' + VX.u.inr(mExp) + '</div></div>' +
+        '<div class="vy-kpi-card" onclick="VX.app.openDrill(\'month_purchase\',\'Purchases — ' + monName + ' ' + yr + '\',\'' + curYM + '\')"><div class="vy-kpi-lbl"><span>Purchases (' + monName + ')</span><span>›</span></div><div class="vy-kpi-val num">' + VX.u.inr(mPur) + '</div></div>' +
+        '<div class="vy-kpi-card" onclick="VX.app.openDrill(\'month_expense\',\'Expenses — ' + monName + ' ' + yr + '\',\'' + curYM + '\')"><div class="vy-kpi-lbl"><span>Expenses (' + monName + ')</span><span>›</span></div><div class="vy-kpi-val num">' + VX.u.inr(mExp) + '</div></div>' +
       '</div>' +
 
       '<div class="vy-card">' +
@@ -953,29 +932,33 @@ VX.app = (function() {
         '</div>' +
       '</div>' +
 
-      '<div class="vy-card" onclick="VX.app.navTo(\'cashbook\')" style="cursor:pointer;">' +
-        '<div class="vy-card-head"><h3 class="vy-card-title">Cash &amp; Bank</h3><span class="vy-link">Full Source ›</span></div>' +
-        '<div class="vy-sub-box"><div class="text-muted" style="font-size:0.8rem;margin-bottom:4px;">Cash In-Hand (Tap to inspect every ₹)</div><div class="num text-green" style="font-size:1.22rem;font-weight:850;">' + VX.u.inr(cashHand) + '</div></div>' +
+      // EXACT 75869.jpg: Cash & Bank Card
+      '<div class="vy-card">' +
+        '<div class="vy-card-head" style="border-bottom:1px solid var(--border);padding-bottom:10px;"><h3 class="vy-card-title">Cash &amp; Bank</h3></div>' +
+        '<div class="vy-sub-box" onclick="VX.app.navTo(\'cashbook\')"><div class="text-muted" style="font-size:0.84rem;margin-bottom:5px;">Cash In-Hand</div><div class="num text-green" style="font-size:1.22rem;font-weight:850;">' + VX.u.inr(cashHand) + '</div></div>' +
+        ((f.banks && f.banks.length) ? '<div style="margin-top:8px;">' + f.banks.map(b => '<div class="vy-clean-row" onclick="VX.app.navTo(\'banks\')"><span>' + VX.u.esc(b.name) + '</span><strong class="num text-blue">' + VX.u.inr(b.balance) + ' ›</strong></div>').join('') + '</div>' : '') +
       '</div>' +
 
+      // EXACT 75869.jpg: Inventory Card
       '<div class="vy-card">' +
         '<div class="vy-card-head"><h3 class="vy-card-title">Inventory</h3><button class="vy-link" onclick="VX.app.goRoot(\'items\')">See All</button></div>' +
-        '<div class="vy-grid-2" style="margin-bottom:10px;">' +
-          '<div class="vy-sub-box" onclick="VX.app.openDrill(\'stock_val\',\'Stock Value Breakdown\',\'\')"><div class="text-muted" style="font-size:0.78rem;margin-bottom:4px;">Stock Value ›</div><div class="num text-green" style="font-size:1.08rem;font-weight:850;">' + VX.u.inr(stockVal) + '</div></div>' +
-          '<div class="vy-sub-box" onclick="VX.app.goRoot(\'items\')"><div class="text-muted" style="font-size:0.78rem;margin-bottom:4px;">No. of Items ›</div><div class="num" style="font-size:1.08rem;font-weight:850;">' + f.items.length + '</div></div>' +
+        '<div class="vy-grid-2" style="margin-bottom:12px;">' +
+          '<div class="vy-sub-box" onclick="VX.app.openDrill(\'stock_val\',\'Stock Value Source\',\'\')"><div class="text-muted" style="font-size:0.82rem;margin-bottom:5px;">Stock Value</div><div class="num text-green" style="font-size:1.12rem;font-weight:850;">' + VX.u.inr(stockVal) + '</div></div>' +
+          '<div class="vy-sub-box" onclick="VX.app.goRoot(\'items\')"><div class="text-muted" style="font-size:0.82rem;margin-bottom:5px;">No. of Items</div><div class="num" style="font-size:1.12rem;font-weight:850;">' + f.items.length + '</div></div>' +
         '</div>' +
-        '<div class="drill-row" style="padding:6px 4px;border-bottom:none;" onclick="VX.app.openDrill(\'low_stock\',\'Low Stock Items\',\'\')"><span style="font-size:0.86rem;font-weight:750;color:var(--text-muted);">Low Stock Items (' + lowItems.length + ')</span><span class="drill-hint">View All ›</span></div>' +
-        (lowItems.length ? lowItems.slice(0, 4).map(it => '<div class="drill-row" onclick="VX.app.openItem(\'' + it.id + '\')"><span>' + VX.u.esc(it.name) + '</span><strong class="num ' + (it.stock < 0 ? 'text-red' : '') + '">' + it.stock + ' ›</strong></div>').join('') : '<div class="text-muted" style="font-size:0.84rem;">All stock levels healthy.</div>') +
+        '<div class="vy-clean-row" style="padding:4px 2px 6px;" onclick="VX.app.openDrill(\'low_stock\',\'Low Stock Items\',\'\')"><span style="font-size:0.9rem;color:var(--text-muted);font-weight:600;">Low Stock Items (' + lowItems.length + ')</span><span style="color:var(--text-muted);">' + VX.ico('chevR', 'svg-sm') + '</span></div>' +
+        (lowItems.length ? lowItems.slice(0, 3).map(it => '<div class="vy-clean-row" onclick="VX.app.openItem(\'' + it.id + '\')"><span style="font-weight:500;">' + VX.u.esc(it.name) + '</span><span class="num" style="font-weight:650;">' + it.stock + '</span></div>').join('') : '<div class="text-muted" style="font-size:0.84rem;">All stock levels healthy.</div>') +
       '</div>' +
 
+      // EXACT 75869.jpg: Expenses Card
       '<div class="vy-card">' +
-        '<div class="vy-card-head"><h3 class="vy-card-title">Expenses (Tap Category for Source)</h3><button class="vy-link" onclick="VX.app.navTo(\'expenses\')">See All</button></div>' +
-        (topExps.length ? topExps.map(([cat, amt]) => '<div class="drill-row" onclick="VX.app.openDrill(\'exp_category\',\'' + VX.u.esc(cat).replace(/'/g, "\\'") + ' — Source Entries\',\'' + VX.u.esc(cat).replace(/'/g, "\\'") + '\')"><span>' + VX.u.esc(cat) + '</span><span class="num text-red">' + VX.u.inr(amt) + ' ›</span></div>').join('') : '<div class="text-muted" style="font-size:0.84rem;">No expenses recorded.</div>') +
+        '<div class="vy-card-head"><h3 class="vy-card-title">Expenses</h3><button class="vy-link" onclick="VX.app.navTo(\'expenses\')">See All</button></div>' +
+        (allExpEntries.length ? allExpEntries.map(([cat, amt]) => '<div class="vy-clean-row" onclick="VX.app.openDrill(\'exp_category\',\'' + VX.u.esc(cat).replace(/'/g, "\\'") + ' — Expenses\',\'' + VX.u.esc(cat).replace(/'/g, "\\'") + '\')"><span style="color:var(--text-muted);">' + VX.u.esc(cat) + '</span><span class="num" style="color:var(--red);font-weight:650;">' + VX.u.inr(amt) + '</span></div>').join('') : '<div class="text-muted" style="font-size:0.84rem;">No expenses recorded.</div>') +
       '</div>' +
     '</main>' + renderBottomNav();
   }
 
-  /* ==================== SCREEN 3: ITEMS ==================== */
+  /* ==================== SCREEN 3: EXACT ITEMS PAGE (MATCHING 75870.jpg!) ==================== */
   function buildItemCardsHTML() {
     const f = VX.db.firm(), q = itemQ.toLowerCase();
     const list = f.items.filter(it => {
@@ -983,7 +966,7 @@ VX.app = (function() {
       if (itemFilter === 'NEG' && it.stock >= 0) return false;
       if (q && !it.name.toLowerCase().includes(q) && !(it.code || '').toLowerCase().includes(q) && !(it.category || '').toLowerCase().includes(q)) return false;
       return true;
-    });
+    }).sort((a, b) => a.name.localeCompare(b.name));
     if (!list.length) return '<div class="vy-card text-muted" style="text-align:center;padding:28px;">No items found.</div>';
     return list.map(it =>
       '<div class="vy-item-card" onclick="VX.app.openItem(\'' + it.id + '\')">' +
@@ -991,7 +974,7 @@ VX.app = (function() {
         '<div class="vy-item-cols">' +
           '<div><div class="vy-m-lbl">Sale Price</div><div class="vy-m-val num">' + VX.u.inr(it.salePrice) + '</div></div>' +
           '<div><div class="vy-m-lbl">Purchase Price</div><div class="vy-m-val num">' + VX.u.inr(it.purchasePrice) + '</div></div>' +
-          '<div><div class="vy-m-lbl">In Stock</div><div class="vy-m-val num ' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + it.stock + ' ›</div></div>' +
+          '<div><div class="vy-m-lbl">In Stock</div><div class="vy-m-val num ' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + it.stock + '</div></div>' +
         '</div>' +
       '</div>'
     ).join('');
@@ -1001,162 +984,332 @@ VX.app = (function() {
     return renderTopHeader() + '<main class="vy-content">' +
       '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Quick Links</h3></div>' +
         '<div class="vy-qlinks">' +
-          '<div class="vy-ql-item" onclick="VX.app.shareOnlineStore()"><div class="vy-ql-ico qi-green">' + VX.ico('shop') + '</div><div class="vy-ql-lbl">Online Store</div></div>' +
-          '<div class="vy-ql-item" onclick="VX.app.openDrill(\'stock_val\',\'Stock Value Breakdown\',\'\')"><div class="vy-ql-ico qi-blue">' + VX.ico('items') + '</div><div class="vy-ql-lbl">Stock Summary</div></div>' +
-          '<div class="vy-ql-item" onclick="VX.app.openSetting(\'item\')"><div class="vy-ql-ico qi-purple">' + VX.ico('gear') + '</div><div class="vy-ql-lbl">Item Settings</div></div>' +
-          '<div class="vy-ql-item" onclick="VX.app.exportItemsCSV()"><div class="vy-ql-ico qi-amber">' + VX.ico('report') + '</div><div class="vy-ql-lbl">Export CSV</div></div>' +
+          '<div class="vy-ql-item" onclick="VX.app.shareOnlineStore()"><div class="vy-ql-ico qi-blue">' + VX.ico('shop') + '</div><div class="vy-ql-lbl">Online Store</div></div>' +
+          '<div class="vy-ql-item" onclick="VX.app.openDrill(\'stock_val\',\'Stock Summary\',\'\')"><div class="vy-ql-ico qi-blue">' + VX.ico('items') + '</div><div class="vy-ql-lbl">Stock Summary</div></div>' +
+          '<div class="vy-ql-item" onclick="VX.app.openSetting(\'item\')"><div class="vy-ql-ico qi-blue">' + VX.ico('gear') + '</div><div class="vy-ql-lbl">Item Settings</div></div>' +
+          '<div class="vy-ql-item" onclick="VX.app.openItemsShowAll()"><div class="vy-ql-ico qi-blue">' + VX.ico('chevR') + '</div><div class="vy-ql-lbl">Show All</div></div>' +
         '</div></div>' +
+      // Exact 75870.jpg search bar with inline divider + blue funnel + separate square ⋮ button!
       '<div class="vy-search-row">' +
-        '<div class="vy-search-box">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search for an item or code" value="' + VX.u.esc(itemQ) + '" oninput="VX.app.setItemQ(this.value)"></div>' +
-        '<button class="vy-filter-btn" onclick="VX.app.cycleItemFilter()" title="Filter">' + VX.ico('filter', 'svg-sm') + '</button>' +
+        '<div class="vy-search-box">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search for an item or code" value="' + VX.u.esc(itemQ) + '" oninput="VX.app.setItemQ(this.value)"><button class="vy-inline-filter" onclick="VX.app.cycleItemFilter()" title="Filter Stock">' + VX.ico('filter', 'svg-sm') + '</button></div>' +
+        '<button class="vy-more-sq" onclick="VX.app.openItemsShowAll()" title="More Options">' + VX.ico('more', 'svg-sm') + '</button>' +
       '</div>' +
       (itemFilter !== 'ALL' ? '<div class="vy-chips"><button class="vy-chip active" onclick="VX.app.setItemFilter(\'ALL\')">' + (itemFilter === 'NEG' ? 'Negative Stock' : 'Low Stock') + ' ✕</button></div>' : '') +
       '<div id="vy-items-feed">' + buildItemCardsHTML() + '</div>' +
     '</main><button class="vy-fab" onclick="VX.app.openItemModal()">' + VX.ico('items', 'svg-sm') + '<span>Add New Item</span></button>' + renderBottomNav();
   }
 
-  /* ==================== SCREEN 4: DEEP SOURCE DRILL-DOWN VIEW (UNIVERSAL FOR EVERY NUMBER!) ==================== */
-  function renderSourceDrill() {
-    if (!drillSpec) { screen = 'dashboard'; return renderDashboard(); }
-    const f = VX.db.firm(), k = drillSpec.kind, arg = drillSpec.arg || '';
-    let heroVal = 0, heroSub = '', heroCls = '', bodyHtml = '';
+  /* ==================== SCREEN 4: EXACT REAL VYAPAR ADD SALE / PURCHASE SCREEN (MATCHING 75867.jpg!) ==================== */
+  function calcTxnDraft() {
+    let sub = 0, tax = 0;
+    const hasItems = txnDraft.items && txnDraft.items.length > 0;
+    if (hasItems) {
+      txnDraft.items.forEach(r => {
+        const base = VX.u.r2(VX.u.pos(r.qty) * VX.u.pos(r.rate));
+        const disc = VX.u.r2(base * Math.min(100, VX.u.pos(r.discPct)) / 100);
+        const after = VX.u.r2(base - disc);
+        const tx = txnDraft.isGst ? VX.u.r2(after * VX.u.pos(r.taxRate) / 100) : 0;
+        r.taxable = after; r.taxAmt = tx; r.total = VX.u.r2(after + tx);
+        sub = VX.u.r2(sub + after); tax = VX.u.r2(tax + tx);
+      });
+    } else {
+      sub = VX.u.r2(VX.u.pos(txnDraft.manualTotal));
+    }
+    const raw = Math.max(0, VX.u.r2(sub + tax - VX.u.pos(txnDraft.billDiscount)));
+    const grand = (VX.db.state.ui && VX.db.state.ui.autoRoundOff) ? Math.round(raw) : raw;
+    const paid = txnDraft.creditOrCash === 'Cash' ? grand : VX.u.r2(VX.u.pos(txnDraft.paidTotal));
+    return { hasItems, subTotal: sub, totalTax: tax, cgst: VX.u.r2(tax/2), sgst: VX.u.r2(tax - VX.u.r2(tax/2)), igst: 0, roundOff: VX.u.r2(grand - raw), grandTotal: grand, paidTotal: paid, balanceDue: VX.u.r2(grand - paid) };
+  }
 
+  function buildCustomerDropdownHTML(q) {
+    const f = VX.db.firm(), s = (q || '').trim().toLowerCase();
+    const matches = f.parties.filter(p => !s || p.name.toLowerCase().includes(s) || (p.phone || '').includes(s) || (p.route || '').toLowerCase().includes(s)).slice(0, 18);
+    return matches.map(p => {
+      const bal = VX.db.getPartyBalance(p.id);
+      return '<div class="vy-ac-item" onmousedown="VX.app.tfSelectCustomer(\'' + p.id + '\')" onclick="VX.app.tfSelectCustomer(\'' + p.id + '\')">' +
+        '<div style="min-width:0;"><div style="font-weight:750;font-size:0.9rem;">' + VX.u.esc(p.name) + '</div><div class="text-muted" style="font-size:0.74rem;">' + VX.u.esc(p.route || 'General') + (p.phone ? ' • ' + VX.u.esc(p.phone) : '') + '</div></div>' +
+        '<div class="num ' + (bal > 0.01 ? 'text-green' : (bal < -0.01 ? 'text-red' : 'text-muted')) + '" style="font-size:0.84rem;flex-shrink:0;">' + VX.u.inr(Math.abs(bal)) + '</div>' +
+      '</div>';
+    }).join('') +
+    '<div class="vy-ac-add" onmousedown="VX.app.openPartyModal(\'\',true)" onclick="VX.app.openPartyModal(\'\',true)">' + VX.ico('plus', 'svg-sm') + '<span>Add New Party' + (s ? ' "' + VX.u.esc(q.trim()) + '"' : '') + '</span></div>';
+  }
+
+  function renderTxnForm() {
+    if (!txnDraft) openTxnForm('Sale');
+    const c = calcTxnDraft(), isSale = txnDraft.type.includes('Sale') || txnDraft.type === 'Estimate' || txnDraft.type === 'Challan';
+    const selBal = txnDraft.partyId ? VX.db.getPartyBalance(txnDraft.partyId) : null;
+
+    return '<header class="vy-subbar">' +
+        '<div class="vy-subbar-left"><button class="vy-icon-btn" style="color:var(--text);" onclick="VX.app.goBack(false)">' + VX.ico('back') + '</button><div class="vy-subbar-title">' + VX.u.esc((editingTxnId ? 'Edit ' : '') + txnDraft.type) + '</div></div>' +
+        '<div style="display:flex;align-items:center;gap:6px;">' +
+          '<div class="sale-toggle-pill">' +
+            '<button class="sale-toggle-opt ' + (txnDraft.creditOrCash === 'Credit' ? 'active' : '') + '" onclick="VX.app.tfMode(\'Credit\')">Credit</button>' +
+            '<button class="sale-toggle-opt ' + (txnDraft.creditOrCash === 'Cash' ? 'active' : '') + '" onclick="VX.app.tfMode(\'Cash\')">Cash</button>' +
+          '</div>' +
+          '<button class="vy-icon-btn" onclick="VX.app.openSetting(\'transaction\')" title="Settings">' + VX.ico('gear', 'svg-sm') + '</button>' +
+        '</div>' +
+      '</header>' +
+
+      // Exact 3-Column Metadata Strip (Invoice No. | Date | Time — 75867.jpg)
+      '<div class="sale-meta-bar">' +
+        '<div class="sale-meta-cell"><div class="sale-meta-lbl">Invoice No.</div><input class="sale-meta-val" value="' + VX.u.esc(txnDraft.docNo) + '" onchange="VX.app.tfSet(\'docNo\',this.value)"></div>' +
+        '<div class="sale-meta-cell"><div class="sale-meta-lbl">Date</div><input type="date" class="sale-meta-val" value="' + txnDraft.date + '" onchange="VX.app.tfSet(\'date\',this.value)"></div>' +
+        '<div class="sale-meta-cell"><div class="sale-meta-lbl">Time</div><input class="sale-meta-val" value="' + VX.u.esc(txnDraft.time || VX.u.nowTimeStr()) + '" onchange="VX.app.tfSet(\'time\',this.value)"></div>' +
+      '</div>' +
+
+      // Exact White Form Section (75867.jpg)
+      '<div class="sale-form-body">' +
+        '<div class="vy-mfield vy-ac-wrap focused">' +
+          '<span class="vy-mfield-lbl">' + (isSale ? 'Customer *' : 'Supplier / Party *') + '</span>' +
+          '<input id="tf-cust-q" class="vy-minput" autocomplete="off" placeholder="Type name, route or phone to search..." value="' + VX.u.esc(txnDraft.partyName || '') + '" onfocus="VX.app.tfOpenCustDrop(this.value)" oninput="VX.app.tfFilterCust(this.value)" onblur="setTimeout(()=>VX.app.tfCloseCustDrop(),220)">' +
+          '<div id="tf-cust-drop" class="vy-ac-drop"></div>' +
+          (selBal !== null ? '<div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-top:4px;padding:0 2px;"><span class="text-muted">Route: <b>' + VX.u.esc(txnDraft.route || 'General') + '</b></span><span>Party Balance: <strong class="num ' + (selBal >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(Math.abs(selBal)) + (selBal >= 0 ? ' (Get)' : ' (Give)') + '</strong></span></div>' : '') +
+        '</div>' +
+
+        '<div class="vy-mfield">' +
+          '<span class="vy-mfield-lbl">Billing Name (Optional)</span>' +
+          '<input class="vy-minput" placeholder="Billing Name (Optional)" value="' + VX.u.esc(txnDraft.billingName || '') + '" onchange="VX.app.tfSet(\'billingName\',this.value)">' +
+        '</div>' +
+
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+          '<div class="vy-mfield"><span class="vy-mfield-lbl">PO Date</span><input type="date" class="vy-minput" value="' + VX.u.esc(txnDraft.poDate || '') + '" onchange="VX.app.tfSet(\'poDate\',this.value)"></div>' +
+          '<div class="vy-mfield"><span class="vy-mfield-lbl">PO Number</span><input class="vy-minput" placeholder="PO Number" value="' + VX.u.esc(txnDraft.poNumber || '') + '" onchange="VX.app.tfSet(\'poNumber\',this.value)"></div>' +
+        '</div>' +
+
+        // Billed Items Summary Card (shown once items are added)
+        (txnDraft.items.length ?
+          '<div style="border:1px solid var(--blue-border);background:var(--surface-2);border-radius:11px;padding:10px 12px;margin-bottom:12px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong style="font-size:0.84rem;color:var(--blue);">Billed Items (' + txnDraft.items.length + ')</strong><strong class="num" style="font-size:0.86rem;">Sub-Total: ' + VX.u.inr(c.subTotal + c.totalTax) + '</strong></div>' +
+            txnDraft.items.map((r, idx) =>
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);cursor:pointer;" onclick="VX.app.openItemPickerModal(' + idx + ')">' +
+                '<div style="min-width:0;flex:1;"><div style="font-weight:750;font-size:0.88rem;">' + (idx + 1) + '. ' + VX.u.esc(r.name) + '</div><div class="text-muted" style="font-size:0.74rem;">' + r.qty + ' ' + VX.u.esc(r.unit || 'Pcs') + (r.freeQty ? ' (+' + r.freeQty + ' Free)' : '') + ' × ' + VX.u.inr(r.rate) + (r.discPct ? ' (-' + r.discPct + '%)' : '') + '</div></div>' +
+                '<div style="display:flex;align-items:center;gap:8px;"><strong class="num">' + VX.u.inr(r.total) + '</strong><button class="btn btn-outline btn-xs" style="color:var(--red);padding:3px 7px;" onclick="event.stopPropagation();VX.app.tfDelRow(' + idx + ')">✕</button></div>' +
+              '</div>'
+            ).join('') +
+          '</div>' : '') +
+
+        // Exact "+ Add Items (Optional)" Button (75867.jpg)
+        '<button type="button" class="vy-add-items-btn" onclick="VX.app.openItemPickerModal(-1)">' +
+          '<span class="vy-plus-circle">+</span><span>Add Items</span><span class="opt-txt">(Optional)</span>' +
+        '</button>' +
+      '</div>' +
+
+      // Exact Greyish Total Summary Band (75867.jpg)
+      '<div class="sale-total-band">' +
+        '<div class="sale-total-row">' +
+          '<strong style="font-size:1.02rem;">Total Amount</strong>' +
+          '<div class="sale-dashed-wrap"><span style="font-weight:800;font-size:1.05rem;">' + VX.u.cur() + '</span><input type="number" min="0" step="any" ' + (c.hasItems ? 'readonly' : '') + ' value="' + (c.grandTotal || '') + '" placeholder="0.00" onchange="VX.app.tfSet(\'manualTotal\',this.value)"></div>' +
+        '</div>' +
+
+        (txnDraft.creditOrCash === 'Credit' ?
+          '<div class="sale-total-row">' +
+            '<span style="font-weight:650;color:var(--text-muted);">Received</span>' +
+            '<div class="sale-dashed-wrap"><span style="font-weight:700;">' + VX.u.cur() + '</span><input type="number" min="0" step="any" value="' + (txnDraft.paidTotal || '') + '" placeholder="0.00" onchange="VX.app.tfSet(\'paidTotal\',this.value)"></div>' +
+          '</div>' +
+          '<div class="sale-total-row" style="border-top:1px solid var(--border);margin-top:4px;padding-top:10px;">' +
+            '<strong style="color:var(--green);">Balance Due</strong>' +
+            '<strong class="num ' + (c.balanceDue > 0 ? 'text-red' : 'text-green') + '" style="font-size:1.05rem;">' + VX.u.inr(c.balanceDue) + '</strong>' +
+          '</div>' : '') +
+
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">' +
+          '<div class="vy-field" style="margin-bottom:0;"><label>Payment Type</label><select class="vy-input vy-input-sm" onchange="VX.app.tfSet(\'paymentMode\',this.value)">' + ['Cash','UPI','Bank','Cheque'].map(m => '<option ' + (txnDraft.paymentMode === m ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div>' +
+          '<div class="vy-field" style="margin-bottom:0;"><label>Extra Discount (' + VX.u.cur() + ')</label><input type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (txnDraft.billDiscount || 0) + '" onchange="VX.app.tfSet(\'billDiscount\',this.value)"></div>' +
+        '</div>' +
+        '<div class="vy-field" style="margin-top:10px;"><label>Description / Notes</label><input class="vy-input vy-input-sm" placeholder="Add note..." value="' + VX.u.esc(txnDraft.notes || '') + '" onchange="VX.app.tfSet(\'notes\',this.value)"></div>' +
+      '</div>' +
+
+      // Exact Bottom Bar: Save & New | Save (Deep Blue) | ⋮ (75867.jpg)
+      '<div class="sale-bottom-bar">' +
+        '<button class="sbb-new" onclick="VX.app.saveTxnForm(\'new\')">Save &amp; New</button>' +
+        '<button class="sbb-save" onclick="VX.app.saveTxnForm(\'save\')">Save</button>' +
+        '<button class="sbb-more" onclick="VX.app.openSaveMoreSheet()" title="Print / Share">' + VX.ico('more') + '</button>' +
+      '</div>';
+  }
+
+  /* ==================== SEARCHABLE ADD ITEM TO SALE MODAL (+ ADD NEW PRODUCT INLINE!) ==================== */
+  function buildItemPickerListHTML(q) {
+    const f = VX.db.firm(), s = (q || '').trim().toLowerCase();
+    const list = f.items.filter(it => !s || it.name.toLowerCase().includes(s) || (it.code || '').toLowerCase().includes(s) || (it.category || '').toLowerCase().includes(s));
+    return (list.length ? list.slice(0, 25).map(it => {
+      const ck = (txnDraft && txnDraft.partyId ? txnDraft.partyId : '') + '__' + it.id;
+      const cr = (f.partyRates && f.partyRates[ck]) || 0;
+      const showRate = (txnDraft && txnDraft.type.includes('Purchase')) ? it.purchasePrice : (cr > 0 ? cr : it.salePrice);
+      return '<div class="drill-row" onclick="VX.app.selectItemInPicker(\'' + it.id + '\')">' +
+        '<div style="min-width:0;flex:1;"><div style="font-weight:750;font-size:0.9rem;">' + VX.u.esc(it.name) + '</div><div class="text-muted" style="font-size:0.74rem;">Stock: <b class="' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + it.stock + ' ' + VX.u.esc(it.unit || 'Pcs') + '</b>' + (cr > 0 ? ' • <span class="text-blue">Party Rate</span>' : '') + '</div></div>' +
+        '<strong class="num text-blue">' + VX.u.inr(showRate) + ' ›</strong>' +
+      '</div>';
+    }).join('') : '<div class="text-muted" style="text-align:center;padding:16px;">No matching item found.</div>') +
+    '<button class="btn btn-blue btn-sm btn-block" style="margin-top:10px;" onclick="VX.app.openItemModal(\'\',true)">+ Add New Product' + (s ? ' "' + VX.u.esc(q.trim()) + '"' : '') + '</button>';
+  }
+
+  function openItemPickerModal(editIdx) {
+    itemPickerEditIdx = editIdx;
+    itemPickerQ = '';
+    if (editIdx >= 0 && txnDraft && txnDraft.items[editIdx]) {
+      const r = txnDraft.items[editIdx];
+      itemPickerSelectedId = r.itemId || '';
+      showItemQtyEditor(r);
+      return;
+    }
+    itemPickerSelectedId = '';
+    VX.u.modal('Add Items to ' + (txnDraft ? txnDraft.type : 'Sale'),
+      '<div class="vy-search-box" style="margin-bottom:10px;border-color:var(--blue-border);">' + VX.ico('search', 'svg-sm') + '<input id="ip-search" placeholder="Search product by name or code..." oninput="VX.app.filterItemPicker(this.value)" autofocus></div>' +
+      '<div id="ip-list">' + buildItemPickerListHTML('') + '</div>',
+      '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>'
+    );
+  }
+
+  function selectItemInPicker(iid) {
+    const f = VX.db.firm(), it = f.items.find(x => x.id === iid); if (!it) return;
+    itemPickerSelectedId = it.id;
+    const ck = (txnDraft && txnDraft.partyId ? txnDraft.partyId : '') + '__' + it.id;
+    const cr = (f.partyRates && f.partyRates[ck]) || 0;
+    const rate = (txnDraft && txnDraft.type.includes('Purchase')) ? (it.purchasePrice || 0) : (cr > 0 ? cr : (it.salePrice || 0));
+    showItemQtyEditor({ itemId: it.id, name: it.name, unit: it.unit || 'Pcs', qty: 1, freeQty: 0, rate, purchasePrice: it.purchasePrice || 0, discPct: 0, taxRate: it.taxRate || 0 });
+  }
+
+  function showItemQtyEditor(r) {
+    const f = VX.db.firm(), it = f.items.find(x => x.id === r.itemId);
+    const liveTot = VX.u.r2(VX.u.pos(r.qty) * VX.u.pos(r.rate) * (1 - Math.min(100, VX.u.pos(r.discPct)) / 100));
+    VX.u.modal(r.name,
+      (it ? '<div style="padding:8px 11px;background:var(--surface-2);border-radius:9px;font-size:0.78rem;margin-bottom:10px;display:flex;justify-content:space-between;"><span>Available Stock: <b class="' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + it.stock + ' ' + VX.u.esc(it.unit || 'Pcs') + '</b></span><span>Pur: ' + VX.u.inr(it.purchasePrice) + '</span></div>' : '') +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+        '<div class="vy-field"><label>Quantity (' + VX.u.esc(r.unit || 'Pcs') + ')</label><input id="iq-qty" type="number" min="0" step="any" class="vy-input" value="' + r.qty + '" oninput="VX.app.recalcItemModal()" autofocus></div>' +
+        '<div class="vy-field"><label>Rate (' + VX.u.cur() + ')</label><input id="iq-rate" type="number" min="0" step="any" class="vy-input" value="' + r.rate + '" oninput="VX.app.recalcItemModal()"></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>Free Qty</label><input id="iq-free" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (r.freeQty || 0) + '"></div>' +
+        '<div class="vy-field"><label>Disc %</label><input id="iq-disc" type="number" min="0" max="100" step="any" class="vy-input vy-input-sm" value="' + (r.discPct || 0) + '" oninput="VX.app.recalcItemModal()"></div>' +
+        '<div class="vy-field"><label>GST %</label><input id="iq-tax" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (r.taxRate || 0) + '" oninput="VX.app.recalcItemModal()"></div>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;padding:10px 12px;background:var(--blue-soft);border-radius:10px;font-weight:800;color:var(--blue);"><span>Line Subtotal</span><span id="iq-tot" class="num">' + VX.u.inr(liveTot) + '</span></div>',
+      '<button class="btn btn-outline btn-sm" onclick="VX.app.commitPickedItem(true)">Save &amp; Add Another</button>' +
+      '<button class="btn btn-blue btn-sm" onclick="VX.app.commitPickedItem(false)">Save Item</button>'
+    );
+  }
+
+  function recalcItemModal() {
+    const q = VX.u.pos(document.getElementById('iq-qty').value), rt = VX.u.pos(document.getElementById('iq-rate').value), d = Math.min(100, VX.u.pos(document.getElementById('iq-disc').value)), t = VX.u.pos(document.getElementById('iq-tax').value);
+    const base = VX.u.r2(q * rt * (1 - d / 100)), tot = txnDraft && txnDraft.isGst ? VX.u.r2(base * (1 + t / 100)) : base;
+    const el = document.getElementById('iq-tot'); if (el) el.textContent = VX.u.inr(tot);
+  }
+
+  function commitPickedItem(addAnother) {
+    const f = VX.db.firm(), it = f.items.find(x => x.id === itemPickerSelectedId);
+    const q = VX.u.pos(document.getElementById('iq-qty').value), rt = VX.u.pos(document.getElementById('iq-rate').value), fr = VX.u.pos(document.getElementById('iq-free').value), d = Math.min(100, VX.u.pos(document.getElementById('iq-disc').value)), tx = VX.u.pos(document.getElementById('iq-tax').value);
+    if (q <= 0 && fr <= 0) { VX.u.toast('Enter valid quantity!', 'err'); return; }
+    const existing = itemPickerEditIdx >= 0 ? txnDraft.items[itemPickerEditIdx] : null;
+    const row = { itemId: it ? it.id : (existing ? existing.itemId : ''), name: it ? it.name : (existing ? existing.name : 'Item'), unit: it ? (it.unit || 'Pcs') : (existing ? existing.unit : 'Pcs'), qty: q, freeQty: fr, rate: rt, purchasePrice: it ? (it.purchasePrice || 0) : (existing ? existing.purchasePrice : 0), discPct: d, taxRate: tx, taxable: 0, taxAmt: 0, total: 0 };
+    if (itemPickerEditIdx >= 0) txnDraft.items[itemPickerEditIdx] = row;
+    else txnDraft.items.push(row);
+    // Remember party custom rate if changed on a Sale!
+    if (txnDraft.type === 'Sale' && txnDraft.partyId && row.itemId && rt > 0) {
+      f.partyRates = f.partyRates || {};
+      f.partyRates[txnDraft.partyId + '__' + row.itemId] = rt;
+    }
+    VX.u.closeModal();
+    render();
+    if (addAnother) setTimeout(() => openItemPickerModal(-1), 60);
+  }
+
+  /* ==================== SCREEN 5: DEEP SOURCE DRILL-DOWN (WITH LIVE SEARCH BAR!) ==================== */
+  function buildDrillRowsHTML() {
+    const f = VX.db.firm(), k = drillSpec.kind, arg = drillSpec.arg || '', q = drillQ.toLowerCase();
     if (k === 'receivable' || k === 'payable' || k === 'route_parties') {
       const list = f.parties.map(p => ({ p, bal: VX.db.getPartyBalance(p.id) })).filter(x => {
-        if (k === 'receivable') return x.bal > 0.01;
-        if (k === 'payable') return x.bal < -0.01;
-        return (x.p.route || 'General') === arg;
+        if (k === 'receivable' && x.bal <= 0.01) return false;
+        if (k === 'payable' && x.bal >= -0.01) return false;
+        if (k === 'route_parties' && (x.p.route || 'General') !== arg) return false;
+        if (q && !x.p.name.toLowerCase().includes(q) && !(x.p.route || '').toLowerCase().includes(q) && !(x.p.phone || '').includes(q)) return false;
+        return true;
       }).sort((a, b) => Math.abs(b.bal) - Math.abs(a.bal));
-      heroVal = VX.u.r2(list.reduce((s, x) => s + (k === 'payable' ? Math.abs(x.bal) : x.bal), 0));
-      heroSub = list.length + ' parties — Tap any party to view full ledger & bills';
-      heroCls = k === 'payable' ? 'red' : 'green';
-      bodyHtml = list.length ? '<div class="vy-card">' + list.map(({ p, bal }) => '<div class="drill-row" onclick="VX.app.openParty(\'' + p.id + '\')"><div><div style="font-weight:750;">' + VX.u.esc(p.name) + '</div><div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(p.route || 'General') + (p.phone ? ' • ' + VX.u.esc(p.phone) : '') + '</div></div><div style="text-align:right;"><div class="num ' + (bal >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(Math.abs(bal)) + ' ›</div><div class="text-muted" style="font-size:0.7rem;">' + (bal >= 0 ? "You'll Get" : "You'll Give") + '</div></div></div>').join('') + '</div>' : '<div class="vy-card text-muted" style="text-align:center;">No records found.</div>';
-    } else if (k === 'month_sale' || k === 'month_purchase' || k === 'all_sales' || k === 'all_purchases') {
+      return list.length ? '<div class="vy-card">' + list.map(({ p, bal }) => '<div class="drill-row" onclick="VX.app.openParty(\'' + p.id + '\')"><div><div style="font-weight:750;">' + VX.u.esc(p.name) + '</div><div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(p.route || 'General') + (p.phone ? ' • ' + VX.u.esc(p.phone) : '') + '</div></div><div style="text-align:right;"><div class="num ' + (bal >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(Math.abs(bal)) + ' ›</div><div class="text-muted" style="font-size:0.7rem;">' + (bal >= 0 ? "You'll Get" : "You'll Give") + '</div></div></div>').join('') + '</div>' : '<div class="vy-card text-muted" style="text-align:center;">No matching records.</div>';
+    }
+    if (k === 'month_sale' || k === 'month_purchase' || k === 'all_sales' || k === 'all_purchases') {
       const tType = (k === 'month_purchase' || k === 'all_purchases') ? 'Purchase' : 'Sale';
-      const list = f.invoices.filter(i => i.type === tType && (!arg || (i.date || '').startsWith(arg))).slice().reverse();
-      heroVal = VX.u.r2(list.reduce((s, i) => s + i.grandTotal, 0));
-      heroSub = list.length + ' ' + tType + ' bills — Tap any bill to open full voucher & items';
-      heroCls = tType === 'Sale' ? 'green' : 'red';
-      bodyHtml = list.length ? list.map(i => '<div class="vy-txn-card" onclick="VX.app.openTxnDetail(\'invoice\',\'' + i.id + '\')"><div class="vy-txn-top"><div class="vy-txn-name">' + VX.u.esc(i.partyName) + '</div><div class="vy-txn-ref">#' + VX.u.esc(i.docNo) + '<br>' + VX.u.fmtDateVy(i.date) + '</div></div><div style="display:flex;justify-content:space-between;margin-top:8px;"><span>Total: <strong class="num">' + VX.u.inr(i.grandTotal) + '</strong></span><span>Bal: <strong class="num text-red">' + VX.u.inr(i.balanceDue) + '</strong> ›</span></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No bills found in this period.</div>';
-    } else if (k === 'month_expense' || k === 'exp_category' || k === 'all_expenses') {
-      const list = f.expenses.filter(e => (k === 'month_expense' ? (e.date || '').startsWith(arg) : (k === 'exp_category' ? (e.category || 'Other') === arg : true))).slice().reverse();
-      heroVal = VX.u.r2(list.reduce((s, e) => s + e.amount, 0));
-      heroSub = list.length + ' expense vouchers — Tap any entry for complete source voucher';
-      heroCls = 'red';
-      bodyHtml = list.length ? '<div class="vy-card">' + list.map(e => '<div class="drill-row" onclick="VX.app.openTxnDetail(\'expense\',\'' + e.id + '\')"><div><div style="font-weight:750;">' + VX.u.esc(e.category) + '</div><div class="text-muted" style="font-size:0.76rem;">' + VX.u.fmtDateVy(e.date) + ' • ' + VX.u.esc(e.mode || 'Cash') + (e.notes ? ' • ' + VX.u.esc(e.notes) : '') + '</div></div><strong class="num text-red">' + VX.u.inr(e.amount) + ' ›</strong></div>').join('') + '</div>' : '<div class="vy-card text-muted" style="text-align:center;">No expenses in this period.</div>';
-    } else if (k === 'stock_val' || k === 'low_stock') {
-      const list = (k === 'low_stock' ? VX.db.getLowStockItems() : f.items.slice().sort((a, b) => VX.db.getItemValue(b) - VX.db.getItemValue(a)));
-      heroVal = VX.u.r2(list.reduce((s, it) => s + VX.db.getItemValue(it), 0));
-      heroSub = list.length + ' items — Tap any item to inspect full Stock Ledger & Bills';
-      heroCls = k === 'low_stock' ? 'red' : '';
-      bodyHtml = '<div class="vy-card">' + list.map(it => '<div class="drill-row" onclick="VX.app.openItem(\'' + it.id + '\')"><div><div style="font-weight:750;">' + VX.u.esc(it.name) + '</div><div class="text-muted" style="font-size:0.76rem;">Stock: <b class="' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + it.stock + ' ' + VX.u.esc(it.unit || 'Pcs') + '</b> • Pur: ' + VX.u.inr(it.purchasePrice) + '</div></div><strong class="num text-blue">' + VX.u.inr(VX.db.getItemValue(it)) + ' ›</strong></div>').join('') + '</div>';
-    } else if (k === 'cash_source') {
+      const list = f.invoices.filter(i => i.type === tType && (!arg || (i.date || '').startsWith(arg)) && (!q || (i.partyName || '').toLowerCase().includes(q) || (i.docNo || '').toLowerCase().includes(q))).slice().reverse();
+      return list.length ? list.map(i => '<div class="vy-txn-card" onclick="VX.app.openTxnDetail(\'invoice\',\'' + i.id + '\')"><div class="vy-txn-top"><div class="vy-txn-name">' + VX.u.esc(i.partyName) + '</div><div class="vy-txn-ref">#' + VX.u.esc(i.docNo) + '<br>' + VX.u.fmtDateVy(i.date) + '</div></div><div style="display:flex;justify-content:space-between;margin-top:8px;"><span>Total: <strong class="num">' + VX.u.inr(i.grandTotal) + '</strong></span><span>Bal: <strong class="num text-red">' + VX.u.inr(i.balanceDue) + '</strong> ›</span></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No matching bills.</div>';
+    }
+    if (k === 'month_expense' || k === 'exp_category' || k === 'all_expenses') {
+      const list = f.expenses.filter(e => (k === 'month_expense' ? (e.date || '').startsWith(arg) : (k === 'exp_category' ? (e.category || 'Other') === arg : true)) && (!q || (e.category || '').toLowerCase().includes(q) || (e.notes || '').toLowerCase().includes(q))).slice().reverse();
+      return list.length ? '<div class="vy-card">' + list.map(e => '<div class="drill-row" onclick="VX.app.openTxnDetail(\'expense\',\'' + e.id + '\')"><div><div style="font-weight:750;">' + VX.u.esc(e.category) + '</div><div class="text-muted" style="font-size:0.75rem;">' + VX.u.fmtDateVy(e.date) + ' • ' + VX.u.esc(e.mode || 'Cash') + (e.notes ? ' • ' + VX.u.esc(e.notes) : '') + '</div></div><strong class="num text-red">' + VX.u.inr(e.amount) + ' ›</strong></div>').join('') + '</div>' : '<div class="vy-card text-muted" style="text-align:center;">No matching expenses.</div>';
+    }
+    if (k === 'stock_val' || k === 'low_stock') {
+      const list = (k === 'low_stock' ? VX.db.getLowStockItems() : f.items.slice().sort((a, b) => VX.db.getItemValue(b) - VX.db.getItemValue(a))).filter(it => !q || it.name.toLowerCase().includes(q));
+      return '<div class="vy-card">' + list.map(it => '<div class="drill-row" onclick="VX.app.openItem(\'' + it.id + '\')"><div><div style="font-weight:750;">' + VX.u.esc(it.name) + '</div><div class="text-muted" style="font-size:0.75rem;">Stock: <b class="' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + it.stock + ' ' + VX.u.esc(it.unit || 'Pcs') + '</b> • Pur: ' + VX.u.inr(it.purchasePrice) + '</div></div><strong class="num text-blue">' + VX.u.inr(VX.db.getItemValue(it)) + ' ›</strong></div>').join('') + '</div>';
+    }
+    if (k === 'cash_source') {
       const list = [];
       if (arg === 'saleCash') f.invoices.filter(i => i.type === 'Sale' && VX.u.num(i.paidCash) > 0).forEach(i => list.push({ kind:'invoice', id:i.id, title:i.partyName + ' (#' + i.docNo + ')', date:i.date, amt:i.paidCash, sign:'+' }));
       else if (arg === 'payInCash') f.payments.filter(p => p.type === 'In' && (p.mode || 'Cash') === 'Cash').forEach(p => list.push({ kind:'payment', id:p.id, title:p.partyName + ' (#' + (p.refNo||'') + ')', date:p.date, amt:p.amount, sign:'+' }));
       else if (arg === 'payOutCash') f.payments.filter(p => p.type === 'Out' && (p.mode || 'Cash') === 'Cash').forEach(p => list.push({ kind:'payment', id:p.id, title:p.partyName, date:p.date, amt:p.amount, sign:'-' }));
       else if (arg === 'expCash') f.expenses.filter(e => (e.mode || 'Cash') === 'Cash').forEach(e => list.push({ kind:'expense', id:e.id, title:e.category + (e.notes ? ' • ' + e.notes : ''), date:e.date, amt:e.amount, sign:'-' }));
-      else if (arg === 'adjCash') (f.cashEntries || []).forEach(c => list.push({ kind:'cash', id:c.id, title:c.note || 'Manual Cash Adjustment', date:c.date, amt:c.amount, sign:c.type==='In'?'+':'-' }));
-      list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-      heroVal = VX.u.r2(list.reduce((s, x) => s + VX.u.num(x.amt), 0));
-      heroSub = list.length + ' cash transactions — Tap any row to view original voucher';
-      heroCls = arg.includes('Out') || arg === 'expCash' ? 'red' : 'green';
-      bodyHtml = list.length ? '<div class="vy-card">' + list.slice(0, 120).map(x => '<div class="drill-row" onclick="' + (x.kind !== 'cash' ? 'VX.app.openTxnDetail(\'' + x.kind + '\',\'' + x.id + '\')' : '') + '"><div><div style="font-weight:750;">' + VX.u.esc(x.title) + '</div><div class="text-muted" style="font-size:0.75rem;">' + VX.u.fmtDateVy(x.date) + ' • Cash</div></div><strong class="num ' + (x.sign === '+' ? 'text-green' : 'text-red') + '">' + x.sign + VX.u.inr(x.amt) + ' ›</strong></div>').join('') + '</div>' : '<div class="vy-card text-muted" style="text-align:center;">No entries.</div>';
+      else if (arg === 'adjCash') (f.cashEntries || []).forEach(c => list.push({ kind:'cash', id:c.id, title:c.note || 'Manual Adjustment', date:c.date, amt:c.amount, sign:c.type==='In'?'+':'-' }));
+      const fil = list.filter(x => !q || x.title.toLowerCase().includes(q)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      return fil.length ? '<div class="vy-card">' + fil.slice(0, 150).map(x => '<div class="drill-row" onclick="' + (x.kind !== 'cash' ? 'VX.app.openTxnDetail(\'' + x.kind + '\',\'' + x.id + '\')' : '') + '"><div><div style="font-weight:750;">' + VX.u.esc(x.title) + '</div><div class="text-muted" style="font-size:0.75rem;">' + VX.u.fmtDateVy(x.date) + ' • Cash</div></div><strong class="num ' + (x.sign === '+' ? 'text-green' : 'text-red') + '">' + x.sign + VX.u.inr(x.amt) + ' ›</strong></div>').join('') + '</div>' : '<div class="vy-card text-muted" style="text-align:center;">No matching entries.</div>';
     }
+    return '';
+  }
 
-    return renderSubHeader(drillSpec.title, 'Source Breakdown', '') +
+  function renderSourceDrill() {
+    if (!drillSpec) { screen = 'dashboard'; return renderDashboard(); }
+    const f = VX.db.firm(), k = drillSpec.kind, arg = drillSpec.arg || '';
+    let heroVal = 0, heroCls = '';
+    if (k === 'receivable') { heroVal = VX.u.r2(f.parties.reduce((s, p) => { const b = VX.db.getPartyBalance(p.id); return s + (b > 0.01 ? b : 0); }, 0)); heroCls = 'green'; }
+    else if (k === 'payable') { heroVal = VX.u.r2(f.parties.reduce((s, p) => { const b = VX.db.getPartyBalance(p.id); return s + (b < -0.01 ? Math.abs(b) : 0); }, 0)); heroCls = 'red'; }
+    else if (k === 'route_parties') { heroVal = VX.u.r2(f.parties.filter(p => (p.route || 'General') === arg).reduce((s, p) => s + VX.db.getPartyBalance(p.id), 0)); heroCls = 'green'; }
+    else if (k === 'month_sale' || k === 'all_sales') { heroVal = VX.u.r2(f.invoices.filter(i => i.type === 'Sale' && (!arg || (i.date || '').startsWith(arg))).reduce((s, i) => s + i.grandTotal, 0)); heroCls = 'green'; }
+    else if (k === 'month_purchase' || k === 'all_purchases') { heroVal = VX.u.r2(f.invoices.filter(i => i.type === 'Purchase' && (!arg || (i.date || '').startsWith(arg))).reduce((s, i) => s + i.grandTotal, 0)); heroCls = 'red'; }
+    else if (k === 'month_expense' || k === 'exp_category' || k === 'all_expenses') { heroVal = VX.u.r2(f.expenses.filter(e => (k === 'month_expense' ? (e.date || '').startsWith(arg) : (k === 'exp_category' ? (e.category || 'Other') === arg : true))).reduce((s, e) => s + e.amount, 0)); heroCls = 'red'; }
+    else if (k === 'stock_val') { heroVal = VX.db.getStockValue(); }
+    else if (k === 'low_stock') { heroVal = VX.u.r2(VX.db.getLowStockItems().reduce((s, it) => s + VX.db.getItemValue(it), 0)); heroCls = 'red'; }
+    else if (k === 'cash_source') { const cb = VX.db.getCashBreakdown(); heroVal = cb[arg] || 0; heroCls = (arg === 'payOutCash' || arg === 'expCash') ? 'red' : 'green'; }
+
+    return renderSubHeader(drillSpec.title, 'Tap any row to open original source', '') +
       '<main class="vy-content" style="padding-bottom:40px;">' +
-        '<div class="source-hero ' + heroCls + '"><div style="font-size:0.78rem;opacity:0.88;">Total Verified Amount</div><div class="num" style="font-size:1.65rem;font-weight:900;margin:2px 0;">' + VX.u.inr(heroVal) + '</div><div style="font-size:0.76rem;opacity:0.9;">' + VX.u.esc(heroSub) + '</div></div>' +
-        bodyHtml +
+        '<div class="source-hero ' + heroCls + '"><div style="font-size:0.78rem;opacity:0.88;">Total Verified Amount</div><div class="num" style="font-size:1.6rem;font-weight:900;">' + VX.u.inr(heroVal) + '</div></div>' +
+        '<div class="vy-search-box" style="margin-bottom:12px;">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search in this list..." value="' + VX.u.esc(drillQ) + '" oninput="VX.app.setDrillQ(this.value)"></div>' +
+        '<div id="vy-drill-list">' + buildDrillRowsHTML() + '</div>' +
       '</main>';
   }
 
-  /* ==================== SCREEN 5: DEEP TRANSACTION SOURCE VOUCHER VIEW ==================== */
+  /* ==================== SCREEN 6-10: VOUCHER, ITEM LEDGER, PARTY LEDGER, CASHBOOK, REPORTS, MENU, SETTINGS, PROFILE, SYNC ==================== */
   function renderTxnDetail() {
     const f = VX.db.firm();
     if (activeTxnKind === 'invoice') {
-      const inv = f.invoices.find(x => x.id === activeTxnId);
-      if (!inv) { goBack(false); return ''; }
-      return renderSubHeader(inv.type + ' #' + inv.docNo, VX.u.fmtDateVy(inv.date), '<button class="btn btn-outline btn-xs" onclick="VX.app.editInv(\'' + inv.id + '\')">Edit</button>') +
+      const inv = f.invoices.find(x => x.id === activeTxnId); if (!inv) { goBack(false); return ''; }
+      return renderSubHeader(inv.type + ' #' + inv.docNo, VX.u.fmtDateVy(inv.date) + (inv.time ? ' • ' + inv.time : ''), '<button class="btn btn-outline btn-xs" onclick="VX.app.editInv(\'' + inv.id + '\')">Edit</button>') +
         '<main class="vy-content" style="padding-bottom:92px;">' +
-          '<div class="source-hero ' + (inv.type === 'Sale' ? 'green' : (inv.type === 'Purchase' ? 'red' : '')) + '">' +
-            '<div style="display:flex;justify-content:space-between;align-items:flex-start;"><div><div style="font-size:0.75rem;opacity:0.86;">' + VX.u.esc(inv.type) + ' • #' + VX.u.esc(inv.docNo) + '</div><div style="font-size:1.55rem;font-weight:900;margin-top:2px;" class="num">' + VX.u.inr(inv.grandTotal) + '</div></div><span class="vy-chip" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">' + VX.u.esc(inv.paymentMode || 'Credit') + '</span></div>' +
-            '<div style="display:flex;gap:20px;margin-top:10px;font-size:0.82rem;"><span>Paid: <b>' + VX.u.inr(inv.paidTotal) + '</b></span><span>Balance: <b>' + VX.u.inr(inv.balanceDue) + '</b></span></div>' +
-          '</div>' +
-          '<div class="vy-card">' +
-            '<div class="drill-row" onclick="' + (inv.partyId ? 'VX.app.openParty(\'' + inv.partyId + '\')' : '') + '"><div><div class="vy-m-lbl">Party Account (Tap for Ledger)</div><div style="font-weight:800;font-size:0.96rem;">' + VX.u.esc(inv.partyName) + '</div><div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(inv.route || 'General') + (inv.partyPhone ? ' • ' + VX.u.esc(inv.partyPhone) : '') + '</div></div>' + (inv.partyId ? '<span class="drill-hint">Open Ledger ›</span>' : '') + '</div>' +
-            (inv.notes ? '<div style="padding-top:8px;font-size:0.82rem;" class="text-muted"><b>Notes:</b> ' + VX.u.esc(inv.notes) + '</div>' : '') +
-          '</div>' +
-          '<div class="vy-card">' +
-            '<div class="vy-card-head"><h3 class="vy-card-title">Billed Items (' + (inv.items || []).length + ') — Tap Item for Stock Ledger</h3></div>' +
-            (inv.items || []).map((li, idx) => '<div class="drill-row" onclick="' + (li.itemId ? 'VX.app.openItem(\'' + li.itemId + '\')' : '') + '"><div><div style="font-weight:750;">' + (idx + 1) + '. ' + VX.u.esc(li.name) + '</div><div class="text-muted" style="font-size:0.76rem;">Qty: <b>' + li.qty + ' ' + VX.u.esc(li.unit || 'Pcs') + '</b>' + (li.freeQty ? ' (+' + li.freeQty + ' Free)' : '') + ' × ' + VX.u.inr(li.rate) + (li.discPct ? ' (-' + li.discPct + '%)' : '') + '</div></div><div style="text-align:right;"><strong class="num">' + VX.u.inr(li.total) + '</strong>' + (li.itemId ? '<div class="drill-hint">Stock ›</div>' : '') + '</div></div>').join('') +
-            (inv.billDiscount > 0 ? '<div style="display:flex;justify-content:space-between;padding-top:8px;font-size:0.84rem;"><span>Bill Discount</span><span class="num text-red">-' + VX.u.inr(inv.billDiscount) + '</span></div>' : '') +
-            (inv.totalTax > 0 ? '<div style="display:flex;justify-content:space-between;padding-top:6px;font-size:0.84rem;"><span>Total GST</span><span class="num">' + VX.u.inr(inv.totalTax) + '</span></div>' : '') +
-          '</div>' +
+          '<div class="source-hero ' + (inv.type === 'Sale' ? 'green' : (inv.type === 'Purchase' ? 'red' : '')) + '"><div style="display:flex;justify-content:space-between;"><div><div style="font-size:0.75rem;opacity:0.86;">' + VX.u.esc(inv.type) + ' • #' + VX.u.esc(inv.docNo) + '</div><div class="num" style="font-size:1.55rem;font-weight:900;">' + VX.u.inr(inv.grandTotal) + '</div></div><span class="vy-chip" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">' + VX.u.esc(inv.paymentMode || 'Credit') + '</span></div><div style="display:flex;gap:18px;margin-top:8px;font-size:0.82rem;"><span>Paid: <b>' + VX.u.inr(inv.paidTotal) + '</b></span><span>Balance: <b>' + VX.u.inr(inv.balanceDue) + '</b></span></div></div>' +
+          '<div class="vy-card"><div class="drill-row" onclick="' + (inv.partyId ? 'VX.app.openParty(\'' + inv.partyId + '\')' : '') + '"><div><div class="vy-m-lbl">Party Account</div><div style="font-weight:800;">' + VX.u.esc(inv.partyName) + '</div><div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(inv.route || 'General') + (inv.partyPhone ? ' • ' + VX.u.esc(inv.partyPhone) : '') + '</div></div>' + (inv.partyId ? '<span class="drill-hint">Open Ledger ›</span>' : '') + '</div>' + (inv.poNumber ? '<div class="text-muted" style="font-size:0.78rem;padding-top:6px;">PO: #' + VX.u.esc(inv.poNumber) + (inv.poDate ? ' (' + VX.u.fmtDateVy(inv.poDate) + ')' : '') + '</div>' : '') + (inv.notes ? '<div class="text-muted" style="font-size:0.8rem;padding-top:6px;"><b>Notes:</b> ' + VX.u.esc(inv.notes) + '</div>' : '') + '</div>' +
+          '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Billed Items (' + (inv.items || []).length + ')</h3></div>' + ((inv.items || []).length ? inv.items.map((li, idx) => '<div class="drill-row" onclick="' + (li.itemId ? 'VX.app.openItem(\'' + li.itemId + '\')' : '') + '"><div><div style="font-weight:750;">' + (idx + 1) + '. ' + VX.u.esc(li.name) + '</div><div class="text-muted" style="font-size:0.76rem;">Qty: <b>' + li.qty + ' ' + VX.u.esc(li.unit || 'Pcs') + '</b>' + (li.freeQty ? ' (+' + li.freeQty + ' Free)' : '') + ' × ' + VX.u.inr(li.rate) + '</div></div><div style="text-align:right;"><strong class="num">' + VX.u.inr(li.total) + '</strong>' + (li.itemId ? '<div class="drill-hint">Stock ›</div>' : '') + '</div></div>').join('') : '<div class="text-muted" style="font-size:0.84rem;">Direct Amount Entry (No line items)</div>') + '</div>' +
           (['Estimate','Challan','Sale Order'].includes(inv.type) ? '<button class="btn btn-blue btn-block" style="margin-bottom:10px;" onclick="VX.app.convertToSale(\'' + inv.id + '\')">Convert to Sale Invoice</button>' : '') +
-          '<button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteTxn(\'invoice\',\'' + inv.id + '\')">🗑️ Delete Bill (to Recycle Bin)</button>' +
-        '</main>' +
-        '<div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.printTxn(\'invoice\',\'' + inv.id + '\')">🖨️ Print / PDF</button><button class="vy-bs-save" style="background:#16a34a;" onclick="VX.app.shareTxn(\'invoice\',\'' + inv.id + '\')">📲 WhatsApp</button></div>';
+          '<button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteTxn(\'invoice\',\'' + inv.id + '\')">🗑️ Delete Bill</button>' +
+        '</main><div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.printTxn(\'invoice\',\'' + inv.id + '\')">🖨️ Print / PDF</button><button class="vy-bs-save" style="background:#16a34a;" onclick="VX.app.shareTxn(\'invoice\',\'' + inv.id + '\')">📲 WhatsApp</button></div>';
     }
     if (activeTxnKind === 'payment') {
-      const p = f.payments.find(x => x.id === activeTxnId);
-      if (!p) { goBack(false); return ''; }
+      const p = f.payments.find(x => x.id === activeTxnId); if (!p) { goBack(false); return ''; }
       return renderSubHeader((p.type === 'In' ? 'Payment-In' : 'Payment-Out') + (p.refNo ? ' #' + p.refNo : ''), VX.u.fmtDateVy(p.date), '<button class="btn btn-outline btn-xs" onclick="VX.app.openPaymentModal(\'' + p.type + '\',\'' + (p.partyId || '') + '\',\'' + p.id + '\')">Edit</button>') +
-        '<main class="vy-content" style="padding-bottom:92px;">' +
-          '<div class="source-hero ' + (p.type === 'In' ? 'green' : 'red') + '"><div style="font-size:0.76rem;opacity:0.88;">' + (p.type === 'In' ? 'Payment Received' : 'Payment Made') + ' • ' + VX.u.esc(p.mode || 'Cash') + '</div><div class="num" style="font-size:1.65rem;font-weight:900;margin-top:2px;">' + VX.u.inr(p.amount) + '</div><div style="font-size:0.78rem;margin-top:4px;">Date: ' + VX.u.fmtDateVy(p.date) + '</div></div>' +
-          '<div class="vy-card">' +
-            '<div class="drill-row" onclick="' + (p.partyId ? 'VX.app.openParty(\'' + p.partyId + '\')' : '') + '"><div><div class="vy-m-lbl">Party Account</div><div style="font-weight:800;">' + VX.u.esc(p.partyName) + '</div></div>' + (p.partyId ? '<span class="drill-hint">Open Ledger ›</span>' : '') + '</div>' +
-            '<div style="padding-top:10px;font-size:0.84rem;" class="text-muted"><b>Mode:</b> ' + VX.u.esc(p.mode || 'Cash') + '<br><b>Receipt No:</b> #' + VX.u.esc(p.refNo || '-') + (p.notes ? '<br><b>Notes:</b> ' + VX.u.esc(p.notes) : '') + '</div>' +
-          '</div>' +
-          '<button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteTxn(\'payment\',\'' + p.id + '\')">🗑️ Delete Payment</button>' +
-        '</main>' +
-        '<div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.printTxn(\'payment\',\'' + p.id + '\')">🖨️ Print Receipt</button><button class="vy-bs-save" style="background:#16a34a;" onclick="VX.app.shareTxn(\'payment\',\'' + p.id + '\')">📲 WhatsApp</button></div>';
+        '<main class="vy-content" style="padding-bottom:92px;"><div class="source-hero ' + (p.type === 'In' ? 'green' : 'red') + '"><div style="font-size:0.76rem;opacity:0.88;">' + (p.type === 'In' ? 'Payment Received' : 'Payment Made') + ' • ' + VX.u.esc(p.mode || 'Cash') + '</div><div class="num" style="font-size:1.6rem;font-weight:900;">' + VX.u.inr(p.amount) + '</div></div><div class="vy-card"><div class="drill-row" onclick="' + (p.partyId ? 'VX.app.openParty(\'' + p.partyId + '\')' : '') + '"><div><div class="vy-m-lbl">Party Account</div><div style="font-weight:800;">' + VX.u.esc(p.partyName) + '</div></div>' + (p.partyId ? '<span class="drill-hint">Open Ledger ›</span>' : '') + '</div><div style="padding-top:10px;font-size:0.84rem;" class="text-muted"><b>Mode:</b> ' + VX.u.esc(p.mode || 'Cash') + '<br><b>Receipt:</b> #' + VX.u.esc(p.refNo || '-') + (p.notes ? '<br><b>Notes:</b> ' + VX.u.esc(p.notes) : '') + '</div></div><button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteTxn(\'payment\',\'' + p.id + '\')">🗑️ Delete Payment</button></main><div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.printTxn(\'payment\',\'' + p.id + '\')">🖨️ Print</button><button class="vy-bs-save" style="background:#16a34a;" onclick="VX.app.shareTxn(\'payment\',\'' + p.id + '\')">📲 WhatsApp</button></div>';
     }
-    const e = f.expenses.find(x => x.id === activeTxnId);
-    if (!e) { goBack(false); return ''; }
+    const e = f.expenses.find(x => x.id === activeTxnId); if (!e) { goBack(false); return ''; }
     return renderSubHeader('Expense Voucher', VX.u.fmtDateVy(e.date), '<button class="btn btn-outline btn-xs" onclick="VX.app.openExpenseModal(\'' + e.id + '\')">Edit</button>') +
-      '<main class="vy-content" style="padding-bottom:92px;">' +
-        '<div class="source-hero red"><div style="font-size:0.76rem;opacity:0.88;">' + VX.u.esc(e.category) + ' • ' + VX.u.esc(e.mode || 'Cash') + '</div><div class="num" style="font-size:1.65rem;font-weight:900;margin-top:2px;">' + VX.u.inr(e.amount) + '</div><div style="font-size:0.78rem;margin-top:4px;">Date: ' + VX.u.fmtDateVy(e.date) + '</div></div>' +
-        '<div class="vy-card"><div class="vy-m-lbl">Details / Notes</div><div style="font-size:0.9rem;margin-top:4px;">' + VX.u.esc(e.notes || 'No extra notes') + '</div></div>' +
-        '<button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteTxn(\'expense\',\'' + e.id + '\')">🗑️ Delete Expense</button>' +
-      '</main>' +
-      '<div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.printTxn(\'expense\',\'' + e.id + '\')">🖨️ Print Voucher</button><button class="vy-bs-save" onclick="VX.app.openExpenseModal(\'' + e.id + '\')">✏️ Edit</button></div>';
+      '<main class="vy-content" style="padding-bottom:92px;"><div class="source-hero red"><div style="font-size:0.76rem;opacity:0.88;">' + VX.u.esc(e.category) + ' • ' + VX.u.esc(e.mode || 'Cash') + '</div><div class="num" style="font-size:1.6rem;font-weight:900;">' + VX.u.inr(e.amount) + '</div></div><div class="vy-card"><div class="vy-m-lbl">Details</div><div style="font-size:0.9rem;margin-top:4px;">' + VX.u.esc(e.notes || 'No notes') + '</div></div><button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteTxn(\'expense\',\'' + e.id + '\')">🗑️ Delete Expense</button></main><div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.printTxn(\'expense\',\'' + e.id + '\')">🖨️ Print</button><button class="vy-bs-save" onclick="VX.app.openExpenseModal(\'' + e.id + '\')">✏️ Edit</button></div>';
   }
 
-  /* ==================== SCREEN 6: DEEP ITEM STOCK LEDGER VIEW ==================== */
   function renderItemDetail() {
-    const f = VX.db.firm(), it = f.items.find(x => x.id === activeItemId);
-    if (!it) { goBack(false); return ''; }
+    const f = VX.db.firm(), it = f.items.find(x => x.id === activeItemId); if (!it) { goBack(false); return ''; }
     const ledger = VX.db.getItemLedger(it.id);
-    const cRates = Object.entries(f.partyRates || {}).filter(([k]) => k.endsWith('__' + it.id)).map(([k, rate]) => {
-      const pid = k.split('__')[0], p = f.parties.find(x => x.id === pid);
-      return p ? { p, rate } : null;
-    }).filter(Boolean);
-
+    const cRates = Object.entries(f.partyRates || {}).filter(([k]) => k.endsWith('__' + it.id)).map(([k, rate]) => { const p = f.parties.find(x => x.id === k.split('__')[0]); return p ? { p, rate } : null; }).filter(Boolean);
     return renderSubHeader(it.name, (it.category || 'General') + ' • ' + (it.unit || 'Pcs'), '<button class="btn btn-outline btn-xs" onclick="VX.app.openItemModal(\'' + it.id + '\')">Edit</button>') +
       '<main class="vy-content" style="padding-bottom:92px;">' +
-        '<div class="vy-card">' +
-          '<div class="vy-grid-2" style="margin-bottom:10px;">' +
-            '<div class="vy-sub-box"><div class="vy-m-lbl">Sale Price</div><div class="vy-m-val num">' + VX.u.inr(it.salePrice) + '</div></div>' +
-            '<div class="vy-sub-box"><div class="vy-m-lbl">Purchase Price</div><div class="vy-m-val num">' + VX.u.inr(it.purchasePrice) + '</div></div>' +
-            '<div class="vy-sub-box"><div class="vy-m-lbl">In Stock (' + VX.u.esc(it.unit || 'Pcs') + ')</div><div class="vy-m-val num ' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + it.stock + '</div></div>' +
-            '<div class="vy-sub-box"><div class="vy-m-lbl">Stock Value</div><div class="vy-m-val num text-blue">' + VX.u.inr(VX.db.getItemValue(it)) + '</div></div>' +
-          '</div>' +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-            '<button class="btn btn-green btn-sm" onclick="VX.app.openStockAdjModal(\'' + it.id + '\',1)">+ Add Stock</button>' +
-            '<button class="btn btn-red btn-sm" onclick="VX.app.openStockAdjModal(\'' + it.id + '\',-1)">- Reduce Stock</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="vy-card">' +
-          '<div class="vy-card-head"><h3 class="vy-card-title">Stock Source Movements (' + ledger.length + ')</h3></div>' +
-          (ledger.length ? ledger.slice(0, 60).map(l => '<div class="drill-row" onclick="' + (l.kind === 'invoice' && l.id ? 'VX.app.openTxnDetail(\'invoice\',\'' + l.id + '\')' : '') + '"><div><div style="font-weight:750;">' + VX.u.esc(l.title) + '</div><div class="text-muted" style="font-size:0.75rem;">' + VX.u.fmtDateVy(l.date) + ' • ' + VX.u.esc(l.party) + ' • Rate: ' + VX.u.inr(l.rate) + '</div></div><div style="text-align:right;"><strong class="num ' + (l.delta >= 0 ? 'text-green' : 'text-red') + '">' + (l.delta >= 0 ? '+' : '') + l.delta + (l.kind === 'invoice' ? ' ›' : '') + '</strong><div class="text-muted" style="font-size:0.7rem;">Bal: ' + l.run + '</div></div></div>').join('') : '<div class="text-muted" style="font-size:0.84rem;">No stock movements yet.</div>') +
-        '</div>' +
-        (cRates.length ? '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Party Custom Sale Rates (' + cRates.length + ')</h3></div>' + cRates.slice(0, 20).map(x => '<div class="drill-row" onclick="VX.app.openParty(\'' + x.p.id + '\')"><span>' + VX.u.esc(x.p.name) + '</span><strong class="num text-blue">' + VX.u.inr(x.rate) + ' ›</strong></div>').join('') + '</div>' : '') +
-      '</main>' +
-      '<div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:#16a34a;color:#fff;" onclick="VX.app.shareItemWA(\'' + it.id + '\')">📲 Share Item</button><button class="vy-bs-save" onclick="VX.app.openItemModal(\'' + it.id + '\')">✏️ Edit Item</button></div>';
+        '<div class="vy-card"><div class="vy-grid-2" style="margin-bottom:10px;"><div class="vy-sub-box"><div class="vy-m-lbl">Sale Price</div><div class="vy-m-val num">' + VX.u.inr(it.salePrice) + '</div></div><div class="vy-sub-box"><div class="vy-m-lbl">Purchase Price</div><div class="vy-m-val num">' + VX.u.inr(it.purchasePrice) + '</div></div><div class="vy-sub-box"><div class="vy-m-lbl">In Stock</div><div class="vy-m-val num ' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + it.stock + ' ' + VX.u.esc(it.unit || 'Pcs') + '</div></div><div class="vy-sub-box"><div class="vy-m-lbl">Stock Value</div><div class="vy-m-val num text-blue">' + VX.u.inr(VX.db.getItemValue(it)) + '</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-green btn-sm" onclick="VX.app.openStockAdjModal(\'' + it.id + '\',1)">+ Add Stock</button><button class="btn btn-red btn-sm" onclick="VX.app.openStockAdjModal(\'' + it.id + '\',-1)">- Reduce Stock</button></div></div>' +
+        '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Stock Ledger (' + ledger.length + ')</h3></div>' + (ledger.length ? ledger.slice(0, 60).map(l => '<div class="drill-row" onclick="' + (l.kind === 'invoice' && l.id ? 'VX.app.openTxnDetail(\'invoice\',\'' + l.id + '\')' : '') + '"><div><div style="font-weight:750;">' + VX.u.esc(l.title) + '</div><div class="text-muted" style="font-size:0.75rem;">' + VX.u.fmtDateVy(l.date) + ' • ' + VX.u.esc(l.party) + ' • Rate: ' + VX.u.inr(l.rate) + '</div></div><div style="text-align:right;"><strong class="num ' + (l.delta >= 0 ? 'text-green' : 'text-red') + '">' + (l.delta >= 0 ? '+' : '') + l.delta + (l.kind === 'invoice' ? ' ›' : '') + '</strong><div class="text-muted" style="font-size:0.7rem;">Bal: ' + l.run + '</div></div></div>').join('') : '<div class="text-muted">No stock movements.</div>') + '</div>' +
+        (cRates.length ? '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Party Custom Rates (' + cRates.length + ')</h3></div>' + cRates.slice(0, 20).map(x => '<div class="drill-row" onclick="VX.app.openParty(\'' + x.p.id + '\')"><span>' + VX.u.esc(x.p.name) + '</span><strong class="num text-blue">' + VX.u.inr(x.rate) + ' ›</strong></div>').join('') + '</div>' : '') +
+        '<button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteItem(\'' + it.id + '\')">🗑️ Delete Item</button>' +
+      '</main><div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:#16a34a;color:#fff;" onclick="VX.app.shareItemWA(\'' + it.id + '\')">📲 Share</button><button class="vy-bs-save" onclick="VX.app.openItemModal(\'' + it.id + '\')">✏️ Edit Item</button></div>';
   }
 
-  /* ==================== SCREEN 7: DEEP PARTY LEDGER VIEW ==================== */
   function buildPartyTxns(p) {
     const f = VX.db.firm(), txns = [];
     if (VX.u.num(p.openingBal) !== 0) txns.push({ kind:'', id:'', date:'0000-00-00', d:'Opening', title:'Opening Balance', dr:p.openingBal > 0 ? p.openingBal : 0, cr:p.openingBal < 0 ? Math.abs(p.openingBal) : 0 });
@@ -1176,64 +1329,38 @@ VX.app = (function() {
   }
 
   function renderPartyDetail() {
-    const f = VX.db.firm(), p = f.parties.find(x => x.id === activePartyId);
-    if (!p) { goBack(false); return ''; }
+    const f = VX.db.firm(), p = f.parties.find(x => x.id === activePartyId); if (!p) { goBack(false); return ''; }
     const bal = VX.db.getPartyBalance(p.id), txns = buildPartyTxns(p);
-
     return renderSubHeader(p.name, (p.route || 'General') + (p.phone ? ' • ' + p.phone : ''), '<div style="display:flex;gap:4px;">' + (p.phone ? '<a class="vy-icon-btn" href="tel:' + VX.u.esc(p.phone) + '" style="color:var(--green);">' + VX.ico('phone', 'svg-sm') + '</a>' : '') + '<button class="vy-icon-btn" onclick="VX.app.openPartyModal(\'' + p.id + '\')">' + VX.ico('edit', 'svg-sm') + '</button></div>') +
       '<main class="vy-content" style="padding-bottom:92px;">' +
-        '<div class="source-hero ' + (bal >= 0 ? 'green' : 'red') + '">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;">' +
-            '<div><div style="font-size:0.78rem;opacity:0.9;">' + (bal > 0.01 ? "You'll Get" : (bal < -0.01 ? "You'll Give" : 'Settled')) + '</div><div class="num" style="font-size:1.55rem;font-weight:900;">' + VX.u.inr(Math.abs(bal)) + '</div></div>' +
-            '<div style="display:flex;gap:6px;"><button class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="VX.app.sendPartyReminder(\'' + p.id + '\')">WhatsApp</button><button class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="VX.app.printPartyStatement(\'' + p.id + '\')">PDF</button></div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="vy-card">' +
-          '<div class="vy-card-head"><h3 class="vy-card-title">Transactions (' + txns.length + ') — Tap Any Row for Source</h3></div>' +
-          (txns.length ? txns.slice().reverse().map(t => '<div class="drill-row" onclick="' + (t.kind ? 'VX.app.openTxnDetail(\'' + t.kind + '\',\'' + t.id + '\')' : '') + '"><div><div style="font-weight:750;">' + VX.u.esc(t.title) + '</div><div class="text-muted" style="font-size:0.75rem;">' + t.d + ' • Running Bal: ' + VX.u.inr(Math.abs(t.run)) + '</div></div><div style="text-align:right;">' + (t.dr > 0 ? '<div class="text-red num">-' + VX.u.inr(t.dr) + '</div>' : '') + (t.cr > 0 ? '<div class="text-green num">+' + VX.u.inr(t.cr) + '</div>' : '') + (t.kind ? '<div class="drill-hint">Voucher ›</div>' : '') + '</div></div>').join('') : '<div class="text-muted" style="text-align:center;padding:18px;">No transactions yet.</div>') +
-        '</div>' +
+        '<div class="source-hero ' + (bal >= 0 ? 'green' : 'red') + '"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:0.78rem;opacity:0.9;">' + (bal > 0.01 ? "You'll Get" : (bal < -0.01 ? "You'll Give" : 'Settled')) + '</div><div class="num" style="font-size:1.55rem;font-weight:900;">' + VX.u.inr(Math.abs(bal)) + '</div></div><div style="display:flex;gap:6px;"><button class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="VX.app.sendPartyReminder(\'' + p.id + '\')">WhatsApp</button><button class="btn btn-sm" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="VX.app.printPartyStatement(\'' + p.id + '\')">PDF</button></div></div></div>' +
+        '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Ledger (' + txns.length + ') — Tap for Voucher</h3></div>' + (txns.length ? txns.slice().reverse().map(t => '<div class="drill-row" onclick="' + (t.kind ? 'VX.app.openTxnDetail(\'' + t.kind + '\',\'' + t.id + '\')' : '') + '"><div><div style="font-weight:750;">' + VX.u.esc(t.title) + '</div><div class="text-muted" style="font-size:0.75rem;">' + t.d + ' • Bal: ' + VX.u.inr(Math.abs(t.run)) + '</div></div><div style="text-align:right;">' + (t.dr > 0 ? '<div class="text-red num">-' + VX.u.inr(t.dr) + '</div>' : '') + (t.cr > 0 ? '<div class="text-green num">+' + VX.u.inr(t.cr) + '</div>' : '') + (t.kind ? '<div class="drill-hint">Voucher ›</div>' : '') + '</div></div>').join('') : '<div class="text-muted" style="text-align:center;padding:18px;">No transactions yet.</div>') + '</div>' +
         '<button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteParty(\'' + p.id + '\')">🗑️ Delete Party</button>' +
-      '</main>' +
-      '<div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.openTxnForm(\'Sale\',\'' + p.id + '\')">+ Add Sale</button><button class="vy-bs-save" style="background:var(--green);" onclick="VX.app.openPaymentModal(\'In\',\'' + p.id + '\')">+ Payment-In</button></div>';
+      '</main><div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.openTxnForm(\'Sale\',\'' + p.id + '\')">+ Add Sale</button><button class="vy-bs-save" style="background:var(--green);" onclick="VX.app.openPaymentModal(\'In\',\'' + p.id + '\')">+ Payment-In</button></div>';
   }
 
-  /* ==================== SCREEN 8: DEEP CASH IN-HAND SOURCE LEDGER ==================== */
   function renderCashBook() {
     const cb = VX.db.getCashBreakdown();
-    const rows = allTransactions().filter(t => {
-      if (t.kind === 'invoice') return VX.u.num(t.raw.paidCash) > 0;
-      if (t.kind === 'payment' || t.kind === 'expense') return (t.raw.mode || 'Cash') === 'Cash';
-      return false;
-    }).slice(0, 70);
-
-    return renderSubHeader('Cash In-Hand', 'Tap any source to inspect bills', '<button class="btn btn-blue btn-xs" onclick="VX.app.openCashAdjModal()">± Adjust</button>') +
+    const rows = allTransactions().filter(t => t.kind === 'invoice' ? VX.u.num(t.raw.paidCash) > 0 : (t.raw.mode || 'Cash') === 'Cash').slice(0, 70);
+    return renderSubHeader('Cash In-Hand', 'Tap any source for exact bills', '<button class="btn btn-blue btn-xs" onclick="VX.app.openCashAdjModal()">± Adjust</button>') +
       '<main class="vy-content" style="padding-bottom:40px;">' +
-        '<div class="source-hero green"><div style="font-size:0.78rem;opacity:0.9;">Verified Cash In-Hand Balance</div><div class="num" style="font-size:1.65rem;font-weight:900;">' + VX.u.inr(cb.net) + '</div><div style="font-size:0.76rem;opacity:0.9;margin-top:3px;">Total Cash In: ' + VX.u.inr(cb.totalIn) + ' • Total Cash Out: ' + VX.u.inr(cb.totalOut) + '</div></div>' +
-        '<div class="vy-card">' +
-          '<div class="vy-card-head"><h3 class="vy-card-title">Where Did Cash Come From? (Tap Source)</h3></div>' +
+        '<div class="source-hero green"><div style="font-size:0.78rem;opacity:0.9;">Verified Cash In-Hand</div><div class="num" style="font-size:1.65rem;font-weight:900;">' + VX.u.inr(cb.net) + '</div><div style="font-size:0.76rem;opacity:0.9;margin-top:3px;">In: ' + VX.u.inr(cb.totalIn) + ' • Out: ' + VX.u.inr(cb.totalOut) + '</div></div>' +
+        '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Cash Source Breakdown</h3></div>' +
           '<div class="drill-row" onclick="VX.app.openDrill(\'cash_source\',\'Cash From Sales\',\'saleCash\')"><span>+ Cash from Sale Bills</span><strong class="num text-green">+' + VX.u.inr(cb.saleCash) + ' ›</strong></div>' +
-          '<div class="drill-row" onclick="VX.app.openDrill(\'cash_source\',\'Cash From Payment-In\',\'payInCash\')"><span>+ Cash from Payment-In (Ugaahi)</span><strong class="num text-green">+' + VX.u.inr(cb.payInCash) + ' ›</strong></div>' +
+          '<div class="drill-row" onclick="VX.app.openDrill(\'cash_source\',\'Cash From Payment-In\',\'payInCash\')"><span>+ Cash from Payment-In</span><strong class="num text-green">+' + VX.u.inr(cb.payInCash) + ' ›</strong></div>' +
           '<div class="drill-row" onclick="VX.app.openDrill(\'cash_source\',\'Cash Paid (Payment-Out)\',\'payOutCash\')"><span>- Cash Paid (Payment-Out)</span><strong class="num text-red">-' + VX.u.inr(cb.payOutCash) + ' ›</strong></div>' +
           '<div class="drill-row" onclick="VX.app.openDrill(\'cash_source\',\'Cash Paid for Expenses\',\'expCash\')"><span>- Cash Paid for Expenses</span><strong class="num text-red">-' + VX.u.inr(cb.expCash) + ' ›</strong></div>' +
-          ((cb.adjIn > 0 || cb.adjOut > 0) ? '<div class="drill-row" onclick="VX.app.openDrill(\'cash_source\',\'Manual Cash Adjustments\',\'adjCash\')"><span>± Manual Cash Adjustments</span><strong class="num">' + VX.u.inr(cb.adjIn - cb.adjOut) + ' ›</strong></div>' : '') +
+          ((cb.adjIn > 0 || cb.adjOut > 0) ? '<div class="drill-row" onclick="VX.app.openDrill(\'cash_source\',\'Manual Adjustments\',\'adjCash\')"><span>± Manual Adjustments</span><strong class="num">' + VX.u.inr(cb.adjIn - cb.adjOut) + ' ›</strong></div>' : '') +
         '</div>' +
-        '<div class="vy-card">' +
-          '<div class="vy-card-head"><h3 class="vy-card-title">Recent Cash Entries (Tap for Voucher)</h3></div>' +
-          rows.map(r => {
-            const isIn = (r.type === 'Sale' || r.type === 'Payment-In' || r.type === 'Purchase Return');
-            const amt = r.kind === 'invoice' ? r.raw.paidCash : r.total;
-            return '<div class="drill-row" onclick="VX.app.openTxnDetail(\'' + r.kind + '\',\'' + r.id + '\')"><div><div style="font-weight:750;">' + VX.u.esc(r.name) + '</div><div class="text-muted" style="font-size:0.75rem;">' + VX.u.esc(r.type) + ' • ' + VX.u.fmtDateVy(r.date) + '</div></div><strong class="num ' + (isIn ? 'text-green' : 'text-red') + '">' + (isIn ? '+' : '-') + VX.u.inr(amt) + ' ›</strong></div>';
-          }).join('') +
-        '</div>' +
-      '</main>';
+        '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Recent Cash Entries</h3></div>' +
+          rows.map(r => { const isIn = (r.type === 'Sale' || r.type === 'Payment-In' || r.type === 'Purchase Return'), amt = r.kind === 'invoice' ? r.raw.paidCash : r.total; return '<div class="drill-row" onclick="VX.app.openTxnDetail(\'' + r.kind + '\',\'' + r.id + '\')"><div><div style="font-weight:750;">' + VX.u.esc(r.name) + '</div><div class="text-muted" style="font-size:0.75rem;">' + VX.u.esc(r.type) + ' • ' + VX.u.fmtDateVy(r.date) + '</div></div><strong class="num ' + (isIn ? 'text-green' : 'text-red') + '">' + (isIn ? '+' : '-') + VX.u.inr(amt) + ' ›</strong></div>'; }).join('') +
+        '</div></main>';
   }
 
-  /* ==================== SCREEN 9: MENU, SETTINGS, PROFILE, TXN FORM, REPORTS, LEDGERS, SYNC ==================== */
   function renderMenu() {
     const f = VX.db.firm(), cl = VX.db.state.cloud || {};
     const row = (ico, lbl, sub, act, right) => '<button class="vy-menu-row" onclick="' + act + '"><div class="vy-menu-left"><span style="color:var(--text-muted);display:flex;">' + VX.ico(ico) + '</span><div><div class="vy-menu-label">' + lbl + '</div>' + (sub ? '<div class="vy-menu-sub">' + VX.u.esc(sub) + '</div>' : '') + '</div></div>' + (right || '<span style="color:var(--blue);">' + VX.ico('chevR', 'svg-sm') + '</span>') + '</button>';
     const acc = (key, ico, lbl, sub, children) => row(ico, lbl, sub, "VX.app.toggleMenu('" + key + "')", '<span style="color:var(--blue);">' + VX.ico(menuOpen[key] ? 'chevU' : 'chevD', 'svg-sm') + '</span>') + (menuOpen[key] ? '<div class="vy-menu-sublist">' + children.map(([t, a]) => '<button class="vy-submenu-btn" onclick="' + a + '"><span>' + t + '</span><span>›</span></button>').join('') + '</div>' : '');
-
     return renderTopHeader() + '<main class="vy-content">' +
       '<div class="vy-menu-card"><div class="vy-menu-sec-hdr">My Business</div>' +
         acc('sale', 'rupee', 'Sale', '', [['Sale Invoices', "VX.app.openTxnForm('Sale')"],['Payment-In', "VX.app.openPaymentModal('In')"],['Sale Return / Credit Note', "VX.app.openTxnForm('Sale Return')"],['Estimate / Quotation', "VX.app.openTxnForm('Estimate')"],['Sale Order', "VX.app.openTxnForm('Sale Order')"],['Delivery Challan', "VX.app.openTxnForm('Challan')"]]) +
@@ -1253,7 +1380,7 @@ VX.app = (function() {
       '<div class="vy-menu-card"><div class="vy-menu-sec-hdr">Important Utilities</div>' +
         row('sync', 'Sync &amp; Share', f.phone || 'Cloud Sync', "VX.app.goRoot('sync')", '<div style="display:flex;align-items:center;gap:8px;"><span class="' + (cl.enabled ? 'vy-on-pill' : 'vy-off-pill') + '">' + (cl.enabled ? 'ON' : 'OFF') + '</span><span style="color:var(--blue);">' + VX.ico('chevR', 'svg-sm') + '</span></div>') +
         row('gear', 'Manage Companies', VX.db.state.firms.length + ' company', "VX.app.openManageCompanies()") +
-        acc('backup', 'db', 'Backup/Restore', cl.lastDailyBackupDate ? ('Last: ' + VX.u.fmtDateVy(cl.lastDailyBackupDate)) : 'Vyapar .vyb & .vxbackup', [['📥 Restore .vyb / .vxbackup', "VX.app.goRoot('sync')"],['💾 Download .vxbackup', "VX.db.downloadBackup()"],['🔄 Clear App Cache (Safe)', "VX.pwa.clearCache()"]]) +
+        acc('backup', 'db', 'Backup/Restore', cl.lastDailyBackupDate ? ('Last: ' + VX.u.fmtDateVy(cl.lastDailyBackupDate)) : '.vyb & .vxbackup', [['📥 Restore .vyb / .vxbackup', "VX.app.goRoot('sync')"],['💾 Download .vxbackup', "VX.db.downloadBackup()"],['🔄 Clear App Cache', "VX.pwa.clearCache()"]]) +
         acc('utilities', 'bag', 'Utilities', '', [['Verify My Data (0-Error Audit)', "VX.app.verifyData()"],['Recycle Bin (' + (f.trash || []).length + ')', "VX.app.navTo('trash')"],['Print Route Beat Sheet', "VX.app.printBeatSheet()"],['Export All Items CSV', "VX.app.exportItemsCSV()"]]) +
       '</div>' +
       '<div class="vy-menu-card"><div class="vy-menu-sec-hdr">Others</div>' +
@@ -1262,27 +1389,21 @@ VX.app = (function() {
         row('shop', 'Install Mobile App', VX.pwa.isInstalled() ? 'Installed ✓' : 'Add to Home Screen', "VX.pwa.triggerInstall()") +
         row('exit', 'Exit App', 'Safe Exit Confirmation', "VX.app.showExitConfirm()") +
       '</div>' +
-      '<div class="vy-card" style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:800;font-size:0.95rem;">App Version</div><div class="text-muted" style="font-size:0.82rem;">' + VX.pwa.VERSION + ' • World-Class Edition</div></div><button class="btn btn-outline btn-xs" onclick="VX.pwa.clearCache()">Refresh</button></div>' +
+      '<div class="vy-card" style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-weight:800;">App Version</div><div class="text-muted" style="font-size:0.82rem;">' + VX.pwa.VERSION + ' • Exact Edition</div></div><button class="btn btn-outline btn-xs" onclick="VX.pwa.clearCache()">Refresh</button></div>' +
     '</main>' + renderBottomNav();
   }
 
   function renderSettings() {
     const items = [['general','gear','General'],['transaction','rupee','Transaction'],['print','print','Invoice Print'],['gst','pct','Taxes & GST'],['users','users','User Management'],['sms','sms','Transaction SMS'],['reminders','bell','Reminders'],['party','users','Party'],['item','items','Item'],['currency','cash','Multi-Currency']].filter(x => !settingQ || x[2].toLowerCase().includes(settingQ.toLowerCase()));
-    return renderSubHeader('Settings', '', '') +
-      '<div class="vy-settings-list">' +
-        '<div style="padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface-2);"><input class="vy-input vy-input-sm" placeholder="Search settings..." value="' + VX.u.esc(settingQ) + '" oninput="VX.app.setSettingQ(this.value)"></div>' +
-        items.map(([k, ic, lbl]) => '<button class="vy-set-row" onclick="VX.app.openSetting(\'' + k + '\')"><div class="vy-set-left"><span style="color:var(--text-muted);display:flex;">' + VX.ico(ic) + '</span><span>' + VX.u.esc(lbl) + '</span></div><span style="color:var(--text-soft);">' + VX.ico('chevR', 'svg-sm') + '</span></button>').join('') +
-      '</div>';
+    return renderSubHeader('Settings', '', '') + '<div class="vy-settings-list"><div style="padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface-2);"><input class="vy-input vy-input-sm" placeholder="Search settings..." value="' + VX.u.esc(settingQ) + '" oninput="VX.app.setSettingQ(this.value)"></div>' + items.map(([k, ic, lbl]) => '<button class="vy-set-row" onclick="VX.app.openSetting(\'' + k + '\')"><div class="vy-set-left"><span style="color:var(--text-muted);display:flex;">' + VX.ico(ic) + '</span><span>' + VX.u.esc(lbl) + '</span></div><span style="color:var(--text-soft);">' + VX.ico('chevR', 'svg-sm') + '</span></button>').join('') + '</div>';
   }
 
   function renderProfile() {
-    const f = VX.db.firm();
-    const fields = [f.name, f.phone, f.email, f.address, f.gstin, f.businessType, f.businessCategory, f.pincode, f.upiId, f.bankName];
+    const f = VX.db.firm(), fields = [f.name, f.phone, f.email, f.address, f.gstin, f.businessType, f.businessCategory, f.pincode, f.upiId, f.bankName];
     const pct = Math.min(100, Math.round((fields.filter(x => x && String(x).trim()).length / fields.length) * 100));
     const formFields = profileTab === 'basic'
       ? '<div class="vy-field"><label>Business Name</label><input id="bp-name" class="vy-input" value="' + VX.u.esc(f.name) + '"></div><div class="vy-field"><label>Phone Number 1</label><input id="bp-ph1" class="vy-input" value="' + VX.u.esc(f.phone) + '"></div><div class="vy-field"><label>Phone Number 2</label><input id="bp-ph2" class="vy-input" value="' + VX.u.esc(f.phone2 || '') + '"></div><div class="vy-field"><label>Email ID</label><input id="bp-email" class="vy-input" value="' + VX.u.esc(f.email || '') + '"></div><div class="vy-field"><label>Business Address</label><input id="bp-addr" class="vy-input" value="' + VX.u.esc(f.address || '') + '"></div><div class="vy-field"><label>Pincode</label><input id="bp-pin" class="vy-input" value="' + VX.u.esc(f.pincode || '') + '"></div>'
       : '<div class="vy-field"><label>Business Type</label><select id="bp-bt" class="vy-input">' + ['Retail','Wholesale','Distributor','Service','Manufacturing'].map(t => '<option ' + (f.businessType === t ? 'selected' : '') + '>' + t + '</option>').join('') + '</select></div><div class="vy-field"><label>Business Category</label><input id="bp-cat" class="vy-input" value="' + VX.u.esc(f.businessCategory || '') + '"></div><div class="vy-field"><label>GSTIN</label><input id="bp-gst" class="vy-input" value="' + VX.u.esc(f.gstin || '') + '"></div><div class="vy-field"><label>State</label><input id="bp-st" class="vy-input" value="' + VX.u.esc(f.state || '09-Uttar Pradesh') + '"></div><div class="vy-field"><label>UPI ID</label><input id="bp-upi" class="vy-input" value="' + VX.u.esc(f.upiId || '') + '"></div><div class="vy-field"><label>Bank / Account / IFSC</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input id="bp-bnk" class="vy-input vy-input-sm" placeholder="Bank" value="' + VX.u.esc(f.bankName || '') + '"><input id="bp-acc" class="vy-input vy-input-sm" placeholder="Account" value="' + VX.u.esc(f.bankAcc || '') + '"></div><input id="bp-ifsc" class="vy-input vy-input-sm" style="margin-top:8px;" placeholder="IFSC" value="' + VX.u.esc(f.bankIfsc || '') + '"></div>';
-
     return renderSubHeader('Business Profile', '', '') +
       '<div class="vy-vcard-wrap"><div class="vy-vcard"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div><div style="font-size:1.18rem;font-weight:800;color:#b91c1c;">' + VX.u.esc(f.name) + '</div><div style="font-size:0.8rem;color:#64748b;margin-top:2px;">' + VX.u.esc((f.businessType || 'Distributor') + ', ' + (f.businessCategory || 'FMCG Products')) + '</div></div><label class="vy-vcard-logo">' + (f.logoDataUrl ? '<img src="' + f.logoDataUrl + '">' : '<span>+</span><span>Logo</span>') + '<input type="file" accept="image/*" style="display:none;" onchange="VX.app.uploadLogo(this.files[0])"></label></div><div style="margin-top:16px;padding-left:10px;border-left:2px solid #e51937;font-size:0.82rem;color:#475569;display:flex;flex-direction:column;gap:5px;"><div style="display:flex;align-items:center;gap:7px;">' + VX.ico('phone', 'svg-sm') + '<span>' + VX.u.esc(f.phone || 'Phone') + '</span></div><div style="display:flex;align-items:center;gap:7px;">' + VX.ico('mail', 'svg-sm') + '<span>' + VX.u.esc(f.email || 'Email ID') + '</span></div><div style="display:flex;align-items:center;gap:7px;">' + VX.ico('pin', 'svg-sm') + '<span>' + VX.u.esc(f.address || 'Address') + '</span></div></div></div><button class="vy-share-card-btn" onclick="VX.app.shareVisitingCard()">' + VX.ico('share', 'svg-sm') + '<span>Share Card</span></button></div>' +
       '<div style="background:var(--surface);padding:14px 16px;border-bottom:1px solid var(--border);"><div style="font-size:0.9rem;font-weight:700;margin-bottom:8px;">Profile ' + pct + '% complete.</div><div style="height:6px;background:var(--surface-3);border-radius:99px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:var(--blue);border-radius:99px;"></div></div></div>' +
@@ -1291,51 +1412,6 @@ VX.app = (function() {
       '<div class="vy-bottom-split"><button class="vy-bs-cancel" onclick="VX.app.goBack(false)">Cancel</button><button class="vy-bs-save" onclick="VX.app.saveProfile()">Save</button></div>';
   }
 
-  function calcTxnDraft() {
-    let sub = 0, tax = 0;
-    txnDraft.items.forEach(r => {
-      const base = VX.u.r2(VX.u.pos(r.qty) * VX.u.pos(r.rate));
-      const disc = VX.u.r2(base * Math.min(100, VX.u.pos(r.discPct)) / 100);
-      const after = VX.u.r2(base - disc);
-      const tx = txnDraft.isGst ? VX.u.r2(after * VX.u.pos(r.taxRate) / 100) : 0;
-      r.taxable = after; r.taxAmt = tx; r.total = VX.u.r2(after + tx);
-      sub = VX.u.r2(sub + after); tax = VX.u.r2(tax + tx);
-    });
-    const raw = Math.max(0, VX.u.r2(sub + tax - VX.u.pos(txnDraft.billDiscount)));
-    const grand = (VX.db.state.ui && VX.db.state.ui.autoRoundOff) ? Math.round(raw) : raw;
-    const paid = VX.u.pos(txnDraft.paidTotal);
-    return { subTotal: sub, totalTax: tax, cgst: VX.u.r2(tax/2), sgst: VX.u.r2(tax - VX.u.r2(tax/2)), igst: 0, roundOff: VX.u.r2(grand - raw), grandTotal: grand, paidTotal: paid, balanceDue: VX.u.r2(grand - paid) };
-  }
-
-  function renderTxnForm() {
-    if (!txnDraft) openTxnForm('Sale');
-    const f = VX.db.firm(), c = calcTxnDraft();
-    const pOpts = '<option value="">-- CASH / Select Party --</option>' + f.parties.map(p => '<option value="' + p.id + '" ' + (txnDraft.partyId === p.id ? 'selected' : '') + '>' + VX.u.esc(p.name) + ' (' + VX.u.esc(p.route || 'General') + ')</option>').join('');
-    const iOpts = '<option value="">-- Select Item --</option>' + f.items.map(it => '<option value="' + it.id + '">' + VX.u.esc(it.name) + ' (Stk: ' + it.stock + ')</option>').join('');
-
-    return renderSubHeader((editingTxnId ? 'Edit ' : 'Add ') + txnDraft.type, '#' + txnDraft.docNo, '') +
-      '<main class="vy-content" style="padding-bottom:92px;">' +
-        '<div class="vy-card">' +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div class="vy-field"><label>Invoice / Ref No.</label><input class="vy-input vy-input-sm" value="' + VX.u.esc(txnDraft.docNo) + '" onchange="VX.app.tfSet(\'docNo\',this.value)"></div><div class="vy-field"><label>Date</label><input type="date" class="vy-input vy-input-sm" value="' + txnDraft.date + '" onchange="VX.app.tfSet(\'date\',this.value)"></div></div>' +
-          '<div class="vy-field"><label>Party Name</label><select class="vy-input vy-input-sm" onchange="VX.app.tfParty(this.value)">' + pOpts + '</select></div>' +
-          '<div class="vy-field" style="margin-bottom:0;"><label>Display Name (or CASH)</label><input class="vy-input vy-input-sm" value="' + VX.u.esc(txnDraft.partyName) + '" onchange="VX.app.tfSet(\'partyName\',this.value)"></div>' +
-        '</div>' +
-        '<div class="vy-card">' +
-          '<div class="vy-card-head"><h3 class="vy-card-title">Billed Items</h3><button class="btn btn-blue btn-xs" onclick="VX.app.tfAddRow()">+ Add Item</button></div>' +
-          txnDraft.items.map((r, i) => '<div style="padding:10px;background:var(--surface-2);border-radius:10px;margin-bottom:8px;border:1px solid var(--border);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><strong style="font-size:0.84rem;">Item #' + (i + 1) + '</strong><strong class="num text-blue">' + VX.u.inr(r.total) + '</strong><button class="btn btn-outline btn-xs" style="color:var(--red);" onclick="VX.app.tfDelRow(' + i + ')">✕</button></div><select class="vy-input vy-input-sm" style="margin-bottom:6px;" onchange="VX.app.tfPickItem(' + i + ',this.value)">' + iOpts.replace('value="' + r.itemId + '"', 'value="' + r.itemId + '" selected') + '</select><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;"><div><label style="font-size:0.7rem;color:var(--text-muted);">Qty</label><input type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + r.qty + '" onchange="VX.app.tfRow(' + i + ',\'qty\',this.value)"></div><div><label style="font-size:0.7rem;color:var(--text-muted);">Rate</label><input type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + r.rate + '" onchange="VX.app.tfRow(' + i + ',\'rate\',this.value)"></div><div><label style="font-size:0.7rem;color:var(--text-muted);">Free</label><input type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (r.freeQty || 0) + '" onchange="VX.app.tfRow(' + i + ',\'freeQty\',this.value)"></div></div></div>').join('') +
-        '</div>' +
-        '<div class="vy-card">' +
-          '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span>Total Amount</span><strong class="num" style="font-size:1.12rem;">' + VX.u.inr(c.grandTotal) + '</strong></div>' +
-          '<div style="display:flex;gap:6px;margin-bottom:10px;"><button class="btn btn-outline btn-xs" onclick="VX.app.tfSet(\'paidTotal\',' + c.grandTotal + ')">Full Paid</button><button class="btn btn-outline btn-xs" onclick="VX.app.tfSet(\'paidTotal\',0)">Full Credit</button></div>' +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div class="vy-field"><label>Received / Paid</label><input type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + txnDraft.paidTotal + '" onchange="VX.app.tfSet(\'paidTotal\',this.value)"></div><div class="vy-field"><label>Payment Type</label><select class="vy-input vy-input-sm" onchange="VX.app.tfSet(\'paymentMode\',this.value)">' + ['Cash','UPI','Bank','Cheque'].map(m => '<option ' + (txnDraft.paymentMode === m ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div></div>' +
-          '<div style="display:flex;justify-content:space-between;padding:8px 10px;background:var(--surface-2);border-radius:8px;font-weight:800;"><span>Balance Due</span><span class="num text-red">' + VX.u.inr(c.balanceDue) + '</span></div>' +
-          '<div class="vy-field" style="margin-top:10px;margin-bottom:0;"><label>Description / Notes</label><input class="vy-input vy-input-sm" value="' + VX.u.esc(txnDraft.notes || '') + '" onchange="VX.app.tfSet(\'notes\',this.value)"></div>' +
-        '</div>' +
-      '</main>' +
-      '<div class="vy-bottom-split"><button class="vy-bs-cancel" onclick="VX.app.saveTxnForm(false)">Save</button><button class="vy-bs-save" onclick="VX.app.saveTxnForm(true)">Save &amp; Print</button></div>';
-  }
-
-  /* ==================== SCREEN 10: CLICKABLE DEEP REPORTS ==================== */
   function buildReport(id) {
     const f = VX.db.firm(), sales = f.invoices.filter(i => i.type === 'Sale'), purs = f.invoices.filter(i => i.type === 'Purchase');
     if (id === 'sales') return { title: 'Sale Report', h: ['Date','Inv No','Party','Total','Balance'], rows: sales.slice().reverse().map(i => ({ cols:[VX.u.fmtDateVy(i.date), i.docNo, i.partyName, VX.u.inr(i.grandTotal), VX.u.inr(i.balanceDue)], act:"VX.app.openTxnDetail('invoice','" + i.id + "')" })) };
@@ -1344,39 +1420,25 @@ VX.app = (function() {
       const rev = VX.u.r2(sales.reduce((s, i) => s + i.grandTotal, 0));
       const cogs = VX.u.r2(sales.reduce((s, i) => s + (i.items || []).reduce((x, l) => x + (l.qty + (l.freeQty || 0)) * (l.purchasePrice || 0), 0), 0));
       const exp = VX.u.r2(f.expenses.reduce((s, e) => s + e.amount, 0)), gp = VX.u.r2(rev - cogs), np = VX.u.r2(gp - exp);
-      return { title: 'Profit & Loss (Tap Any Row for Source)', h: ['Particulars', 'Amount'], rows: [
-        { cols:['Total Sales ›', VX.u.inr(rev)], act:"VX.app.openDrill('all_sales','All Sales — Source Bills','')" },
-        { cols:['Cost of Goods Sold (COGS) ›', '-' + VX.u.inr(cogs)], act:"VX.app.openDrill('stock_val','Stock & Cost Source','')" },
-        { cols:['Gross Profit', VX.u.inr(gp)], act:'' },
-        { cols:['Total Expenses ›', '-' + VX.u.inr(exp)], act:"VX.app.openDrill('all_expenses','All Expenses — Source Vouchers','')" },
-        { cols:['Net Profit', VX.u.inr(np)], act:'' }
-      ] };
+      return { title: 'Profit & Loss', h: ['Particulars', 'Amount'], rows: [{ cols:['Total Sales ›', VX.u.inr(rev)], act:"VX.app.openDrill('all_sales','All Sales — Bills','')" },{ cols:['Cost of Goods Sold ›', '-' + VX.u.inr(cogs)], act:"VX.app.openDrill('stock_val','Stock & Cost Source','')" },{ cols:['Gross Profit', VX.u.inr(gp)], act:'' },{ cols:['Total Expenses ›', '-' + VX.u.inr(exp)], act:"VX.app.openDrill('all_expenses','All Expenses','')" },{ cols:['Net Profit', VX.u.inr(np)], act:'' }] };
     }
     if (id === 'balance_sheet') {
       const sv = VX.db.getStockValue(), cash = VX.db.getCashInHand(), bnk = VX.u.r2((f.banks || []).reduce((s, b) => s + VX.u.num(b.balance), 0));
       let rec = 0, pay = 0; f.parties.forEach(p => { const b = VX.db.getPartyBalance(p.id); if (b > 0.01) rec += b; else if (b < -0.01) pay += Math.abs(b); });
-      return { title: 'Balance Sheet (Tap Any Row for Source)', h: ['Account Head', 'Amount'], rows: [
-        { cols:['Cash In-Hand ›', VX.u.inr(cash)], act:"VX.app.navTo('cashbook')" },
-        { cols:['Bank Accounts ›', VX.u.inr(bnk)], act:"VX.app.navTo('banks')" },
-        { cols:['Closing Stock Value ›', VX.u.inr(sv)], act:"VX.app.openDrill('stock_val','Stock Value Source','')" },
-        { cols:['Accounts Receivable (You\'ll Get) ›', VX.u.inr(rec)], act:"VX.app.openDrill('receivable','Receivables Source','')" },
-        { cols:['Accounts Payable (You\'ll Give) ›', '-' + VX.u.inr(pay)], act:"VX.app.openDrill('payable','Payables Source','')" },
-        { cols:['Net Owner Equity', VX.u.inr(cash + bnk + sv + rec - pay)], act:'' }
-      ] };
+      return { title: 'Balance Sheet', h: ['Account Head', 'Amount'], rows: [{ cols:['Cash In-Hand ›', VX.u.inr(cash)], act:"VX.app.navTo('cashbook')" },{ cols:['Bank Accounts ›', VX.u.inr(bnk)], act:"VX.app.navTo('banks')" },{ cols:['Closing Stock Value ›', VX.u.inr(sv)], act:"VX.app.openDrill('stock_val','Stock Value Source','')" },{ cols:['Accounts Receivable ›', VX.u.inr(rec)], act:"VX.app.openDrill('receivable','Receivables Source','')" },{ cols:['Accounts Payable ›', '-' + VX.u.inr(pay)], act:"VX.app.openDrill('payable','Payables Source','')" },{ cols:['Net Owner Equity', VX.u.inr(cash + bnk + sv + rec - pay)], act:'' }] };
     }
     if (id === 'stock_summary') return { title: 'Stock Summary', h: ['Item Name','Sale','Pur','Stock','Value'], rows: f.items.map(i => ({ cols:[i.name, VX.u.inr(i.salePrice), VX.u.inr(i.purchasePrice), i.stock, VX.u.inr(VX.db.getItemValue(i))], act:"VX.app.openItem('" + i.id + "')" })) };
     if (id === 'receivables') return { title: 'All Parties Receivable', h: ['Party','Route','Receivable'], rows: f.parties.map(p => ({ p, b: VX.db.getPartyBalance(p.id) })).filter(x => x.b > 0.01).sort((a, b) => b.b - a.b).map(x => ({ cols:[x.p.name, x.p.route || 'General', VX.u.inr(x.b)], act:"VX.app.openParty('" + x.p.id + "')" })) };
-    if (id === 'route_due') { const m = {}; f.parties.forEach(p => { const b = VX.db.getPartyBalance(p.id); if (b > 0.01) { const k = p.route || 'General'; m[k] = VX.u.r2((m[k] || 0) + b); } }); return { title: 'Route-wise Due (Tap Route for Shops)', h: ['Route / Group', 'Total Receivable'], rows: Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ cols:[k + ' ›', VX.u.inr(v)], act:"VX.app.openDrill('route_parties','" + VX.u.esc(k).replace(/'/g,"\\'") + " — Shops','" + VX.u.esc(k).replace(/'/g,"\\'") + "')" })) }; }
+    if (id === 'route_due') { const m = {}; f.parties.forEach(p => { const b = VX.db.getPartyBalance(p.id); if (b > 0.01) { const k = p.route || 'General'; m[k] = VX.u.r2((m[k] || 0) + b); } }); return { title: 'Route-wise Due', h: ['Route / Group', 'Total Receivable'], rows: Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ cols:[k + ' ›', VX.u.inr(v)], act:"VX.app.openDrill('route_parties','" + VX.u.esc(k).replace(/'/g,"\\'") + " — Shops','" + VX.u.esc(k).replace(/'/g,"\\'") + "')" })) }; }
     return { title: 'Expense Report', h: ['Date','Category','Mode','Amount'], rows: f.expenses.slice().reverse().map(e => ({ cols:[VX.u.fmtDateVy(e.date), e.category, e.mode || 'Cash', VX.u.inr(e.amount)], act:"VX.app.openTxnDetail('expense','" + e.id + "')" })) };
   }
 
   function renderReports() {
     if (activeReport) {
-      const rp = buildReport(activeReport);
+      const rp = buildReport(activeReport), q = reportQ.toLowerCase();
+      const rows = rp.rows.filter(rw => !q || rw.cols.join(' ').toLowerCase().includes(q));
       return renderSubHeader(rp.title, 'Tap any row to drill down', '<div style="display:flex;gap:6px;"><button class="btn btn-outline btn-xs" onclick="VX.app.exportActiveReport()">CSV</button><button class="btn btn-blue btn-xs" onclick="VX.app.printActiveReport()">Print</button></div>') +
-        '<main class="vy-content" style="padding-bottom:40px;"><div class="vy-table-wrap"><table class="vy-table"><thead><tr>' + rp.h.map(x => '<th>' + VX.u.esc(x) + '</th>').join('') + '</tr></thead><tbody>' +
-        rp.rows.map(rw => '<tr class="' + (rw.act ? 'clickable' : '') + '" ' + (rw.act ? ('onclick="' + rw.act + '"') : '') + '>' + rw.cols.map(c => '<td>' + VX.u.esc(String(c)) + '</td>').join('') + '</tr>').join('') +
-        '</tbody></table></div></main>';
+        '<main class="vy-content" style="padding-bottom:40px;"><div class="vy-search-box" style="margin-bottom:10px;">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search in report..." value="' + VX.u.esc(reportQ) + '" oninput="VX.app.setReportQ(this.value)"></div><div id="vy-rep-tbl" class="vy-table-wrap"><table class="vy-table"><thead><tr>' + rp.h.map(x => '<th>' + VX.u.esc(x) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(rw => '<tr class="' + (rw.act ? 'clickable' : '') + '" ' + (rw.act ? ('onclick="' + rw.act + '"') : '') + '>' + rw.cols.map(c => '<td>' + VX.u.esc(String(c)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></main>';
     }
     const list = [['sales','Sale Report'],['purchases','Purchase Report'],['pnl','Profit & Loss'],['balance_sheet','Balance Sheet'],['receivables','All Parties Receivable'],['route_due','Route / Beat-wise Due'],['stock_summary','Stock Summary'],['expenses','Expense Report']];
     return renderSubHeader('Reports', 'Every row drills down to source', '') + '<div class="vy-settings-list">' + list.map(([id, t]) => '<button class="vy-set-row" onclick="VX.app.openReport(\'' + id + '\')"><div class="vy-set-left">' + VX.ico('report', 'svg-sm') + '<span>' + t + '</span></div><span>›</span></button>').join('') + '</div>';
@@ -1385,15 +1447,12 @@ VX.app = (function() {
   function renderExpenses() {
     const f = VX.db.firm(), tot = VX.u.r2(f.expenses.reduce((s, e) => s + e.amount, 0));
     return renderSubHeader('Expenses', f.expenses.length + ' vouchers', '<button class="btn btn-red btn-xs" onclick="VX.app.openExpenseModal()">+ Add</button>') +
-      '<main class="vy-content" style="padding-bottom:40px;">' +
-        '<div class="source-hero red"><div style="font-size:0.78rem;opacity:0.9;">Total Expenses</div><div class="num" style="font-size:1.55rem;font-weight:900;">' + VX.u.inr(tot) + '</div></div>' +
-        '<div class="vy-card">' + f.expenses.slice().reverse().map(e => '<div class="drill-row" onclick="VX.app.openTxnDetail(\'expense\',\'' + e.id + '\')"><div><div style="font-weight:750;">' + VX.u.esc(e.category) + '</div><div class="text-muted" style="font-size:0.75rem;">' + VX.u.fmtDateVy(e.date) + ' • ' + VX.u.esc(e.mode || 'Cash') + (e.notes ? ' • ' + VX.u.esc(e.notes) : '') + '</div></div><strong class="num text-red">' + VX.u.inr(e.amount) + ' ›</strong></div>').join('') + '</div>' +
-      '</main>';
+      '<main class="vy-content" style="padding-bottom:40px;"><div class="source-hero red"><div style="font-size:0.78rem;opacity:0.9;">Total Expenses</div><div class="num" style="font-size:1.55rem;font-weight:900;">' + VX.u.inr(tot) + '</div></div><div class="vy-card">' + f.expenses.slice().reverse().map(e => '<div class="drill-row" onclick="VX.app.openTxnDetail(\'expense\',\'' + e.id + '\')"><div><div style="font-weight:750;">' + VX.u.esc(e.category) + '</div><div class="text-muted" style="font-size:0.75rem;">' + VX.u.fmtDateVy(e.date) + ' • ' + VX.u.esc(e.mode || 'Cash') + (e.notes ? ' • ' + VX.u.esc(e.notes) : '') + '</div></div><strong class="num text-red">' + VX.u.inr(e.amount) + ' ›</strong></div>').join('') + '</div></main>';
   }
 
   function renderSimpleLedger(kind) {
     const f = VX.db.firm();
-    if (kind === 'banks') return renderSubHeader('Bank Accounts', '', '<button class="btn btn-blue btn-xs" onclick="VX.app.openBankModal()">+ Add Bank</button>') + '<main class="vy-content">' + ((f.banks || []).length ? f.banks.map(b => '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:center;"><div><strong>' + VX.u.esc(b.name) + '</strong><div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(b.accNo || '') + '</div></div><div style="text-align:right;"><strong class="num text-green">' + VX.u.inr(b.balance) + '</strong></div></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No bank accounts added yet.</div>') + '</main>';
+    if (kind === 'banks') return renderSubHeader('Bank Accounts', '', '<button class="btn btn-blue btn-xs" onclick="VX.app.openBankModal()">+ Add Bank</button>') + '<main class="vy-content">' + ((f.banks || []).length ? f.banks.map(b => '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:center;"><div><strong>' + VX.u.esc(b.name) + '</strong><div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(b.accNo || '') + '</div></div><strong class="num text-green">' + VX.u.inr(b.balance) + '</strong></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No bank accounts added yet.</div>') + '</main>';
     if (kind === 'cheques') return renderSubHeader('Cheques', '', '<button class="btn btn-blue btn-xs" onclick="VX.app.openChequeModal()">+ Add Cheque</button>') + '<main class="vy-content">' + ((f.cheques || []).length ? f.cheques.map(c => '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:center;"><div><strong>' + VX.u.esc(c.partyName) + ' (' + VX.u.esc(c.chequeNo) + ')</strong><div class="text-muted" style="font-size:0.76rem;">' + VX.u.fmtDateVy(c.date) + ' • ' + VX.u.esc(c.status) + '</div></div><div style="text-align:right;"><strong class="num">' + VX.u.inr(c.amount) + '</strong>' + (c.status === 'Pending' ? '<div style="margin-top:4px;"><button class="btn btn-green btn-xs" onclick="VX.app.clearCheque(\'' + c.id + '\')">Mark Cleared</button></div>' : '') + '</div></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No cheques found.</div>') + '</main>';
     if (kind === 'loans') return renderSubHeader('Loan Accounts', '', '<button class="btn btn-blue btn-xs" onclick="VX.app.openLoanModal()">+ Add Loan</button>') + '<main class="vy-content">' + ((f.loans || []).length ? f.loans.map(l => '<div class="vy-card"><div style="display:flex;justify-content:space-between;align-items:center;"><div><strong>' + VX.u.esc(l.name) + '</strong><div class="text-muted" style="font-size:0.76rem;">EMI: ' + VX.u.inr(l.emi) + '</div></div><div style="text-align:right;"><strong class="num text-red">' + VX.u.inr(Math.max(0, l.principal - l.paid)) + '</strong>' + (l.principal > l.paid ? '<div style="margin-top:4px;"><button class="btn btn-green btn-xs" onclick="VX.app.payLoanEmi(\'' + l.id + '\')">Pay EMI</button></div>' : '') + '</div></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No loan accounts added yet.</div>') + '</main>';
     if (kind === 'assets') return renderSubHeader('Fixed Assets (FA)', '', '<button class="btn btn-blue btn-xs" onclick="VX.app.openAssetModal()">+ Add Asset</button>') + '<main class="vy-content">' + ((f.fixedAssets || []).length ? f.fixedAssets.map(a => '<div class="vy-card"><div style="display:flex;justify-content:space-between;"><div><strong>' + VX.u.esc(a.name) + '</strong><div class="text-muted" style="font-size:0.76rem;">' + VX.u.fmtDateVy(a.date) + '</div></div><strong class="num">' + VX.u.inr(a.value) + '</strong></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No fixed assets added yet.</div>') + '</main>';
@@ -1403,30 +1462,16 @@ VX.app = (function() {
   function renderSync() {
     const cl = VX.db.state.cloud || {}, f = VX.db.firm();
     return renderTopHeader() + '<main class="vy-content">' +
-      '<div class="vy-card" style="border-left:4px solid var(--blue);">' +
-        '<h3 class="vy-card-title" style="margin-bottom:6px;">📥 Restore Vyapar Backup (.vyb / .vxbackup)</h3>' +
-        '<p class="text-muted" style="font-size:0.82rem;margin:0 0 12px;">अपनी Vyapar की <b>.vyb</b> फाइल या <b>.vxbackup</b> फाइल चुनें — पूरा डेटा 100% सटीक जगह लोड हो जाएगा!</p>' +
-        '<label class="btn btn-red btn-block" style="margin-bottom:8px;">📂 Select .vyb or .vxbackup File<input type="file" accept=".vyb,.vyp,.db,.sqlite,.vxbackup,.json" style="display:none;" onchange="VX.imp.importFile(this.files[0])"></label>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-outline btn-sm" onclick="VX.db.downloadBackup()">💾 Save .vxbackup</button><button class="btn btn-outline btn-sm" onclick="VX.app.verifyData()">✅ Verify Data</button></div>' +
-      '</div>' +
-      '<div class="vy-card">' +
-        '<h3 class="vy-card-title" style="margin-bottom:8px;">☁️ ₹0 Google Firebase Live Cloud Sync</h3>' +
-        '<div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div>' +
-        '<div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div>' +
-        '<div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-green btn-sm" onclick="VX.cloud.test()">Test</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button></div>' +
-      '</div>' +
-      '<div class="vy-card">' +
-        '<div style="margin-bottom:10px;"><strong>VyaparX ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div>' +
-      '</div>' +
+      '<div class="vy-card" style="border-left:4px solid var(--blue);"><h3 class="vy-card-title" style="margin-bottom:6px;">📥 Restore Vyapar Backup (.vyb / .vxbackup)</h3><p class="text-muted" style="font-size:0.82rem;margin:0 0 12px;">अपनी Vyapar की <b>.vyb</b> फाइल या <b>.vxbackup</b> फाइल चुनें — पूरा डेटा 100% सटीक लोड हो जाएगा!</p><label class="btn btn-red btn-block" style="margin-bottom:8px;">📂 Select .vyb or .vxbackup File<input type="file" accept=".vyb,.vyp,.db,.sqlite,.vxbackup,.json" style="display:none;" onchange="VX.imp.importFile(this.files[0])"></label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-outline btn-sm" onclick="VX.db.downloadBackup()">💾 Save .vxbackup</button><button class="btn btn-outline btn-sm" onclick="VX.app.verifyData()">✅ Verify Data</button></div></div>' +
+      '<div class="vy-card"><h3 class="vy-card-title" style="margin-bottom:8px;">☁️ ₹0 Google Firebase Live Cloud Sync</h3><div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div><div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div><div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-green btn-sm" onclick="VX.cloud.test()">Test</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button></div></div>' +
+      '<div class="vy-card"><div style="margin-bottom:10px;"><strong>VyaparX ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div></div>' +
     '</main>' + renderBottomNav();
   }
 
   function render() {
     applyTheme();
     const root = document.getElementById('vy-root'); if (!root) return;
-    if (screen === 'home') root.innerHTML = renderHome();
+    if (screen === 'home') { root.innerHTML = renderHome(); bindHomeSwipe(); homeSwipeDir = ''; }
     else if (screen === 'dashboard') root.innerHTML = renderDashboard();
     else if (screen === 'items') root.innerHTML = renderItems();
     else if (screen === 'menu') root.innerHTML = renderMenu();
@@ -1444,83 +1489,121 @@ VX.app = (function() {
     else if (['banks','cheques','loans','assets','trash'].includes(screen)) root.innerHTML = renderSimpleLedger(screen);
   }
 
-  /* ==================== ALL MODALS & ACTIONS (ZERO prompt() POPUPS!) ==================== */
-  function openAddTxnSheet() {
-    VX.u.modal('Add Transaction',
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">' +
-        '<button class="btn btn-red" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Sale\')">Sale Invoice</button>' +
-        '<button class="btn btn-green" onclick="VX.u.closeModal();VX.app.openPaymentModal(\'In\')">Payment-In</button>' +
-        '<button class="btn btn-blue" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Purchase\')">Purchase Bill</button>' +
-        '<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openPaymentModal(\'Out\')">Payment-Out</button>' +
-        '<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Sale Return\')">Sale Return</button>' +
-        '<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Purchase Return\')">Purchase Return</button>' +
-        '<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openExpenseModal()">Expense</button>' +
-        '<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Estimate\')">Estimate</button>' +
-      '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>');
-  }
-
+  /* ==================== ACTIONS & SEARCHABLE MODALS ==================== */
   function openTxnForm(type, prePartyId, existingInv) {
     const f = VX.db.firm();
     pushView(() => {
-      if (existingInv) { editingTxnId = existingInv.id; txnDraft = JSON.parse(JSON.stringify(existingInv)); }
-      else {
+      if (existingInv) {
+        editingTxnId = existingInv.id;
+        txnDraft = JSON.parse(JSON.stringify(existingInv));
+        txnDraft.creditOrCash = (txnDraft.balanceDue <= 0.01 && txnDraft.paidTotal > 0) ? 'Cash' : 'Credit';
+        if (!txnDraft.time) txnDraft.time = VX.u.nowTimeStr();
+        if (!txnDraft.items) txnDraft.items = [];
+      } else {
         editingTxnId = null;
         const p = prePartyId ? f.parties.find(x => x.id === prePartyId) : null;
-        txnDraft = { id: VX.u.uid('inv'), type: type || 'Sale', docNo: VX.db.nextDocNo(type || 'Sale'), date: VX.u.todayISO(), partyId: p ? p.id : '', partyName: p ? p.name : 'CASH', partyPhone: p ? p.phone : '', route: p ? p.route : 'General', isGst: Boolean(VX.db.state.ui && VX.db.state.ui.gstEnabled), items: [{ itemId:'', name:'', unit:'Pcs', qty:1, freeQty:0, rate:0, purchasePrice:0, discPct:0, taxRate:0, taxable:0, taxAmt:0, total:0 }], billDiscount: 0, paidTotal: 0, paymentMode: 'Cash', notes: '' };
+        txnDraft = {
+          id: VX.u.uid('inv'), type: type || 'Sale', docNo: VX.db.nextDocNo(type || 'Sale'),
+          date: VX.u.todayISO(), time: VX.u.nowTimeStr(),
+          creditOrCash: 'Credit', partyId: p ? p.id : '', partyName: p ? p.name : '',
+          billingName: '', poDate: '', poNumber: '', partyPhone: p ? p.phone : '', route: p ? p.route : 'General',
+          isGst: Boolean(VX.db.state.ui && VX.db.state.ui.gstEnabled),
+          items: [], manualTotal: 0, billDiscount: 0, paidTotal: 0, paymentMode: 'Cash', notes: ''
+        };
       }
       screen = 'txn_form';
     });
   }
 
-  function saveTxnForm(andPrint) {
-    const valid = txnDraft.items.filter(r => r.name && VX.u.pos(r.qty) > 0);
-    if (!valid.length) { VX.u.toast('Please add at least 1 item!', 'err'); return; }
-    txnDraft.items = valid;
+  function saveTxnForm(mode) {
     const c = calcTxnDraft(), f = VX.db.firm();
+    if (c.grandTotal <= 0 && (!txnDraft.items || !txnDraft.items.length)) {
+      VX.u.toast('कृपया कम से कम 1 आइटम जोड़ें या Total Amount भरें!', 'err'); return;
+    }
+    const pName = (txnDraft.partyName || '').trim() || (txnDraft.creditOrCash === 'Cash' ? 'CASH' : '');
+    if (!pName) { VX.u.toast('कृपया Customer / Party चुनें!', 'err'); return; }
     const rec = Object.assign({}, txnDraft, c, {
+      partyName: pName,
       seq: editingTxnId ? (txnDraft.seq || Date.now()) : Date.now(),
       paidCash: txnDraft.paymentMode === 'Cash' ? c.paidTotal : 0,
       paidUpi: txnDraft.paymentMode === 'UPI' ? c.paidTotal : 0,
-      paidBank: (txnDraft.paymentMode !== 'Cash' && txnDraft.paymentMode !== 'UPI') ? c.paidTotal : 0
+      paidBank: (txnDraft.paymentMode !== 'Cash' && txnDraft.paymentMode !== 'UPI') ? c.paidTotal : 0,
+      paymentMode: c.paidTotal >= c.grandTotal ? txnDraft.paymentMode : (c.paidTotal > 0 ? 'Split' : 'Credit')
     });
     if (editingTxnId) {
       const idx = f.invoices.findIndex(x => x.id === editingTxnId);
-      if (idx >= 0) { VX.db.adjustStockForInvoice(f.invoices[idx], -1); f.invoices[idx] = rec; VX.db.adjustStockForInvoice(rec, 1); }
+      if (idx >= 0) { VX.db.adjustStockForInvoice(f.invoices[idx], -1); VX.db.adjustBankForInvoice(f.invoices[idx], -1); f.invoices[idx] = rec; VX.db.adjustStockForInvoice(rec, 1); VX.db.adjustBankForInvoice(rec, 1); }
     } else {
-      f.invoices.push(rec); VX.db.adjustStockForInvoice(rec, 1);
+      f.invoices.push(rec); VX.db.adjustStockForInvoice(rec, 1); VX.db.adjustBankForInvoice(rec, 1);
     }
     VX.db.save(); VX.u.toast(rec.type + ' #' + rec.docNo + ' saved!', 'ok');
-    const sid = rec.id; editingTxnId = null; txnDraft = null;
+    const savedId = rec.id, savedType = rec.type;
+    editingTxnId = null; txnDraft = null;
+    if (mode === 'new') {
+      // Directly start next fresh invoice without stacking!
+      txnDraft = { id: VX.u.uid('inv'), type: savedType, docNo: VX.db.nextDocNo(savedType), date: VX.u.todayISO(), time: VX.u.nowTimeStr(), creditOrCash: 'Credit', partyId: '', partyName: '', billingName: '', poDate: '', poNumber: '', partyPhone: '', route: 'General', isGst: Boolean(VX.db.state.ui && VX.db.state.ui.gstEnabled), items: [], manualTotal: 0, billDiscount: 0, paidTotal: 0, paymentMode: 'Cash', notes: '' };
+      render(); window.scrollTo(0, 0);
+      return;
+    }
     goBack(false);
-    if (andPrint) printTxn('invoice', sid);
+    if (mode === 'print') printTxn('invoice', savedId);
+    else if (mode === 'thermal') printTxn('invoice', savedId, 'p-th80');
+    else if (mode === 'wa') shareTxn('invoice', savedId);
   }
 
-  function convertToSale(invId) {
-    const inv = VX.db.firm().invoices.find(x => x.id === invId); if (!inv) return;
-    const cp = JSON.parse(JSON.stringify(inv));
-    cp.id = VX.u.uid('inv'); cp.type = 'Sale'; cp.docNo = VX.db.nextDocNo('Sale'); cp.date = VX.u.todayISO();
-    pushView(() => { editingTxnId = null; txnDraft = cp; screen = 'txn_form'; });
-    VX.u.toast('Converted to Sale Invoice — tap Save!', 'ok');
+  function openSaveMoreSheet() {
+    VX.u.modal('Save Options',
+      '<div style="display:flex;flex-direction:column;gap:9px;">' +
+        '<button class="btn btn-blue btn-block" onclick="VX.u.closeModal();VX.app.saveTxnForm(\'print\')">🖨️ Save &amp; Print A4 PDF</button>' +
+        '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.app.saveTxnForm(\'thermal\')">🧾 Save &amp; Thermal Print (80mm)</button>' +
+        '<button class="btn btn-wa btn-block" onclick="VX.u.closeModal();VX.app.saveTxnForm(\'wa\')">📲 Save &amp; Share on WhatsApp</button>' +
+      '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
+  }
+
+  // Searchable Party Picker inside Payment-In / Payment-Out Modal!
+  function buildPayPartyDrop(q) {
+    const f = VX.db.firm(), s = (q || '').trim().toLowerCase();
+    const list = f.parties.filter(p => !s || p.name.toLowerCase().includes(s) || (p.route || '').toLowerCase().includes(s) || (p.phone || '').includes(s)).slice(0, 15);
+    return list.map(p => {
+      const b = VX.db.getPartyBalance(p.id);
+      return '<div class="vy-ac-item" onmousedown="VX.app.pickPayParty(\'' + p.id + '\')" onclick="VX.app.pickPayParty(\'' + p.id + '\')"><div><strong>' + VX.u.esc(p.name) + '</strong><div class="text-muted" style="font-size:0.73rem;">' + VX.u.esc(p.route || 'General') + '</div></div><strong class="num ' + (b >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(Math.abs(b)) + '</strong></div>';
+    }).join('') + '<div class="vy-ac-add" onmousedown="VX.app.openPartyModal(\'\',false,true)" onclick="VX.app.openPartyModal(\'\',false,true)">+ Add New Party</div>';
   }
 
   function openPaymentModal(type, prePartyId, editPayId) {
     const f = VX.db.firm(), ex = editPayId ? f.payments.find(x => x.id === editPayId) : null;
-    const selPid = ex ? ex.partyId : prePartyId;
-    const opts = f.parties.map(p => '<option value="' + p.id + '" ' + (selPid === p.id ? 'selected' : '') + '>' + VX.u.esc(p.name) + ' (' + VX.u.inr(VX.db.getPartyBalance(p.id)) + ')</option>').join('');
+    payModalType = type; payModalEditId = editPayId || '';
+    payModalPartyId = ex ? ex.partyId : (prePartyId || '');
+    const selP = payModalPartyId ? f.parties.find(x => x.id === payModalPartyId) : null;
+    const curBal = selP ? VX.db.getPartyBalance(selP.id) : null;
+
     VX.u.modal((ex ? 'Edit ' : '') + (type === 'In' ? 'Payment-In' : 'Payment-Out'),
-      '<div class="vy-field"><label>Party</label><select id="pm-p" class="vy-input vy-input-sm">' + opts + '</select></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Amount (' + VX.u.cur() + ')</label><input id="pm-a" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (ex ? ex.amount : '') + '" autofocus></div><div class="vy-field"><label>Payment Type</label><select id="pm-m" class="vy-input vy-input-sm">' + ['Cash','UPI','Bank','Cheque'].map(m => '<option ' + ((ex && ex.mode === m) ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div></div>' +
+      '<div class="vy-field vy-ac-wrap"><label>Search Party *</label>' +
+        '<input id="pm-pq" class="vy-input vy-input-sm" autocomplete="off" placeholder="Type party name, route or phone..." value="' + VX.u.esc(selP ? selP.name : '') + '" onfocus="VX.app.openPayPartyDrop(this.value)" oninput="VX.app.filterPayPartyDrop(this.value)" onblur="setTimeout(()=>{const d=document.getElementById(\'pm-pdrop\');if(d)d.classList.remove(\'open\');},220)">' +
+        '<div id="pm-pdrop" class="vy-ac-drop"></div>' +
+        '<div id="pm-pbal" style="font-size:0.76rem;margin-top:4px;">' + (curBal !== null ? ('Current Balance: <strong class="num ' + (curBal >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(Math.abs(curBal)) + (curBal >= 0 ? " (You'll Get)" : " (You'll Give)") + '</strong>') : '<span class="text-muted">Select a party above</span>') + '</div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Amount (' + VX.u.cur() + ') *</label><input id="pm-a" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (ex ? ex.amount : '') + '"></div><div class="vy-field"><label>Payment Type</label><select id="pm-m" class="vy-input vy-input-sm">' + ['Cash','UPI','Bank','Cheque'].map(m => '<option ' + ((ex && ex.mode === m) ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Date</label><input id="pm-d" type="date" class="vy-input vy-input-sm" value="' + (ex ? ex.date : VX.u.todayISO()) + '"></div><div class="vy-field"><label>Receipt No.</label><input id="pm-r" class="vy-input vy-input-sm" value="' + VX.u.esc(ex ? (ex.refNo || '') : VX.db.nextPayNo(type)) + '"></div></div>' +
       '<div class="vy-field"><label>Description</label><input id="pm-n" class="vy-input vy-input-sm" value="' + VX.u.esc(ex ? (ex.notes || '') : '') + '"></div>',
-      '<button class="btn btn-green btn-block" onclick="VX.app.savePayment(\'' + type + '\',\'' + (editPayId || '') + '\')">Save Payment</button>');
+      '<button class="btn btn-green btn-block" onclick="VX.app.savePayment()">Save ' + (type === 'In' ? 'Payment-In' : 'Payment-Out') + '</button>');
   }
-  function savePayment(type, editPayId) {
-    const f = VX.db.firm(), pid = document.getElementById('pm-p').value, amt = VX.u.r2(VX.u.pos(document.getElementById('pm-a').value));
-    if (!pid || amt <= 0) { VX.u.toast('Enter valid amount!', 'err'); return; }
-    const p = f.parties.find(x => x.id === pid);
-    const obj = { id: editPayId || VX.u.uid('pay'), seq: Date.now(), type, date: document.getElementById('pm-d').value || VX.u.todayISO(), partyId: pid, partyName: p ? p.name : 'CASH', amount: amt, unused: amt, mode: document.getElementById('pm-m').value, refNo: document.getElementById('pm-r').value.trim(), notes: document.getElementById('pm-n').value.trim() };
-    if (editPayId) { const i = f.payments.findIndex(x => x.id === editPayId); if (i >= 0) { obj.seq = f.payments[i].seq || obj.seq; f.payments[i] = obj; } }
-    else f.payments.push(obj);
+
+  function savePayment() {
+    const f = VX.db.firm(), pid = payModalPartyId, amt = VX.u.r2(VX.u.pos(document.getElementById('pm-a').value));
+    if (!pid) { VX.u.toast('कृपया पार्टी चुनें!', 'err'); return; }
+    if (amt <= 0) { VX.u.toast('सही राशि दर्ज करें!', 'err'); return; }
+    const p = f.parties.find(x => x.id === pid), mode = document.getElementById('pm-m').value;
+    const obj = { id: payModalEditId || VX.u.uid('pay'), seq: Date.now(), type: payModalType, date: document.getElementById('pm-d').value || VX.u.todayISO(), partyId: pid, partyName: p ? p.name : 'CASH', amount: amt, unused: amt, mode, refNo: document.getElementById('pm-r').value.trim(), notes: document.getElementById('pm-n').value.trim() };
+    if (payModalEditId) {
+      const i = f.payments.findIndex(x => x.id === payModalEditId);
+      if (i >= 0) {
+        const old = f.payments[i];
+        if (old.mode === 'UPI' || old.mode === 'Bank') VX.db.adjustPrimaryBank(-(old.type === 'In' ? 1 : -1) * VX.u.pos(old.amount));
+        obj.seq = old.seq || obj.seq; f.payments[i] = obj;
+      }
+    } else f.payments.push(obj);
+    if (mode === 'UPI' || mode === 'Bank') VX.db.adjustPrimaryBank((payModalType === 'In' ? 1 : -1) * amt);
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Payment saved!', 'ok'); render();
   }
 
@@ -1529,52 +1612,109 @@ VX.app = (function() {
     const cats = f.expenseCategories || ['Petrol','Transport','Salary','MISC'];
     VX.u.modal(ex ? 'Edit Expense' : 'Add Expense',
       '<div class="vy-field"><label>Category</label><select id="ex-c" class="vy-input vy-input-sm">' + cats.map(c => '<option ' + ((ex && ex.category === c) ? 'selected' : '') + '>' + VX.u.esc(c) + '</option>').join('') + '</select></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Amount</label><input id="ex-a" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (ex ? ex.amount : '') + '"></div><div class="vy-field"><label>Mode</label><select id="ex-m" class="vy-input vy-input-sm">' + ['Cash','UPI','Bank','Cheque'].map(m => '<option ' + ((ex && ex.mode === m) ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div></div>' +
+      '<div class="vy-field"><label>Or Add New Category</label><input id="ex-nc" class="vy-input vy-input-sm" placeholder="Leave blank to use selected above"></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Amount *</label><input id="ex-a" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (ex ? ex.amount : '') + '"></div><div class="vy-field"><label>Mode</label><select id="ex-m" class="vy-input vy-input-sm">' + ['Cash','UPI','Bank','Cheque'].map(m => '<option ' + ((ex && ex.mode === m) ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div></div>' +
       '<div class="vy-field"><label>Date</label><input id="ex-d" type="date" class="vy-input vy-input-sm" value="' + (ex ? ex.date : VX.u.todayISO()) + '"></div>' +
       '<div class="vy-field"><label>Notes</label><input id="ex-n" class="vy-input vy-input-sm" value="' + VX.u.esc(ex ? (ex.notes || '') : '') + '"></div>',
       '<button class="btn btn-red btn-block" onclick="VX.app.saveExpense(\'' + (editExpId || '') + '\')">Save Expense</button>');
   }
   function saveExpense(editExpId) {
     const a = VX.u.r2(VX.u.pos(document.getElementById('ex-a').value)); if (a <= 0) { VX.u.toast('Enter valid amount!', 'err'); return; }
-    const f = VX.db.firm(), obj = { id: editExpId || VX.u.uid('exp'), seq: Date.now(), date: document.getElementById('ex-d').value || VX.u.todayISO(), category: document.getElementById('ex-c').value, amount: a, mode: document.getElementById('ex-m').value, notes: document.getElementById('ex-n').value.trim() };
-    if (editExpId) { const i = f.expenses.findIndex(x => x.id === editExpId); if (i >= 0) { obj.seq = f.expenses[i].seq || obj.seq; f.expenses[i] = obj; } }
-    else f.expenses.push(obj);
+    const f = VX.db.firm(), nc = (document.getElementById('ex-nc').value || '').trim(), cat = nc || document.getElementById('ex-c').value, mode = document.getElementById('ex-m').value;
+    if (nc && !f.expenseCategories.includes(nc)) f.expenseCategories.push(nc);
+    const obj = { id: editExpId || VX.u.uid('exp'), seq: Date.now(), date: document.getElementById('ex-d').value || VX.u.todayISO(), category: cat, amount: a, mode, notes: document.getElementById('ex-n').value.trim() };
+    if (editExpId) {
+      const i = f.expenses.findIndex(x => x.id === editExpId);
+      if (i >= 0) { const old = f.expenses[i]; if (old.mode === 'UPI' || old.mode === 'Bank') VX.db.adjustPrimaryBank(VX.u.pos(old.amount)); obj.seq = old.seq || obj.seq; f.expenses[i] = obj; }
+    } else f.expenses.push(obj);
+    if (mode === 'UPI' || mode === 'Bank') VX.db.adjustPrimaryBank(-a);
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Expense saved!', 'ok'); render();
   }
 
-  function openTxnMenu(kind, id) {
-    VX.u.modal('Transaction Actions',
-      '<div style="display:flex;flex-direction:column;gap:8px;">' +
-        '<button class="btn btn-blue btn-block" onclick="VX.u.closeModal();VX.app.openTxnDetail(\'' + kind + '\',\'' + id + '\')">🔍 View Full Source Voucher</button>' +
-        '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.app.printTxn(\'' + kind + '\',\'' + id + '\')">🖨️ Print / PDF</button>' +
-        '<button class="btn btn-wa btn-block" onclick="VX.u.closeModal();VX.app.shareTxn(\'' + kind + '\',\'' + id + '\')">📲 Share on WhatsApp</button>' +
-        '<button class="btn btn-red btn-block" onclick="VX.u.closeModal();VX.app.deleteTxn(\'' + kind + '\',\'' + id + '\')">🗑️ Delete (to Recycle Bin)</button>' +
-      '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
+  // Full Business-Growth Add New Party Modal (also works inline from Sale or Payment-In!)
+  let partyModalContext = '';
+  function openPartyModal(pid, fromSale, fromPay) {
+    partyModalContext = fromSale ? 'sale' : (fromPay ? 'pay' : '');
+    const f = VX.db.firm(), preName = fromSale ? ((document.getElementById('tf-cust-q') || {}).value || '').trim() : (fromPay ? ((document.getElementById('pm-pq') || {}).value || '').trim() : '');
+    const p = pid ? f.parties.find(x => x.id === pid) : { name: preName, phone:'', route:(f.routes && f.routes[0]) || 'General', gstin:'', address:'', openingBal:0, creditLimit:0 };
+    const rOpts = (f.routes || ['General']).map(r => '<option value="' + VX.u.esc(r) + '" ' + (p.route === r ? 'selected' : '') + '>' + VX.u.esc(r) + '</option>').join('');
+    VX.u.modal(pid ? 'Edit Party' : 'Add New Party',
+      '<div class="vy-field"><label>Party / Shop Name *</label><input id="ep-n" class="vy-input vy-input-sm" value="' + VX.u.esc(p.name) + '" autofocus></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Phone Number</label><input id="ep-p" class="vy-input vy-input-sm" value="' + VX.u.esc(p.phone || '') + '"></div><div class="vy-field"><label>Route / Group</label><select id="ep-r" class="vy-input vy-input-sm">' + rOpts + '</select></div></div>' +
+      '<div class="vy-field"><label>Or New Route Name</label><input id="ep-nr" class="vy-input vy-input-sm" placeholder="Optional: type new route/village"></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Opening Balance</label><input id="ep-o" type="number" step="any" class="vy-input vy-input-sm" value="' + Math.abs(p.openingBal || 0) + '"></div><div class="vy-field"><label>Balance Type</label><select id="ep-ot" class="vy-input vy-input-sm"><option value="get" ' + ((p.openingBal || 0) >= 0 ? 'selected' : '') + '>To Receive (लेना है)</option><option value="give" ' + ((p.openingBal || 0) < 0 ? 'selected' : '') + '>To Pay (देना है)</option></select></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>GSTIN</label><input id="ep-g" class="vy-input vy-input-sm" value="' + VX.u.esc(p.gstin || '') + '"></div><div class="vy-field"><label>Credit Limit</label><input id="ep-cl" type="number" min="0" class="vy-input vy-input-sm" value="' + (p.creditLimit || 0) + '"></div></div>' +
+      '<div class="vy-field"><label>Address</label><input id="ep-a" class="vy-input vy-input-sm" value="' + VX.u.esc(p.address || '') + '"></div>',
+      '<button class="btn btn-red btn-block" onclick="VX.app.saveParty(\'' + (pid || '') + '\')">Save Party</button>');
+  }
+  function saveParty(pid) {
+    const nm = document.getElementById('ep-n').value.trim(); if (!nm) { VX.u.toast('Enter party name!', 'err'); return; }
+    const f = VX.db.firm();
+    if (!pid && f.parties.some(x => x.name.toLowerCase() === nm.toLowerCase())) { VX.u.toast('Party "' + nm + '" already exists!', 'warn'); return; }
+    const nr = (document.getElementById('ep-nr').value || '').trim(), rt = nr || document.getElementById('ep-r').value || 'General';
+    if (!f.routes.includes(rt)) f.routes.push(rt);
+    const obVal = VX.u.pos(document.getElementById('ep-o').value), obSign = document.getElementById('ep-ot').value === 'give' ? -1 : 1;
+    const obj = { id: pid || VX.u.uid('p'), name: nm, type: obSign < 0 ? 'Supplier' : 'Customer', phone: document.getElementById('ep-p').value.trim(), route: rt, gstin: document.getElementById('ep-g').value.trim().toUpperCase(), creditLimit: VX.u.pos(document.getElementById('ep-cl').value), address: document.getElementById('ep-a').value.trim(), state: f.state, openingBal: VX.u.r2(obSign * obVal) };
+    if (pid) { const i = f.parties.findIndex(x => x.id === pid); if (i >= 0) f.parties[i] = Object.assign(f.parties[i], obj); } else f.parties.push(obj);
+    VX.db.save(); VX.u.closeModal(); VX.u.toast('Party saved!', 'ok');
+    if (partyModalContext === 'sale' && txnDraft) { txnDraft.partyId = obj.id; txnDraft.partyName = obj.name; txnDraft.partyPhone = obj.phone; txnDraft.route = obj.route; render(); }
+    else if (partyModalContext === 'pay') { openPaymentModal(payModalType, obj.id, payModalEditId); }
+    else render();
+    partyModalContext = '';
+  }
+
+  // Full Business-Growth Add New Item Modal (also works inline from Sale Item Picker!)
+  let itemModalFromSale = false;
+  function openItemModal(iid, fromSale) {
+    itemModalFromSale = Boolean(fromSale);
+    const f = VX.db.firm(), preNm = fromSale ? ((document.getElementById('ip-search') || {}).value || '').trim() : '';
+    const it = iid ? f.items.find(x => x.id === iid) : { name: preNm, code:'', hsn:'', category:'General', unit:'Pcs', salePrice:0, wholesalePrice:0, purchasePrice:0, mrp:0, stock:0, minStock:0, taxRate:0, godown:'Main Godown' };
+    VX.u.modal(iid ? 'Edit Item' : 'Add New Product',
+      '<div class="vy-field"><label>Product / Item Name *</label><input id="ei-n" class="vy-input vy-input-sm" value="' + VX.u.esc(it.name) + '" autofocus></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;"><div class="vy-field"><label>Item Code</label><input id="ei-c" class="vy-input vy-input-sm" value="' + VX.u.esc(it.code || '') + '"></div><div class="vy-field"><label>HSN</label><input id="ei-h" class="vy-input vy-input-sm" value="' + VX.u.esc(it.hsn || '') + '"></div><div class="vy-field"><label>Unit</label><input id="ei-u" class="vy-input vy-input-sm" value="' + VX.u.esc(it.unit || 'Pcs') + '"></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Sale Price (' + VX.u.cur() + ')</label><input id="ei-s" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + it.salePrice + '"></div><div class="vy-field"><label>Purchase Price (' + VX.u.cur() + ')</label><input id="ei-p" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + it.purchasePrice + '"></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;"><div class="vy-field"><label>MRP</label><input id="ei-mrp" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (it.mrp || 0) + '"></div><div class="vy-field"><label>GST %</label><select id="ei-tx" class="vy-input vy-input-sm">' + [0,5,12,18,28].map(r => '<option value="' + r + '" ' + (Number(it.taxRate) === r ? 'selected' : '') + '>' + r + '%</option>').join('') + '</select></div><div class="vy-field"><label>Category</label><input id="ei-cat" class="vy-input vy-input-sm" value="' + VX.u.esc(it.category || 'General') + '"></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Opening / In Stock</label><input id="ei-q" type="number" step="any" class="vy-input vy-input-sm" value="' + it.stock + '"></div><div class="vy-field"><label>Min Stock Alert</label><input id="ei-m" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (it.minStock || 0) + '"></div></div>',
+      '<button class="btn btn-red btn-block" onclick="VX.app.saveItem(\'' + (iid || '') + '\')">Save Product</button>');
+  }
+  function saveItem(iid) {
+    const nm = document.getElementById('ei-n').value.trim(); if (!nm) { VX.u.toast('Enter item name!', 'err'); return; }
+    const f = VX.db.firm(), sp = VX.u.pos(document.getElementById('ei-s').value), pp = VX.u.pos(document.getElementById('ei-p').value), q = VX.u.num(document.getElementById('ei-q').value);
+    const obj = { id: iid || VX.u.uid('it'), name: nm, code: document.getElementById('ei-c').value.trim(), hsn: document.getElementById('ei-h').value.trim(), category: document.getElementById('ei-cat').value.trim() || 'General', unit: document.getElementById('ei-u').value.trim() || 'Pcs', salePrice: sp, wholesalePrice: sp, purchasePrice: pp, mrp: VX.u.pos(document.getElementById('ei-mrp').value) || sp, taxRate: VX.u.pos(document.getElementById('ei-tx').value), stock: q, stockValue: q > 0 ? VX.u.r2(q * pp) : 0, minStock: VX.u.pos(document.getElementById('ei-m').value), godown: 'Main Godown', stockLogs: [] };
+    if (iid) { const i = f.items.findIndex(x => x.id === iid); if (i >= 0) f.items[i] = Object.assign(f.items[i], obj); } else f.items.push(obj);
+    VX.db.save(); VX.u.closeModal(); VX.u.toast('Product saved!', 'ok');
+    if (itemModalFromSale && txnDraft) { itemModalFromSale = false; selectItemInPicker(obj.id); } else render();
+  }
+
+  function deleteItem(iid) {
+    if (!confirm('Move this item to Recycle Bin?')) return;
+    const f = VX.db.firm(), i = f.items.findIndex(x => x.id === iid);
+    if (i >= 0) { VX.db.moveToTrash('item', f.items[i], f.items[i].name); f.items.splice(i, 1); VX.db.save(); VX.u.toast('Item moved to Recycle Bin.', 'warn'); goBack(false); }
   }
 
   function deleteTxn(kind, id) {
     if (!confirm('Move this transaction to Recycle Bin?')) return;
     const f = VX.db.firm();
-    if (kind === 'invoice') { const i = f.invoices.findIndex(x => x.id === id); if (i >= 0) { VX.db.adjustStockForInvoice(f.invoices[i], -1); VX.db.moveToTrash('invoice', f.invoices[i], f.invoices[i].docNo + ' • ' + f.invoices[i].partyName); f.invoices.splice(i, 1); } }
-    else if (kind === 'payment') { const i = f.payments.findIndex(x => x.id === id); if (i >= 0) { VX.db.moveToTrash('payment', f.payments[i], f.payments[i].partyName + ' ' + VX.u.inr(f.payments[i].amount)); f.payments.splice(i, 1); } }
-    else { const i = f.expenses.findIndex(x => x.id === id); if (i >= 0) { VX.db.moveToTrash('expense', f.expenses[i], f.expenses[i].category + ' ' + VX.u.inr(f.expenses[i].amount)); f.expenses.splice(i, 1); } }
+    if (kind === 'invoice') { const i = f.invoices.findIndex(x => x.id === id); if (i >= 0) { VX.db.adjustStockForInvoice(f.invoices[i], -1); VX.db.adjustBankForInvoice(f.invoices[i], -1); VX.db.moveToTrash('invoice', f.invoices[i], f.invoices[i].docNo + ' • ' + f.invoices[i].partyName); f.invoices.splice(i, 1); } }
+    else if (kind === 'payment') { const i = f.payments.findIndex(x => x.id === id); if (i >= 0) { const p = f.payments[i]; if (p.mode === 'UPI' || p.mode === 'Bank') VX.db.adjustPrimaryBank(-(p.type === 'In' ? 1 : -1) * VX.u.pos(p.amount)); VX.db.moveToTrash('payment', p, p.partyName + ' ' + VX.u.inr(p.amount)); f.payments.splice(i, 1); } }
+    else { const i = f.expenses.findIndex(x => x.id === id); if (i >= 0) { const e = f.expenses[i]; if (e.mode === 'UPI' || e.mode === 'Bank') VX.db.adjustPrimaryBank(VX.u.pos(e.amount)); VX.db.moveToTrash('expense', e, e.category + ' ' + VX.u.inr(e.amount)); f.expenses.splice(i, 1); } }
     VX.db.save(); VX.u.toast('Moved to Recycle Bin.', 'warn');
     if (screen === 'txn_detail') goBack(false); else render();
   }
 
   function deleteParty(pid) {
     const bal = VX.db.getPartyBalance(pid);
-    if (!confirm(Math.abs(bal) > 0.01 ? ('Warning: This party has balance ' + VX.u.inr(Math.abs(bal)) + '! Move to Recycle Bin?') : 'Move party to Recycle Bin?')) return;
+    if (!confirm(Math.abs(bal) > 0.01 ? ('Warning: Party has balance ' + VX.u.inr(Math.abs(bal)) + '! Move to Recycle Bin?') : 'Move party to Recycle Bin?')) return;
     const f = VX.db.firm(), i = f.parties.findIndex(x => x.id === pid);
     if (i >= 0) { VX.db.moveToTrash('party', f.parties[i], f.parties[i].name); f.parties.splice(i, 1); VX.db.save(); VX.u.toast('Party moved to Recycle Bin.', 'warn'); goBack(false); }
   }
 
-  function printTxn(kind, id) {
+  function printTxn(kind, id, cls) {
     const f = VX.db.firm();
     if (kind === 'invoice') {
       const inv = f.invoices.find(x => x.id === id); if (!inv) return;
       const rows = (inv.items || []).map((it, i) => '<tr><td>' + (i + 1) + '</td><td>' + VX.u.esc(it.name) + '</td><td style="text-align:right;">' + it.qty + (it.freeQty ? ' (+' + it.freeQty + ')' : '') + '</td><td style="text-align:right;">' + it.rate.toFixed(2) + '</td><td style="text-align:right;">' + it.total.toFixed(2) + '</td></tr>').join('');
-      VX.u.printHTML('<div style="border:2px solid #1e293b;padding:14px;"><h2 style="margin:0;color:#0b74de;">' + VX.u.esc(f.name) + '</h2><div>' + VX.u.esc(f.address) + ' | Ph: ' + VX.u.esc(f.phone) + '</div><hr><div><b>' + VX.u.esc(inv.type) + ' #' + VX.u.esc(inv.docNo) + '</b> | Date: ' + VX.u.fmtDateVy(inv.date) + '<br>Party: <b>' + VX.u.esc(inv.partyName) + '</b></div><table class="p-tbl"><thead><tr><th>#</th><th>Item</th><th style="text-align:right;">Qty</th><th style="text-align:right;">Rate</th><th style="text-align:right;">Amount</th></tr></thead><tbody>' + rows + '</tbody></table><div style="text-align:right;margin-top:10px;"><b>Total: ' + VX.u.inr(inv.grandTotal) + '</b><br>Paid: ' + VX.u.inr(inv.paidTotal) + ' | Balance: ' + VX.u.inr(inv.balanceDue) + '</div></div>', 'p-a4');
+      VX.u.printHTML('<div style="border:2px solid #1e293b;padding:14px;"><h2 style="margin:0;color:#0b74de;">' + VX.u.esc(f.name) + '</h2><div>' + VX.u.esc(f.address) + ' | Ph: ' + VX.u.esc(f.phone) + '</div><hr><div><b>' + VX.u.esc(inv.type) + ' #' + VX.u.esc(inv.docNo) + '</b> | Date: ' + VX.u.fmtDateVy(inv.date) + '<br>Party: <b>' + VX.u.esc(inv.partyName) + '</b></div>' + (rows ? '<table class="p-tbl"><thead><tr><th>#</th><th>Item</th><th style="text-align:right;">Qty</th><th style="text-align:right;">Rate</th><th style="text-align:right;">Amount</th></tr></thead><tbody>' + rows + '</tbody></table>' : '') + '<div style="text-align:right;margin-top:10px;"><b>Total: ' + VX.u.inr(inv.grandTotal) + '</b><br>Paid: ' + VX.u.inr(inv.paidTotal) + ' | Balance: ' + VX.u.inr(inv.balanceDue) + '</div></div>', cls || 'p-a4');
     } else if (kind === 'payment') {
       const p = f.payments.find(x => x.id === id); if (!p) return;
       VX.u.printHTML('<div style="border:2px solid #1e293b;padding:16px;"><h2 style="margin:0;">' + VX.u.esc(f.name) + ' — Payment Receipt</h2><p>Receipt: <b>#' + VX.u.esc(p.refNo || '-') + '</b> | Date: ' + VX.u.fmtDateVy(p.date) + '</p><p>Party: <b>' + VX.u.esc(p.partyName) + '</b></p><h3>Amount: ' + VX.u.inr(p.amount) + ' (' + VX.u.esc(p.mode || 'Cash') + ')</h3></div>', 'p-a4');
@@ -1599,8 +1739,7 @@ VX.app = (function() {
   function openStockAdjModal(iid, dir) {
     const it = VX.db.firm().items.find(x => x.id === iid); if (!it) return;
     VX.u.modal((dir > 0 ? '+ Add Stock' : '- Reduce Stock') + ' — ' + it.name,
-      '<div class="vy-field"><label>Quantity (' + VX.u.esc(it.unit || 'Pcs') + ')</label><input id="sa-q" type="number" min="0" step="any" class="vy-input vy-input-sm" value="1" autofocus></div>' +
-      '<div class="vy-field"><label>Reason / Note</label><input id="sa-n" class="vy-input vy-input-sm" placeholder="' + (dir > 0 ? 'Purchase / Opening / Found' : 'Damage / Used / Wastage') + '"></div>',
+      '<div class="vy-field"><label>Quantity (' + VX.u.esc(it.unit || 'Pcs') + ')</label><input id="sa-q" type="number" min="0" step="any" class="vy-input vy-input-sm" value="1" autofocus></div><div class="vy-field"><label>Reason / Note</label><input id="sa-n" class="vy-input vy-input-sm" placeholder="' + (dir > 0 ? 'Purchase / Found' : 'Damage / Used') + '"></div>',
       '<button class="btn ' + (dir > 0 ? 'btn-green' : 'btn-red') + ' btn-block" onclick="VX.app.saveStockAdj(\'' + iid + '\',' + dir + ')">Update Stock</button>', true);
   }
   function saveStockAdj(iid, dir) {
@@ -1612,56 +1751,46 @@ VX.app = (function() {
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Stock updated!', 'ok'); render();
   }
 
-  function openPartyModal(pid) {
-    const f = VX.db.firm(), p = pid ? f.parties.find(x => x.id === pid) : { name:'', phone:'', route:(f.routes && f.routes[0]) || 'General', gstin:'', address:'', openingBal:0 };
-    VX.u.modal(pid ? 'Edit Party' : 'Add New Party',
-      '<div class="vy-field"><label>Party Name *</label><input id="ep-n" class="vy-input vy-input-sm" value="' + VX.u.esc(p.name) + '"></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Phone</label><input id="ep-p" class="vy-input vy-input-sm" value="' + VX.u.esc(p.phone || '') + '"></div><div class="vy-field"><label>Route / Group</label><input id="ep-r" class="vy-input vy-input-sm" value="' + VX.u.esc(p.route || 'General') + '"></div></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Opening Bal (+Get / -Give)</label><input id="ep-o" type="number" step="any" class="vy-input vy-input-sm" value="' + (p.openingBal || 0) + '"></div><div class="vy-field"><label>GSTIN</label><input id="ep-g" class="vy-input vy-input-sm" value="' + VX.u.esc(p.gstin || '') + '"></div></div>' +
-      '<div class="vy-field"><label>Address</label><input id="ep-a" class="vy-input vy-input-sm" value="' + VX.u.esc(p.address || '') + '"></div>',
-      '<button class="btn btn-red btn-block" onclick="VX.app.saveParty(\'' + (pid || '') + '\')">Save Party</button>');
-  }
-  function saveParty(pid) {
-    const nm = document.getElementById('ep-n').value.trim(); if (!nm) { VX.u.toast('Enter party name!', 'err'); return; }
-    const f = VX.db.firm(), rt = document.getElementById('ep-r').value.trim() || 'General';
-    if (!f.routes.includes(rt)) f.routes.push(rt);
-    const obj = { id: pid || VX.u.uid('p'), name: nm, type: VX.u.num(document.getElementById('ep-o').value) < 0 ? 'Supplier' : 'Customer', phone: document.getElementById('ep-p').value.trim(), route: rt, gstin: document.getElementById('ep-g').value.trim().toUpperCase(), address: document.getElementById('ep-a').value.trim(), state: f.state, openingBal: VX.u.num(document.getElementById('ep-o').value) };
-    if (pid) { const i = f.parties.findIndex(x => x.id === pid); if (i >= 0) f.parties[i] = Object.assign(f.parties[i], obj); } else f.parties.push(obj);
-    VX.db.save(); VX.u.closeModal(); VX.u.toast('Party saved!', 'ok'); render();
+  function openAddTxnSheet() {
+    VX.u.modal('Add Transaction',
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">' +
+        '<button class="btn btn-red" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Sale\')">Sale Invoice</button>' +
+        '<button class="btn btn-green" onclick="VX.u.closeModal();VX.app.openPaymentModal(\'In\')">Payment-In</button>' +
+        '<button class="btn btn-blue" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Purchase\')">Purchase Bill</button>' +
+        '<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openPaymentModal(\'Out\')">Payment-Out</button>' +
+        '<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Sale Return\')">Sale Return</button>' +
+        '<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Purchase Return\')">Purchase Return</button>' +
+        '<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openExpenseModal()">Expense</button>' +
+        '<button class="btn btn-outline" onclick="VX.u.closeModal();VX.app.openTxnForm(\'Estimate\')">Estimate</button>' +
+      '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>');
   }
 
-  function openItemModal(iid) {
-    const f = VX.db.firm(), it = iid ? f.items.find(x => x.id === iid) : { name:'', unit:'Pcs', salePrice:0, purchasePrice:0, stock:0, minStock:0 };
-    VX.u.modal(iid ? 'Edit Item' : 'Add New Item',
-      '<div class="vy-field"><label>Item Name *</label><input id="ei-n" class="vy-input vy-input-sm" value="' + VX.u.esc(it.name) + '"></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Sale Price</label><input id="ei-s" type="number" step="any" class="vy-input vy-input-sm" value="' + it.salePrice + '"></div><div class="vy-field"><label>Purchase Price</label><input id="ei-p" type="number" step="any" class="vy-input vy-input-sm" value="' + it.purchasePrice + '"></div></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;"><div class="vy-field"><label>In Stock</label><input id="ei-q" type="number" step="any" class="vy-input vy-input-sm" value="' + it.stock + '"></div><div class="vy-field"><label>Min Stock</label><input id="ei-m" type="number" step="any" class="vy-input vy-input-sm" value="' + (it.minStock || 0) + '"></div><div class="vy-field"><label>Unit</label><input id="ei-u" class="vy-input vy-input-sm" value="' + VX.u.esc(it.unit || 'Pcs') + '"></div></div>',
-      '<button class="btn btn-red btn-block" onclick="VX.app.saveItem(\'' + (iid || '') + '\')">Save Item</button>');
+  function openTxnMenu(kind, id) {
+    VX.u.modal('Transaction Actions',
+      '<div style="display:flex;flex-direction:column;gap:8px;">' +
+        '<button class="btn btn-blue btn-block" onclick="VX.u.closeModal();VX.app.openTxnDetail(\'' + kind + '\',\'' + id + '\')">🔍 Open Source Voucher</button>' +
+        '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.app.printTxn(\'' + kind + '\',\'' + id + '\')">🖨️ Print / PDF</button>' +
+        '<button class="btn btn-wa btn-block" onclick="VX.u.closeModal();VX.app.shareTxn(\'' + kind + '\',\'' + id + '\')">📲 WhatsApp Share</button>' +
+        '<button class="btn btn-red btn-block" onclick="VX.u.closeModal();VX.app.deleteTxn(\'' + kind + '\',\'' + id + '\')">🗑️ Delete</button>' +
+      '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
   }
-  function saveItem(iid) {
-    const nm = document.getElementById('ei-n').value.trim(); if (!nm) { VX.u.toast('Enter item name!', 'err'); return; }
-    const f = VX.db.firm(), sp = VX.u.pos(document.getElementById('ei-s').value), pp = VX.u.pos(document.getElementById('ei-p').value), q = VX.u.num(document.getElementById('ei-q').value);
-    const obj = { id: iid || VX.u.uid('it'), name: nm, salePrice: sp, wholesalePrice: sp, purchasePrice: pp, mrp: sp, stock: q, stockValue: q > 0 ? VX.u.r2(q * pp) : 0, minStock: VX.u.pos(document.getElementById('ei-m').value), unit: document.getElementById('ei-u').value.trim() || 'Pcs', taxRate: 0, stockLogs: [] };
-    if (iid) { const i = f.items.findIndex(x => x.id === iid); if (i >= 0) f.items[i] = Object.assign(f.items[i], obj); } else f.items.push(obj);
-    VX.db.save(); VX.u.closeModal(); VX.u.toast('Item saved!', 'ok'); render();
+
+  function openItemsShowAll() {
+    VX.u.modal('Items Actions',
+      '<div style="display:flex;flex-direction:column;gap:8px;">' +
+        '<button class="btn btn-red btn-block" onclick="VX.u.closeModal();VX.app.openItemModal()">+ Add New Product</button>' +
+        '<button class="btn btn-blue btn-block" onclick="VX.u.closeModal();VX.app.openDrill(\'low_stock\',\'Low Stock Items\',\'\')">⚠️ Low / Negative Stock (' + VX.db.getLowStockItems().length + ')</button>' +
+        '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.app.exportItemsCSV()">📊 Export Items CSV</button>' +
+        '<button class="btn btn-wa btn-block" onclick="VX.u.closeModal();VX.app.shareOnlineStore()">📲 Share WhatsApp Catalog</button>' +
+      '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
   }
 
   function openBankModal() { VX.u.modal('Add Bank Account', '<div class="vy-field"><label>Bank Name *</label><input id="nb-n" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Account No</label><input id="nb-a" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Opening Balance</label><input id="nb-b" type="number" class="vy-input vy-input-sm" value="0"></div>', '<button class="btn btn-blue btn-block" onclick="const n=document.getElementById(\'nb-n\').value.trim();if(n){VX.db.firm().banks.push({id:VX.u.uid(\'bk\'),name:n,accNo:document.getElementById(\'nb-a\').value.trim(),balance:VX.u.num(document.getElementById(\'nb-b\').value)});VX.db.save();VX.u.closeModal();VX.app.render();}">Save Bank</button>', true); }
   function openChequeModal() { VX.u.modal('Add Cheque', '<div class="vy-field"><label>Party Name *</label><input id="nc-p" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Cheque No</label><input id="nc-n" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Amount *</label><input id="nc-a" type="number" class="vy-input vy-input-sm"></div>', '<button class="btn btn-blue btn-block" onclick="const p=document.getElementById(\'nc-p\').value.trim(),a=VX.u.pos(document.getElementById(\'nc-a\').value);if(p&&a>0){VX.db.firm().cheques.push({id:VX.u.uid(\'cq\'),partyName:p,chequeNo:document.getElementById(\'nc-n\').value.trim()||\'CHQ\',date:VX.u.todayISO(),amount:a,status:\'Pending\'});VX.db.save();VX.u.closeModal();VX.app.render();}">Save Cheque</button>', true); }
   function openLoanModal() { VX.u.modal('Add Loan Account', '<div class="vy-field"><label>Loan Name *</label><input id="nl-n" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Principal Amount *</label><input id="nl-p" type="number" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Monthly EMI</label><input id="nl-e" type="number" class="vy-input vy-input-sm"></div>', '<button class="btn btn-blue btn-block" onclick="const n=document.getElementById(\'nl-n\').value.trim(),p=VX.u.pos(document.getElementById(\'nl-p\').value);if(n&&p>0){VX.db.firm().loans.push({id:VX.u.uid(\'ln\'),name:n,principal:p,paid:0,emi:VX.u.pos(document.getElementById(\'nl-e\').value)});VX.db.save();VX.u.closeModal();VX.app.render();}">Save Loan</button>', true); }
   function openAssetModal() { VX.u.modal('Add Fixed Asset', '<div class="vy-field"><label>Asset Name *</label><input id="na-n" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Asset Value *</label><input id="na-v" type="number" class="vy-input vy-input-sm"></div>', '<button class="btn btn-blue btn-block" onclick="const n=document.getElementById(\'na-n\').value.trim(),v=VX.u.pos(document.getElementById(\'na-v\').value);if(n&&v>0){VX.db.firm().fixedAssets.push({id:VX.u.uid(\'fa\'),name:n,date:VX.u.todayISO(),value:v});VX.db.save();VX.u.closeModal();VX.app.render();}">Save Asset</button>', true); }
-  function payLoanEmi(lid) { const f = VX.db.firm(), l = f.loans.find(x => x.id === lid); if (!l) return; const amt = Math.min(Math.max(0, l.principal - l.paid), l.emi || 0); if (amt <= 0) return; l.paid = VX.u.r2(l.paid + amt); f.expenses.push({ id: VX.u.uid('exp'), seq: Date.now(), date: VX.u.todayISO(), category: 'Loan EMI', amount: amt, mode: 'Bank', notes: l.name }); VX.db.save(); VX.u.toast('EMI paid!', 'ok'); render(); }
-
-  function openLoyaltyModal() {
-    const f = VX.db.firm(), rate = f.loyaltyRate || 1;
-    const map = {};
-    f.invoices.filter(i => i.type === 'Sale' && i.partyId).forEach(i => { map[i.partyId] = VX.u.r2((map[i.partyId] || 0) + i.grandTotal); });
-    const top = Object.entries(map).map(([pid, tot]) => ({ p: f.parties.find(x => x.id === pid), tot, pts: Math.floor((tot / 100) * rate) })).filter(x => x.p).sort((a, b) => b.pts - a.pts).slice(0, 12);
-    VX.u.modal('Loyalty Points (' + rate + ' pt / ₹100)',
-      top.length ? top.map(x => '<div class="drill-row" onclick="VX.u.closeModal();VX.app.openParty(\'' + x.p.id + '\')"><div><strong>' + VX.u.esc(x.p.name) + '</strong><div class="text-muted" style="font-size:0.74rem;">Sales: ' + VX.u.inr(x.tot) + '</div></div><strong class="text-blue">' + x.pts + ' pts ›</strong></div>').join('') : '<div class="text-muted">No sales yet.</div>',
-      '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
-  }
-
+  function payLoanEmi(lid) { const f = VX.db.firm(), l = f.loans.find(x => x.id === lid); if (!l) return; const amt = Math.min(Math.max(0, l.principal - l.paid), l.emi || 0); if (amt <= 0) return; l.paid = VX.u.r2(l.paid + amt); f.expenses.push({ id: VX.u.uid('exp'), seq: Date.now(), date: VX.u.todayISO(), category: 'Loan EMI', amount: amt, mode: 'Bank', notes: l.name }); VX.db.adjustPrimaryBank(-amt); VX.db.save(); VX.u.toast('EMI paid!', 'ok'); render(); }
+  function openLoyaltyModal() { const f = VX.db.firm(), rate = f.loyaltyRate || 1, map = {}; f.invoices.filter(i => i.type === 'Sale' && i.partyId).forEach(i => { map[i.partyId] = VX.u.r2((map[i.partyId] || 0) + i.grandTotal); }); const top = Object.entries(map).map(([pid, tot]) => ({ p: f.parties.find(x => x.id === pid), tot, pts: Math.floor((tot / 100) * rate) })).filter(x => x.p).sort((a, b) => b.pts - a.pts).slice(0, 12); VX.u.modal('Loyalty Points (' + rate + ' pt / ₹100)', top.length ? top.map(x => '<div class="drill-row" onclick="VX.u.closeModal();VX.app.openParty(\'' + x.p.id + '\')"><div><strong>' + VX.u.esc(x.p.name) + '</strong><div class="text-muted" style="font-size:0.74rem;">Sales: ' + VX.u.inr(x.tot) + '</div></div><strong class="text-blue">' + x.pts + ' pts ›</strong></div>').join('') : '<div class="text-muted">No sales yet.</div>', '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">Close</button>', true); }
   function openSetting(k) {
     const ui = VX.db.state.ui || {}, f = VX.db.firm();
     if (k === 'general') openThemePicker();
@@ -1672,39 +1801,12 @@ VX.app = (function() {
     else if (k === 'sms') VX.u.modal('Transaction SMS / WhatsApp', '<div class="vy-field"><label>Template</label><textarea id="st-sms" rows="3" class="vy-input vy-input-sm">' + VX.u.esc(ui.smsTemplate || '') + '</textarea></div>', '<button class="btn btn-blue btn-sm" onclick="VX.db.state.ui.smsTemplate=document.getElementById(\'st-sms\').value;VX.db.save();VX.u.closeModal();VX.u.toast(\'Saved!\',\'ok\');">Save</button>', true);
     else if (k === 'reminders') VX.u.modal('Payment Reminders', '<div class="vy-field"><label>Reminder Message</label><textarea id="st-rem" rows="3" class="vy-input vy-input-sm">' + VX.u.esc(ui.reminderTemplate || '') + '</textarea></div>', '<button class="btn btn-blue btn-sm" onclick="VX.db.state.ui.reminderTemplate=document.getElementById(\'st-rem\').value;VX.db.save();VX.u.closeModal();VX.u.toast(\'Saved!\',\'ok\');">Save</button>', true);
     else if (k === 'party') VX.u.modal('Party Routes (' + (f.routes || []).length + ')', '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">' + (f.routes || []).map(r => '<span class="vy-chip" onclick="VX.u.closeModal();VX.app.openDrill(\'route_parties\',\'' + VX.u.esc(r).replace(/'/g,"\\'") + ' — Shops\',\'' + VX.u.esc(r).replace(/'/g,"\\'") + '\')">' + VX.u.esc(r) + '</span>').join('') + '</div><input id="nr-n" class="vy-input vy-input-sm" placeholder="Add new route name...">', '<button class="btn btn-blue btn-sm" onclick="const r=document.getElementById(\'nr-n\').value.trim();if(r&&!VX.db.firm().routes.includes(r)){VX.db.firm().routes.push(r);VX.db.save();VX.app.openSetting(\'party\');}">+ Add Route</button><button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
-    else if (k === 'item') VX.u.modal('Item Settings', '<div style="font-size:0.86rem;">Products: <b>' + f.items.length + '</b><br>Custom Party Sale Rates: <b>' + Object.keys(f.partyRates || {}).length + '</b><br>Party-wise rates auto-apply when billing.</div>', '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">OK</button>', true);
+    else if (k === 'item') VX.u.modal('Item Settings', '<div style="font-size:0.86rem;">Products: <b>' + f.items.length + '</b><br>Party Custom Rates: <b>' + Object.keys(f.partyRates || {}).length + '</b><br>Custom party sale rates auto-apply and auto-save when billing!</div>', '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">OK</button>', true);
     else if (k === 'currency') VX.u.modal('Multi-Currency', '<div class="vy-field"><label>Currency Symbol</label><select id="st-cur" class="vy-input vy-input-sm">' + ['₹','$','€','£','AED'].map(c => '<option ' + ((ui.currency || '₹') === c ? 'selected' : '') + '>' + c + '</option>').join('') + '</select></div>', '<button class="btn btn-blue btn-sm" onclick="VX.db.state.ui.currency=document.getElementById(\'st-cur\').value;VX.db.save();VX.u.closeModal();VX.app.render();">Save</button>', true);
   }
-
-  function openThemePicker() {
-    const cur = (VX.db.state.ui && VX.db.state.ui.theme) || 'vyapar_exact';
-    const ths = [['vyapar_exact','Vyapar Classic Sky-Blue (Default)','#edf4fb'],['pure_white','Pure White Pro','#ffffff'],['midnight_dark','Midnight Dark','#0b1120']];
-    VX.u.modal('App Themes', '<div style="display:flex;flex-direction:column;gap:9px;">' + ths.map(([id, n, bg]) => '<button class="btn btn-outline btn-block" style="justify-content:flex-start;padding:12px;' + (cur === id ? 'border-color:var(--blue);background:var(--blue-soft);' : '') + '" onclick="VX.db.state.ui.theme=\'' + id + '\';VX.db.saveLocal();VX.u.closeModal();VX.app.render();"><span style="width:20px;height:20px;border-radius:50%;background:' + bg + ';border:1px solid #94a3b8;display:inline-block;"></span><span>' + n + '</span></button>').join('') + '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
-  }
-
-  function openManageCompanies() {
-    const st = VX.db.state;
-    VX.u.modal('Manage Companies',
-      st.firms.map(fm => '<div class="drill-row" onclick="VX.db.state.activeFirmId=\'' + fm.id + '\';VX.db.save();VX.u.closeModal();VX.app.goRoot(\'home\');"><strong>' + VX.u.esc(fm.name) + '</strong>' + (fm.id === st.activeFirmId ? '<span class="vy-on-pill">Active</span>' : '') + '</div>').join('') +
-      '<div style="margin-top:12px;"><input id="nco-n" class="vy-input vy-input-sm" placeholder="New Company Name..."></div>',
-      '<button class="btn btn-blue btn-sm" onclick="const n=document.getElementById(\'nco-n\').value.trim();if(n){const nf=VX.db.emptyFirm(n);VX.db.state.firms.push(nf);VX.db.state.activeFirmId=nf.id;VX.db.save();VX.u.closeModal();VX.app.goRoot(\'home\');}">+ Add Company</button><button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true);
-  }
-
-  function verifyData() {
-    const f = VX.db.firm(); let rec = 0, pay = 0;
-    f.parties.forEach(p => { const b = VX.db.getPartyBalance(p.id); if (b > 0.01) rec += b; else if (b < -0.01) pay += Math.abs(b); });
-    VX.u.modal('Verify My Data — 100% Concrete',
-      '<div style="display:flex;flex-direction:column;gap:8px;font-size:0.88rem;">' +
-        '<div style="display:flex;justify-content:space-between;"><span>Firm Name:</span><strong>' + VX.u.esc(f.name) + '</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;"><span>Parties / Routes:</span><strong>' + f.parties.length + ' / ' + f.routes.length + '</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;"><span>You\'ll Get:</span><strong class="text-green num">' + VX.u.inr(rec) + '</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;"><span>You\'ll Give:</span><strong class="text-red num">' + VX.u.inr(pay) + '</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;"><span>Cash In-Hand:</span><strong class="text-green num">' + VX.u.inr(VX.db.getCashInHand()) + '</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;"><span>Stock Value (' + f.items.length + ' items):</span><strong class="text-blue num">' + VX.u.inr(VX.db.getStockValue()) + '</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;"><span>Low Stock Items:</span><strong class="text-red">' + VX.db.getLowStockItems().length + '</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;"><span>Bills / Payments / Expenses:</span><strong>' + f.invoices.length + ' / ' + f.payments.length + ' / ' + f.expenses.length + '</strong></div>' +
-      '</div>', '<button class="btn btn-green btn-sm" onclick="VX.u.closeModal()">Verified ✓</button>', true);
-  }
+  function openThemePicker() { const cur = (VX.db.state.ui && VX.db.state.ui.theme) || 'vyapar_exact'; const ths = [['vyapar_exact','Vyapar Classic Sky-Blue (Default)','#eaf4fc'],['pure_white','Pure White Pro','#ffffff'],['midnight_dark','Midnight Dark','#0b1120']]; VX.u.modal('App Themes', '<div style="display:flex;flex-direction:column;gap:9px;">' + ths.map(([id, n, bg]) => '<button class="btn btn-outline btn-block" style="justify-content:flex-start;padding:12px;' + (cur === id ? 'border-color:var(--blue);background:var(--blue-soft);' : '') + '" onclick="VX.db.state.ui.theme=\'' + id + '\';VX.db.saveLocal();VX.u.closeModal();VX.app.render();"><span style="width:20px;height:20px;border-radius:50%;background:' + bg + ';border:1px solid #94a3b8;display:inline-block;"></span><span>' + n + '</span></button>').join('') + '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true); }
+  function openManageCompanies() { const st = VX.db.state; VX.u.modal('Manage Companies', st.firms.map(fm => '<div class="drill-row" onclick="VX.db.state.activeFirmId=\'' + fm.id + '\';VX.db.save();VX.u.closeModal();VX.app.goRoot(\'home\');"><strong>' + VX.u.esc(fm.name) + '</strong>' + (fm.id === st.activeFirmId ? '<span class="vy-on-pill">Active</span>' : '') + '</div>').join('') + '<div style="margin-top:12px;"><input id="nco-n" class="vy-input vy-input-sm" placeholder="New Company Name..."></div>', '<button class="btn btn-blue btn-sm" onclick="const n=document.getElementById(\'nco-n\').value.trim();if(n){const nf=VX.db.emptyFirm(n);VX.db.state.firms.push(nf);VX.db.state.activeFirmId=nf.id;VX.db.save();VX.u.closeModal();VX.app.goRoot(\'home\');}">+ Add Company</button><button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>', true); }
+  function verifyData() { const f = VX.db.firm(); let rec = 0, pay = 0; f.parties.forEach(p => { const b = VX.db.getPartyBalance(p.id); if (b > 0.01) rec += b; else if (b < -0.01) pay += Math.abs(b); }); VX.u.modal('Verify My Data — 100% Concrete', '<div style="display:flex;flex-direction:column;gap:8px;font-size:0.88rem;"><div style="display:flex;justify-content:space-between;"><span>Firm Name:</span><strong>' + VX.u.esc(f.name) + '</strong></div><div style="display:flex;justify-content:space-between;"><span>Parties / Routes:</span><strong>' + f.parties.length + ' / ' + f.routes.length + '</strong></div><div style="display:flex;justify-content:space-between;"><span>You\'ll Get:</span><strong class="text-green num">' + VX.u.inr(rec) + '</strong></div><div style="display:flex;justify-content:space-between;"><span>You\'ll Give:</span><strong class="text-red num">' + VX.u.inr(pay) + '</strong></div><div style="display:flex;justify-content:space-between;"><span>Cash In-Hand:</span><strong class="text-green num">' + VX.u.inr(VX.db.getCashInHand()) + '</strong></div><div style="display:flex;justify-content:space-between;"><span>Stock Value (' + f.items.length + ' items):</span><strong class="text-blue num">' + VX.u.inr(VX.db.getStockValue()) + '</strong></div><div style="display:flex;justify-content:space-between;"><span>Low Stock Items:</span><strong class="text-red">' + VX.db.getLowStockItems().length + '</strong></div><div style="display:flex;justify-content:space-between;"><span>Bills / Payments / Expenses:</span><strong>' + f.invoices.length + ' / ' + f.payments.length + ' / ' + f.expenses.length + '</strong></div></div>', '<button class="btn btn-green btn-sm" onclick="VX.u.closeModal()">Verified ✓</button>', true); }
 
   async function boot() {
     await VX.db.init();
@@ -1713,19 +1815,19 @@ VX.app = (function() {
     render();
     VX.cloud.startDaily6PM();
     if (VX.cloud.ready()) VX.cloud.pull(true);
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=9.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=10.0.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
   return {
     goRoot, goBack, showExitConfirm, confirmExitYes, render,
     navTo: (s) => pushView(() => { screen = s; activeReport = ''; }),
-    openDrill: (kind, title, arg) => pushView(() => { drillSpec = { kind, title, arg }; screen = 'source_drill'; }),
+    openDrill: (kind, title, arg) => pushView(() => { drillSpec = { kind, title, arg }; drillQ = ''; screen = 'source_drill'; }),
     openTxnDetail: (kind, id) => pushView(() => { activeTxnKind = kind; activeTxnId = id; screen = 'txn_detail'; }),
     openParty: (pid) => pushView(() => { activePartyId = pid; screen = 'party_detail'; }),
     openItem: (iid) => pushView(() => { activeItemId = iid; screen = 'item_detail'; }),
-    openReport: (id) => pushView(() => { activeReport = id; screen = 'reports'; }),
-    setHomeSub: (s) => { homeSub = s; render(); },
+    openReport: (id) => pushView(() => { activeReport = id; reportQ = ''; screen = 'reports'; }),
+    setHomeSub: (s) => { homeSwipeDir = (s === 'parties' && homeSub === 'txns') ? 'swipe-right-in' : ((s === 'txns' && homeSub === 'parties') ? 'swipe-left-in' : ''); homeSub = s; render(); },
     setTxnQ: (v) => { txnQ = v; const el = document.getElementById('vy-txn-feed'); if (el) el.innerHTML = buildTxnCardsHTML(); },
     setTxnFilter: (t) => { txnTypeFilter = t; VX.u.closeModal(); render(); },
     moreTxns: () => { txnLimit += 40; render(); },
@@ -1739,6 +1841,8 @@ VX.app = (function() {
     setItemQ: (v) => { itemQ = v; const el = document.getElementById('vy-items-feed'); if (el) el.innerHTML = buildItemCardsHTML(); },
     setItemFilter: (f) => { itemFilter = f; render(); },
     cycleItemFilter: () => { itemFilter = itemFilter === 'ALL' ? 'LOW' : (itemFilter === 'LOW' ? 'NEG' : 'ALL'); render(); },
+    setDrillQ: (v) => { drillQ = v; const el = document.getElementById('vy-drill-list'); if (el) el.innerHTML = buildDrillRowsHTML(); },
+    setReportQ: (v) => { reportQ = v; render(); },
     toggleMenu: (k) => { menuOpen[k] = !menuOpen[k]; render(); },
     setProfileTab: (t) => { profileTab = t; render(); },
     setSettingQ: (v) => { settingQ = v; render(); },
@@ -1750,24 +1854,32 @@ VX.app = (function() {
       VX.db.save(); VX.u.toast('Business Profile Saved!', 'ok'); goBack(false);
     },
     shareVisitingCard: () => { const f = VX.db.firm(); VX.u.wa('', '*' + f.name + '*\n' + (f.businessType || '') + ', ' + (f.businessCategory || '') + '\nPhone: ' + (f.phone || '-') + '\nAddress: ' + (f.address || '-') + (f.upiId ? '\nUPI: ' + f.upiId : '')); },
-    openAddTxnSheet, openTxnForm, saveTxnForm, convertToSale,
-    tfSet: (k, v) => { txnDraft[k] = ['paidTotal','billDiscount'].includes(k) ? VX.u.pos(v) : v; render(); },
-    tfParty: (pid) => { const p = VX.db.firm().parties.find(x => x.id === pid); txnDraft.partyId = pid; if (p) { txnDraft.partyName = p.name; txnDraft.partyPhone = p.phone || ''; txnDraft.route = p.route || 'General'; } render(); },
-    tfPickItem: (idx, iid) => {
-      const f = VX.db.firm(), it = f.items.find(x => x.id === iid), r = txnDraft.items[idx]; if (!it || !r) return;
-      const ck = (txnDraft.partyId || '') + '__' + it.id, cr = (f.partyRates && f.partyRates[ck]) || 0;
-      r.itemId = it.id; r.name = it.name; r.unit = it.unit || 'Pcs'; r.purchasePrice = it.purchasePrice || 0; r.taxRate = it.taxRate || 0;
-      r.rate = txnDraft.type.includes('Purchase') ? (it.purchasePrice || 0) : (cr > 0 ? cr : (it.salePrice || 0));
-      render();
-    },
-    tfRow: (idx, k, v) => { if (txnDraft.items[idx]) { txnDraft.items[idx][k] = VX.u.pos(v); render(); } },
-    tfAddRow: () => { txnDraft.items.push({ itemId:'', name:'', unit:'Pcs', qty:1, freeQty:0, rate:0, purchasePrice:0, discPct:0, taxRate:0, taxable:0, taxAmt:0, total:0 }); render(); },
-    tfDelRow: (idx) => { if (txnDraft.items.length > 1) txnDraft.items.splice(idx, 1); render(); },
+
+    // Exact Sale Form Autocomplete & Handlers
+    openTxnForm, saveTxnForm, openSaveMoreSheet,
+    tfMode: (m) => { txnDraft.creditOrCash = m; if (m === 'Cash' && !txnDraft.partyName) txnDraft.partyName = 'CASH'; render(); },
+    tfSet: (k, v) => { txnDraft[k] = ['paidTotal','billDiscount','manualTotal'].includes(k) ? VX.u.pos(v) : v; render(); },
+    tfOpenCustDrop: (q) => { const d = document.getElementById('tf-cust-drop'); if (d) { d.innerHTML = buildCustomerDropdownHTML(q); d.classList.add('open'); } },
+    tfFilterCust: (q) => { txnDraft.partyName = q; txnDraft.partyId = ''; const d = document.getElementById('tf-cust-drop'); if (d) { d.innerHTML = buildCustomerDropdownHTML(q); d.classList.add('open'); } },
+    tfCloseCustDrop: () => { const d = document.getElementById('tf-cust-drop'); if (d) d.classList.remove('open'); },
+    tfSelectCustomer: (pid) => { const p = VX.db.firm().parties.find(x => x.id === pid); if (!p) return; txnDraft.partyId = p.id; txnDraft.partyName = p.name; txnDraft.partyPhone = p.phone || ''; txnDraft.route = p.route || 'General'; render(); },
+    tfDelRow: (idx) => { txnDraft.items.splice(idx, 1); render(); },
+    openItemPickerModal, selectItemInPicker, recalcItemModal, commitPickedItem,
+    filterItemPicker: (q) => { itemPickerQ = q; const el = document.getElementById('ip-list'); if (el) el.innerHTML = buildItemPickerListHTML(q); },
     editInv: (id) => { const inv = VX.db.firm().invoices.find(x => x.id === id); if (inv) openTxnForm(inv.type, inv.partyId, inv); },
-    openPaymentModal, savePayment, openExpenseModal, saveExpense, openTxnMenu, deleteTxn, deleteParty, printTxn, shareTxn,
+    convertToSale: (invId) => { const inv = VX.db.firm().invoices.find(x => x.id === invId); if (!inv) return; const cp = JSON.parse(JSON.stringify(inv)); cp.id = VX.u.uid('inv'); cp.type = 'Sale'; cp.docNo = VX.db.nextDocNo('Sale'); cp.date = VX.u.todayISO(); cp.creditOrCash = 'Credit'; pushView(() => { editingTxnId = null; txnDraft = cp; screen = 'txn_form'; }); VX.u.toast('Converted to Sale — tap Save!', 'ok'); },
+
+    // Payment-In / Out Searchable Party Autocomplete
+    openPaymentModal, savePayment,
+    openPayPartyDrop: (q) => { const d = document.getElementById('pm-pdrop'); if (d) { d.innerHTML = buildPayPartyDrop(q); d.classList.add('open'); } },
+    filterPayPartyDrop: (q) => { payModalPartyId = ''; const d = document.getElementById('pm-pdrop'); if (d) { d.innerHTML = buildPayPartyDrop(q); d.classList.add('open'); } },
+    pickPayParty: (pid) => { const p = VX.db.firm().parties.find(x => x.id === pid); if (!p) return; payModalPartyId = p.id; const inp = document.getElementById('pm-pq'); if (inp) inp.value = p.name; const d = document.getElementById('pm-pdrop'); if (d) d.classList.remove('open'); const bal = VX.db.getPartyBalance(p.id), bEl = document.getElementById('pm-pbal'); if (bEl) bEl.innerHTML = 'Current Balance: <strong class="num ' + (bal >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(Math.abs(bal)) + (bal >= 0 ? " (You'll Get)" : " (You'll Give)") + '</strong>'; },
+
+    openAddTxnSheet, openExpenseModal, saveExpense, openTxnMenu, openItemsShowAll,
+    deleteTxn, deleteParty, deleteItem, printTxn, shareTxn,
     openPartyModal, saveParty, openStockAdjModal, saveStockAdj, openItemModal, saveItem,
     openBankModal, openChequeModal, openLoanModal, openAssetModal, payLoanEmi,
-    clearCheque: (cid) => { const c = VX.db.firm().cheques.find(x => x.id === cid); if (c) { c.status = 'Cleared'; VX.db.save(); VX.u.toast('Cheque Cleared!', 'ok'); render(); } },
+    clearCheque: (cid) => { const c = VX.db.firm().cheques.find(x => x.id === cid); if (c && c.status !== 'Cleared') { c.status = 'Cleared'; VX.db.adjustPrimaryBank(VX.u.pos(c.amount)); VX.db.save(); VX.u.toast('Cheque Cleared!', 'ok'); render(); } },
     shareItemWA: (iid) => { const f = VX.db.firm(), it = f.items.find(x => x.id === iid); if (it) VX.u.wa('', '*' + f.name + '*\nItem: *' + it.name + '*\nRate: ' + VX.u.inr(it.salePrice) + '\nContact: ' + f.phone); },
     shareOnlineStore: () => { const f = VX.db.firm(), lines = f.items.map((i, idx) => (idx + 1) + '. *' + i.name + '* — ' + VX.u.inr(i.salePrice)).join('\n'); VX.u.wa('', '*' + f.name + ' — Online Store Catalog*\n\n' + lines + '\n\nCall/WhatsApp: ' + f.phone); },
     sendPartyReminder: (pid) => { const f = VX.db.firm(), p = f.parties.find(x => x.id === pid); if (!p) return; VX.u.wa(p.phone, 'नमस्ते ' + p.name + ' जी,\n*' + f.name + '* पर आपका कुल बकाया *' + VX.u.inr(Math.abs(VX.db.getPartyBalance(pid))) + '* है। कृपया शीघ्र भुगतान करें।\nधन्यवाद'); },

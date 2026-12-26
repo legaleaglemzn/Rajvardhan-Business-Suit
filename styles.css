@@ -1,28 +1,29 @@
 /* =========================================================================
-   VyaparX v9.0 — World-Class Fintech Mobile UI (Exact Vyapar Architecture)
-   Crisp Full-Fill Icon Tiles • Zero Half-Cut Graphics • Deep Drill-Down UX
+   VyaparX v10.0 — Exact Vyapar Mobile Experience + Super-Rich Precision
+   Soft Sky-Blue Canvas (#eaf4fc) • Exact Sale Screen • Swipeable Home
    ========================================================================= */
 :root {
-  --bg: #edf4fb;
+  --bg: #eaf4fc;
   --surface: #ffffff;
-  --surface-2: #f6f9fd;
-  --surface-3: #e6eff9;
+  --surface-2: #f4f7fb;
+  --surface-3: #e4edf7;
   --topbar-bg: #ffffff;
-  --topbar-text: #0f172a;
+  --topbar-text: #111827;
   --text: #111827;
   --text-muted: #4b5563;
   --text-soft: #6b7280;
-  --border: #e5e9f0;
+  --border: #e2e8f0;
   --border-strong: #cbd5e1;
   --blue: #0b74de;
-  --blue-dark: #0759b5;
-  --blue-soft: #e8f3ff;
+  --blue-deep: #0054a6;
+  --blue-soft: #e6f2ff;
   --blue-border: #bfdbfe;
   --red: #e51937;
   --red-dark: #c4122d;
   --red-soft: #fff1f2;
   --red-border: #fecdd3;
   --green: #059669;
+  --green-pill: #0f9d58;
   --green-soft: #ecfdf5;
   --green-border: #a7f3d0;
   --amber: #b45309;
@@ -31,13 +32,14 @@
   --purple-soft: #f5f3ff;
   --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
   --shadow-fab: 0 10px 24px -4px rgba(229, 25, 55, 0.44);
-  --radius: 15px;
+  --radius: 14px;
   --font-family: "Inter", "Segoe UI", "Roboto", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
 }
 
 [data-theme="pure_white"] {
   --bg: #f5f6f8;
   --blue: #1d4ed8;
+  --blue-deep: #1e40af;
   --blue-soft: #eff6ff;
 }
 
@@ -51,9 +53,10 @@
   --text: #f8fafc;
   --text-muted: #cbd5e1;
   --text-soft: #94a3b8;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
   --blue: #38bdf8;
+  --blue-deep: #0284c7;
   --blue-soft: rgba(56, 189, 248, 0.16);
   --blue-border: rgba(56, 189, 248, 0.30);
   --red-soft: rgba(229, 25, 55, 0.18);
@@ -65,7 +68,7 @@
   --amber-soft: rgba(251, 191, 36, 0.18);
   --purple: #c084fc;
   --purple-soft: rgba(192, 132, 252, 0.16);
-  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.38);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -79,7 +82,7 @@ body {
 
 .vy-app { max-width: 780px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; position: relative; background: var(--bg); }
 
-/* Crisp Top App Bar */
+/* ==================== TOP APP BAR ==================== */
 .vy-topbar {
   position: sticky; top: 0; z-index: 50;
   background: var(--topbar-bg); color: var(--topbar-text);
@@ -97,8 +100,8 @@ body {
   display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
 .vy-shop-ring img { width: 100%; height: 100%; object-fit: cover; }
-.vy-firm-name { font-size: 1.08rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.2px; }
-.vy-top-icons { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.vy-firm-name { font-size: 1.1rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.2px; }
+.vy-top-icons { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
 .vy-icon-btn {
   width: 38px; height: 38px; border-radius: 50%; border: none; background: transparent;
   color: var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative;
@@ -106,60 +109,168 @@ body {
 .vy-icon-btn:active { background: var(--surface-2); }
 .vy-notif-dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); border: 1.5px solid var(--surface); }
 
-/* Sub-page Header (Always hooks into History Back Stack!) */
+/* Sub-Page Header */
 .vy-subbar {
   position: sticky; top: 0; z-index: 55;
   background: var(--surface); color: var(--text);
-  height: 56px; padding: 0 12px;
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  height: 56px; padding: 0 10px 0 8px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
   border-bottom: 1px solid var(--border);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
-.vy-subbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-.vy-subbar-title { font-size: 1.06rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vy-subbar-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+.vy-subbar-title { font-size: 1.08rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vy-subbar-sub { font-size: 0.72rem; color: var(--text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Home Pill Tabs (Transaction Details | Party Details) */
+/* Home Pill Tabs + Swipe Hint */
 .vy-pill-strip {
   background: var(--topbar-bg); padding: 10px 14px 12px;
   display: grid; grid-template-columns: 1fr 1fr; gap: 11px;
   border-bottom: 1px solid var(--border);
 }
 .vy-pill-tab {
-  height: 41px; border-radius: 99px; border: 1.5px solid var(--border-strong);
+  height: 41px; border-radius: 99px; border: 1.4px solid var(--border-strong);
   background: var(--surface); color: var(--text-muted);
   font-weight: 700; font-size: 0.89rem; cursor: pointer; font-family: inherit;
-  transition: all 0.15s ease;
+  transition: all 0.16s ease;
 }
 .vy-pill-tab.active {
   border-color: var(--red); background: var(--red-soft); color: var(--red);
   box-shadow: 0 2px 8px rgba(229, 25, 55, 0.12);
 }
 
+/* Smooth Swipe Animation on Home */
+@keyframes slideInRight { from { opacity: 0.35; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slideInLeft { from { opacity: 0.35; transform: translateX(-28px); } to { opacity: 1; transform: translateX(0); } }
+.swipe-right-in { animation: slideInRight 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.swipe-left-in { animation: slideInLeft 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+
 .vy-content { flex: 1; padding: 12px 13px 148px; }
 
-/* Crisp Fintech Cards */
+/* ==================== EXACT VYAPAR SALE / TXN FORM (MATCHING 75867.jpg!) ==================== */
+.sale-toggle-pill {
+  display: inline-flex; align-items: center; background: var(--surface-3);
+  border-radius: 99px; padding: 2px; border: 1px solid var(--border);
+}
+.sale-toggle-opt {
+  padding: 5px 13px; border-radius: 99px; border: none; background: transparent;
+  color: var(--text-muted); font-size: 0.8rem; font-weight: 750; cursor: pointer; font-family: inherit;
+  transition: all 0.16s ease;
+}
+.sale-toggle-opt.active { background: var(--green-pill); color: #ffffff; box-shadow: 0 2px 6px rgba(15, 157, 88, 0.32); }
+
+.sale-meta-bar {
+  display: grid; grid-template-columns: 1.15fr 1fr 0.9fr;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 10px 12px;
+}
+.sale-meta-cell { padding: 0 8px; border-right: 1px solid var(--border); min-width: 0; }
+.sale-meta-cell:first-child { padding-left: 2px; }
+.sale-meta-cell:last-child { border-right: none; padding-right: 2px; }
+.sale-meta-lbl { font-size: 0.72rem; color: var(--text-soft); margin-bottom: 3px; }
+.sale-meta-val {
+  width: 100%; border: none; background: transparent; color: var(--text);
+  font-size: 0.86rem; font-weight: 700; font-family: inherit; padding: 0; outline: none;
+}
+
+.sale-form-body { background: var(--surface); padding: 16px 14px 14px; border-bottom: 1px solid var(--border); }
+
+/* Material Outlined Floating Label Field (Exact Match to 75867.jpg!) */
+.vy-mfield { position: relative; margin-bottom: 16px; }
+.vy-mfield-lbl {
+  position: absolute; top: -9px; left: 11px; padding: 0 5px;
+  background: var(--surface); font-size: 0.74rem; font-weight: 650; color: var(--text-muted);
+  z-index: 2; pointer-events: none;
+}
+.vy-mfield.focused .vy-mfield-lbl { color: var(--blue); }
+.vy-minput {
+  width: 100%; height: 48px; padding: 0 13px; border-radius: 7px;
+  border: 1.4px solid var(--border-strong); background: var(--surface); color: var(--text);
+  font-size: 0.95rem; font-family: inherit; outline: none;
+}
+.vy-minput:focus { border-color: var(--blue); border-width: 1.8px; }
+
+/* Live Searchable Autocomplete Dropdown (Zero Scrolling Through 164 Clients!) */
+.vy-ac-wrap { position: relative; }
+.vy-ac-drop {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 120;
+  background: var(--surface); border: 1.5px solid var(--blue-border);
+  border-radius: 12px; box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+  max-height: 290px; overflow-y: auto; display: none;
+}
+.vy-ac-drop.open { display: block; }
+.vy-ac-item {
+  padding: 10px 13px; border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  cursor: pointer;
+}
+.vy-ac-item:hover, .vy-ac-item:active { background: var(--blue-soft); }
+.vy-ac-add {
+  padding: 11px 13px; background: var(--blue-soft); color: var(--blue);
+  font-weight: 800; font-size: 0.88rem; cursor: pointer; display: flex; align-items: center; gap: 7px;
+  position: sticky; bottom: 0; border-top: 1px solid var(--blue-border);
+}
+
+/* Exact "+ Add Items (Optional)" Outlined Button (75867.jpg) */
+.vy-add-items-btn {
+  width: 100%; height: 46px; border-radius: 7px;
+  border: 1.3px solid var(--border-strong); background: var(--surface);
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  font-size: 0.94rem; font-weight: 750; color: var(--blue); cursor: pointer; font-family: inherit;
+  margin-top: 2px;
+}
+.vy-add-items-btn:active { background: var(--blue-soft); }
+.vy-add-items-btn .opt-txt { color: var(--text-soft); font-weight: 500; }
+.vy-plus-circle {
+  width: 21px; height: 21px; border-radius: 50%; background: var(--blue); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.95rem; line-height: 1;
+}
+
+/* Exact Greyish Total Summary Section (75867.jpg) */
+.sale-total-band {
+  background: var(--surface-2); padding: 16px 14px 100px; flex: 1;
+}
+.sale-total-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 0;
+}
+.sale-dashed-wrap {
+  display: flex; align-items: center; gap: 6px; min-width: 145px; max-width: 175px;
+  border-bottom: 1.6px dashed var(--text-soft); padding-bottom: 4px;
+}
+.sale-dashed-wrap input {
+  width: 100%; border: none; outline: none; background: transparent;
+  text-align: right; font-size: 1.05rem; font-weight: 800; color: var(--text); font-family: inherit;
+}
+
+/* Exact Bottom Bar: Save & New | Save (Deep Blue) | ⋮ (75867.jpg) */
+.sale-bottom-bar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 780px; z-index: 80;
+  display: grid; grid-template-columns: 1fr 1fr 48px;
+  background: var(--surface); border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08);
+}
+.sbb-new { padding: 15px 10px; border: none; background: var(--surface); color: var(--text); font-size: 0.95rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+.sbb-save { padding: 15px 10px; border: none; background: var(--blue-deep); color: #fff; font-size: 0.96rem; font-weight: 800; cursor: pointer; font-family: inherit; }
+.sbb-more { border: none; border-left: 1px solid var(--border); background: var(--surface); color: var(--blue-deep); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+/* ==================== CARDS, QUICK LINKS, SEARCH BAR ==================== */
 .vy-card {
   background: var(--surface); border-radius: var(--radius);
   padding: 14px 15px; margin-bottom: 12px;
-  box-shadow: var(--shadow-card); border: 1px solid var(--border);
+  box-shadow: var(--shadow-card); border: 1px solid rgba(15, 23, 42, 0.05);
 }
 .vy-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 8px; }
-.vy-card-title { font-size: 0.96rem; font-weight: 800; margin: 0; color: var(--text); }
-.vy-link { color: var(--blue); font-weight: 750; font-size: 0.85rem; background: none; border: none; cursor: pointer; padding: 0; font-family: inherit; }
+.vy-card-title { font-size: 0.97rem; font-weight: 800; margin: 0; color: var(--text); }
+.vy-link { color: var(--blue); font-weight: 750; font-size: 0.87rem; background: none; border: none; cursor: pointer; padding: 0; font-family: inherit; }
 
-/* FIXED & POLISHED FULL-HEIGHT QUICK LINKS TILES (No more half-cut gradients!) */
+/* Full-Fill Clean Quick Links */
 .vy-qlinks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; text-align: center; }
-.vy-ql-item {
-  display: flex; flex-direction: column; align-items: center; gap: 7px;
-  cursor: pointer; padding: 6px 2px; border-radius: 12px; transition: transform 0.12s ease, background 0.12s ease;
-}
+.vy-ql-item { display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: pointer; padding: 5px 2px; border-radius: 12px; transition: transform 0.12s ease; }
 .vy-ql-item:active { transform: scale(0.94); background: var(--surface-2); }
 .vy-ql-ico {
   width: 48px; height: 48px; border-radius: 14px;
-  display: flex; align-items: center; justify-content: center;
-  border: 1px solid transparent;
-  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
+  display: flex; align-items: center; justify-content: center; border: 1px solid transparent;
+  box-shadow: 0 2px 7px rgba(15, 23, 42, 0.06);
 }
 .qi-blue { background: var(--blue-soft); color: var(--blue); border-color: var(--blue-border); }
 .qi-red { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
@@ -168,46 +279,63 @@ body {
 .qi-amber { background: var(--amber-soft); color: var(--amber); border-color: rgba(180, 83, 9, 0.22); }
 .vy-ql-lbl { font-size: 0.76rem; font-weight: 700; color: var(--text); line-height: 1.2; }
 
-/* Search & Filter */
+/* Exact Vyapar Search Bar with Inline Funnel Divider (Matches 75870.jpg!) */
 .vy-search-row { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; }
 .vy-search-box {
-  flex: 1; background: var(--surface); border-radius: 12px; height: 44px;
-  padding: 0 12px; display: flex; align-items: center; gap: 9px;
+  flex: 1; background: var(--surface); border-radius: 11px; height: 45px;
+  padding: 0 6px 0 12px; display: flex; align-items: center; gap: 8px;
   box-shadow: var(--shadow-card); border: 1px solid var(--border);
 }
-.vy-search-box input { flex: 1; border: none; outline: none; background: transparent; color: var(--text); font-size: 0.91rem; font-family: inherit; }
+.vy-search-box input { flex: 1; border: none; outline: none; background: transparent; color: var(--text); font-size: 0.92rem; font-family: inherit; min-width: 0; }
 .vy-search-box input::placeholder { color: var(--text-soft); }
-.vy-filter-btn {
-  width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--blue); box-shadow: var(--shadow-card);
+.vy-inline-filter {
+  border: none; border-left: 1px solid var(--border); background: transparent;
+  color: var(--blue); padding: 0 10px; height: 26px; display: flex; align-items: center; cursor: pointer;
+}
+.vy-more-sq {
+  width: 44px; height: 45px; border-radius: 11px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-muted); box-shadow: var(--shadow-card);
   display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
 }
 
-/* Clickable Drill-Down Affordance */
+/* ==================== EXACT DASHBOARD & ITEMS CARDS (MATCHING 75869.jpg & 75870.jpg) ==================== */
+.vy-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 12px; }
+.vy-kpi-card {
+  background: var(--surface); border-radius: var(--radius);
+  padding: 14px; box-shadow: var(--shadow-card); border: 1px solid rgba(15, 23, 42, 0.05); cursor: pointer;
+}
+.vy-kpi-lbl { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 7px; font-weight: 600; }
+.vy-kpi-dot { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.vy-kpi-dot.get { background: var(--green-soft); color: var(--green); }
+.vy-kpi-dot.give { background: var(--red-soft); color: var(--red); }
+.vy-kpi-val { font-size: 1.15rem; font-weight: 850; color: var(--text); }
+.vy-sub-box { background: var(--surface-2); border-radius: 10px; padding: 12px 13px; cursor: pointer; border: 1px solid rgba(15,23,42,0.03); }
+
+/* Clean Borderless Dashboard Sub-Rows (Exact 75869.jpg look!) */
+.vy-clean-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 10px 2px; cursor: pointer; border-radius: 8px; font-size: 0.92rem;
+}
+.vy-clean-row:hover { background: var(--surface-2); }
+
 .drill-row {
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  padding: 11px 4px; border-bottom: 1px solid var(--border); cursor: pointer;
-  transition: background 0.12s ease; border-radius: 8px;
+  padding: 11px 4px; border-bottom: 1px solid var(--border); cursor: pointer; border-radius: 8px;
 }
 .drill-row:last-child { border-bottom: none; }
 .drill-row:hover { background: var(--surface-2); }
 .drill-hint { display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem; color: var(--blue); font-weight: 700; }
 
-/* Transaction Cards */
-.vy-txn-card {
+/* Transaction & Item Cards */
+.vy-txn-card, .vy-item-card {
   background: var(--surface); border-radius: var(--radius);
-  padding: 13px 15px; margin-bottom: 10px;
-  box-shadow: var(--shadow-card); border: 1px solid var(--border);
-  cursor: pointer; transition: border-color 0.14s ease;
+  padding: 14px 15px; margin-bottom: 10px;
+  box-shadow: var(--shadow-card); border: 1px solid rgba(15, 23, 42, 0.05); cursor: pointer;
 }
-.vy-txn-card:hover { border-color: var(--blue-border); }
 .vy-txn-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.vy-txn-name { font-size: 0.95rem; font-weight: 800; color: var(--text); }
+.vy-txn-name, .vy-item-name { font-size: 0.96rem; font-weight: 800; color: var(--text); }
 .vy-txn-ref { text-align: right; font-size: 0.75rem; color: var(--text-soft); line-height: 1.35; flex-shrink: 0; }
-.vy-txn-badge {
-  display: inline-block; margin: 6px 0 10px; padding: 3px 9px; border-radius: 6px;
-  font-size: 0.7rem; font-weight: 800; letter-spacing: 0.3px; text-transform: uppercase;
-}
+.vy-txn-badge { display: inline-block; margin: 6px 0 10px; padding: 3px 9px; border-radius: 6px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; }
 .tb-payin { background: var(--amber-soft); color: var(--amber); }
 .tb-sale { background: var(--green-soft); color: var(--green); }
 .tb-purchase { background: var(--red-soft); color: var(--red); }
@@ -216,117 +344,45 @@ body {
 .tb-other { background: var(--blue-soft); color: var(--blue); }
 .vy-txn-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
 .vy-txn-metrics { display: flex; gap: 26px; }
-.vy-m-lbl { font-size: 0.73rem; color: var(--text-soft); margin-bottom: 2px; }
-.vy-m-val { font-size: 0.95rem; font-weight: 800; color: var(--text); }
+.vy-m-lbl { font-size: 0.75rem; color: var(--text-soft); margin-bottom: 3px; }
+.vy-m-val { font-size: 0.96rem; font-weight: 800; color: var(--text); }
 .vy-txn-acts { display: flex; align-items: center; gap: 12px; color: var(--text-soft); }
 .vy-act-ico { background: none; border: none; color: inherit; cursor: pointer; padding: 5px; display: flex; align-items: center; border-radius: 8px; }
-.vy-act-ico:active { background: var(--surface-2); color: var(--blue); }
-
-/* Item Cards */
-.vy-item-card {
-  background: var(--surface); border-radius: var(--radius);
-  padding: 14px 15px; margin-bottom: 10px;
-  box-shadow: var(--shadow-card); border: 1px solid var(--border); cursor: pointer;
-}
-.vy-item-card:hover { border-color: var(--blue-border); }
-.vy-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 11px; gap: 8px; }
-.vy-item-name { font-size: 0.95rem; font-weight: 800; color: var(--text); }
+.vy-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
 .vy-item-cols { display: grid; grid-template-columns: 1fr 1fr 0.85fr; gap: 8px; }
 
-/* Dashboard KPI & Sub-Boxes */
-.vy-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 12px; }
-.vy-kpi-card {
-  background: var(--surface); border-radius: var(--radius);
-  padding: 14px; box-shadow: var(--shadow-card); border: 1px solid var(--border);
-  cursor: pointer; transition: border-color 0.14s ease, transform 0.12s ease;
-}
-.vy-kpi-card:hover { border-color: var(--blue-border); }
-.vy-kpi-card:active { transform: scale(0.98); }
-.vy-kpi-lbl { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.84rem; color: var(--text-muted); margin-bottom: 7px; font-weight: 600; }
-.vy-kpi-dot { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.vy-kpi-dot.get { background: var(--green-soft); color: var(--green); }
-.vy-kpi-dot.give { background: var(--red-soft); color: var(--red); }
-.vy-kpi-val { font-size: 1.15rem; font-weight: 850; color: var(--text); }
-.vy-sub-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 12px 13px; cursor: pointer; }
-.vy-sub-box:hover { border-color: var(--blue-border); }
-
-/* Source Detail Voucher Banner */
-.source-hero {
-  background: linear-gradient(135deg, #0b74de 0%, #1e3a8a 100%);
-  color: #fff; border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
-  box-shadow: 0 8px 22px rgba(11, 116, 222, 0.28);
-}
+/* Source Hero */
+.source-hero { background: linear-gradient(135deg, #0b74de 0%, #1e3a8a 100%); color: #fff; border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
 .source-hero.green { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
 .source-hero.red { background: linear-gradient(135deg, #e51937 0%, #9f1239 100%); }
 
-/* Menu Grouped Rows */
-.vy-menu-card { background: var(--surface); border-radius: var(--radius); margin-bottom: 12px; box-shadow: var(--shadow-card); border: 1px solid var(--border); overflow: hidden; }
-.vy-menu-sec-hdr { padding: 13px 16px 6px; font-size: 0.94rem; font-weight: 800; color: var(--text); }
-.vy-menu-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 14px 16px; border-bottom: 1px solid var(--border);
-  background: transparent; border-left: none; border-right: none; border-top: none;
-  width: 100%; text-align: left; cursor: pointer; color: var(--text); font-family: inherit;
-}
+/* Menu, Settings, Profile */
+.vy-menu-card { background: var(--surface); border-radius: var(--radius); margin-bottom: 12px; box-shadow: var(--shadow-card); overflow: hidden; }
+.vy-menu-sec-hdr { padding: 13px 16px 6px; font-size: 0.94rem; font-weight: 800; }
+.vy-menu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); background: transparent; border-left: none; border-right: none; border-top: none; width: 100%; text-align: left; cursor: pointer; color: var(--text); font-family: inherit; }
 .vy-menu-row:last-child { border-bottom: none; }
-.vy-menu-row:active { background: var(--surface-2); }
 .vy-menu-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .vy-menu-label { font-size: 0.94rem; font-weight: 600; }
 .vy-menu-sub { font-size: 0.74rem; color: var(--text-soft); margin-top: 2px; }
 .vy-menu-sublist { background: var(--surface-2); border-bottom: 1px solid var(--border); padding: 4px 0; }
-.vy-submenu-btn {
-  display: flex; align-items: center; justify-content: space-between;
-  width: 100%; padding: 11px 16px 11px 52px; border: none; background: transparent;
-  color: var(--text); font-size: 0.88rem; font-weight: 600; cursor: pointer; text-align: left; font-family: inherit;
-}
-.vy-submenu-btn:active { background: var(--surface-3); }
+.vy-submenu-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 11px 16px 11px 52px; border: none; background: transparent; color: var(--text); font-size: 0.88rem; font-weight: 600; cursor: pointer; text-align: left; font-family: inherit; }
 .vy-on-pill { padding: 3px 11px; border-radius: 99px; background: var(--green-soft); color: var(--green); font-weight: 800; font-size: 0.74rem; }
 .vy-off-pill { padding: 3px 11px; border-radius: 99px; background: var(--surface-3); color: var(--text-muted); font-weight: 700; font-size: 0.74rem; }
 
-/* Settings List */
 .vy-settings-list { background: var(--surface); min-height: calc(100vh - 56px); }
-.vy-set-row {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 18px; border-bottom: 1px solid var(--border);
-  background: var(--surface); width: 100%; border-left: none; border-right: none; border-top: none;
-  cursor: pointer; color: var(--text); font-family: inherit;
-}
-.vy-set-row:active { background: var(--surface-2); }
+.vy-set-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--border); background: var(--surface); width: 100%; border-left: none; border-right: none; border-top: none; cursor: pointer; color: var(--text); font-family: inherit; }
 .vy-set-left { display: flex; align-items: center; gap: 16px; font-size: 0.98rem; font-weight: 600; }
 
-/* Business Profile Visiting Card */
 .vy-vcard-wrap { position: relative; padding: 14px 16px 28px; background: var(--blue-soft); }
-.vy-vcard {
-  background: #ffffff; color: #1f2937; border-radius: 16px; padding: 18px 18px 28px;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10); position: relative; overflow: hidden;
-}
-.vy-vcard::before {
-  content: ""; position: absolute; top: -18px; right: 20px; width: 120px; height: 120px;
-  border: 14px solid rgba(229, 25, 55, 0.09); transform: rotate(45deg); pointer-events: none;
-}
-.vy-vcard-logo {
-  width: 56px; height: 50px; border-radius: 10px; border: 1.5px solid var(--blue);
-  background: #fff; color: var(--blue); display: flex; flex-direction: column; align-items: center; justify-content: center;
-  font-size: 0.72rem; font-weight: 700; cursor: pointer; position: relative; z-index: 2; overflow: hidden;
-}
+.vy-vcard { background: #ffffff; color: #1f2937; border-radius: 16px; padding: 18px 18px 28px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10); position: relative; overflow: hidden; }
+.vy-vcard::before { content: ""; position: absolute; top: -18px; right: 20px; width: 120px; height: 120px; border: 14px solid rgba(229, 25, 55, 0.09); transform: rotate(45deg); pointer-events: none; }
+.vy-vcard-logo { width: 56px; height: 50px; border-radius: 10px; border: 1.5px solid var(--blue); background: #fff; color: var(--blue); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; cursor: pointer; position: relative; z-index: 2; overflow: hidden; }
 .vy-vcard-logo img { width: 100%; height: 100%; object-fit: cover; }
-.vy-share-card-btn {
-  position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 5;
-  background: var(--red); color: #fff; border: none; border-radius: 99px;
-  padding: 10px 26px; font-size: 0.94rem; font-weight: 700; font-family: inherit;
-  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-  box-shadow: 0 6px 18px rgba(229, 25, 55, 0.42);
-}
+.vy-share-card-btn { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 5; background: var(--red); color: #fff; border: none; border-radius: 99px; padding: 10px 26px; font-size: 0.94rem; font-weight: 700; font-family: inherit; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; box-shadow: 0 6px 18px rgba(229, 25, 55, 0.42); }
 .vy-profile-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border-bottom: 1px solid var(--border); }
-.vy-ptab {
-  padding: 13px 10px; border: none; background: transparent; color: var(--text-muted);
-  font-size: 0.94rem; font-weight: 700; cursor: pointer; border-bottom: 2.5px solid transparent; font-family: inherit;
-}
+.vy-ptab { padding: 13px 10px; border: none; background: transparent; color: var(--text-muted); font-size: 0.94rem; font-weight: 700; cursor: pointer; border-bottom: 2.5px solid transparent; font-family: inherit; }
 .vy-ptab.active { color: var(--red); border-bottom-color: var(--red); }
-.vy-bottom-split {
-  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 780px; z-index: 80;
-  display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--border); background: var(--surface);
-}
+.vy-bottom-split { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 780px; z-index: 80; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--border); background: var(--surface); }
 .vy-bs-cancel { padding: 15px; border: none; background: var(--surface); color: var(--text-muted); font-size: 0.96rem; font-weight: 700; cursor: pointer; font-family: inherit; }
 .vy-bs-save { padding: 15px; border: none; background: var(--red); color: #fff; font-size: 0.96rem; font-weight: 700; cursor: pointer; font-family: inherit; }
 
@@ -347,39 +403,22 @@ body {
   height: 60px; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
-.vy-bnav-btn {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  border: none; background: transparent; color: var(--text-muted);
-  font-size: 0.64rem; font-weight: 700; letter-spacing: 0.2px; text-transform: uppercase;
-  height: 100%; cursor: pointer; font-family: inherit;
-}
+.vy-bnav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: none; background: transparent; color: var(--text-muted); font-size: 0.64rem; font-weight: 700; text-transform: uppercase; height: 100%; cursor: pointer; font-family: inherit; }
 .vy-bnav-btn.active { color: var(--blue); font-weight: 850; }
 
-/* Inputs, Chips, Buttons, Tables */
+/* Standard Inputs, Chips, Buttons, Tables, Modals */
 .vy-field { position: relative; margin-bottom: 13px; }
 .vy-field label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
-.vy-input, select.vy-input, textarea.vy-input {
-  width: 100%; padding: 11px 13px; border-radius: 9px;
-  border: 1.3px solid var(--border-strong); background: var(--surface); color: var(--text);
-  font-family: inherit; font-size: 0.92rem;
-}
+.vy-input, select.vy-input, textarea.vy-input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1.3px solid var(--border-strong); background: var(--surface); color: var(--text); font-family: inherit; font-size: 0.92rem; }
 .vy-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 2.5px var(--blue-soft); }
 .vy-input-sm { padding: 8px 10px; font-size: 0.85rem; }
 
 .vy-chips { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; margin-bottom: 10px; }
 .vy-chips::-webkit-scrollbar { height: 0; }
-.vy-chip {
-  padding: 6px 13px; border-radius: 99px; border: 1px solid var(--border-strong);
-  background: var(--surface); color: var(--text-muted); font-size: 0.78rem; font-weight: 700;
-  white-space: nowrap; cursor: pointer; font-family: inherit;
-}
+.vy-chip { padding: 6px 13px; border-radius: 99px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-muted); font-size: 0.78rem; font-weight: 700; white-space: nowrap; cursor: pointer; font-family: inherit; }
 .vy-chip.active { background: var(--blue); color: #fff; border-color: var(--blue); }
 
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 9px 15px; border-radius: 10px; border: 1px solid transparent;
-  font-weight: 750; font-size: 0.86rem; cursor: pointer; font-family: inherit; white-space: nowrap;
-}
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 15px; border-radius: 10px; border: 1px solid transparent; font-weight: 750; font-size: 0.86rem; cursor: pointer; font-family: inherit; white-space: nowrap; }
 .btn-red { background: var(--red); color: #fff; }
 .btn-blue { background: var(--blue); color: #fff; }
 .btn-green { background: var(--green); color: #fff; }
@@ -400,25 +439,17 @@ body {
 
 .vy-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 table.vy-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
-table.vy-table th { background: var(--surface-2); padding: 10px 10px; text-align: left; font-weight: 750; color: var(--text-muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
-table.vy-table td { padding: 10px 10px; border-bottom: 1px solid var(--border); }
-table.vy-table tbody tr.clickable { cursor: pointer; transition: background 0.12s ease; }
+table.vy-table th { background: var(--surface-2); padding: 10px; text-align: left; font-weight: 750; color: var(--text-muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.vy-table td { padding: 10px; border-bottom: 1px solid var(--border); }
+table.vy-table tbody tr.clickable { cursor: pointer; }
 table.vy-table tbody tr.clickable:hover { background: var(--blue-soft); }
 table.vy-table tr:last-child td { border-bottom: none; }
 
-/* Modals (Bottom Sheet + Centered Exit Dialog) */
-.vy-modal-bg {
-  position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); backdrop-filter: blur(4px); z-index: 200;
-  display: none; align-items: flex-end; justify-content: center;
-}
+.vy-modal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); backdrop-filter: blur(4px); z-index: 200; display: none; align-items: flex-end; justify-content: center; }
 .vy-modal-bg.open { display: flex; }
 .vy-modal-bg.center { align-items: center; padding: 16px; }
-.vy-modal {
-  background: var(--surface); color: var(--text); width: 100%; max-width: 720px;
-  max-height: 90vh; border-radius: 20px 20px 0 0; display: flex; flex-direction: column;
-  overflow: hidden; box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.25);
-}
-.vy-modal-bg.center .vy-modal { max-width: 390px; border-radius: 20px; }
+.vy-modal { background: var(--surface); color: var(--text); width: 100%; max-width: 720px; max-height: 92vh; border-radius: 20px 20px 0 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -8px 36px rgba(0, 0, 0, 0.25); }
+.vy-modal-bg.center .vy-modal { max-width: 400px; border-radius: 20px; }
 .vy-modal-hdr { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
 .vy-modal-title { font-size: 1rem; font-weight: 800; margin: 0; }
 .vy-modal-body { padding: 15px 16px; overflow-y: auto; flex: 1; }
@@ -442,6 +473,7 @@ table.vy-table tr:last-child td { border-bottom: none; }
   body > *:not(#print-root) { display: none !important; }
   #print-root { display: block !important; background: #fff !important; color: #000 !important; font-family: Arial, "Noto Sans Devanagari", sans-serif; }
   .p-a4 { width: 100%; font-size: 12px; }
+  .p-th80 { width: 78mm; margin: 0 auto; font-size: 11px; font-family: monospace; }
   .p-tbl { width: 100%; border-collapse: collapse; margin-top: 8px; }
   .p-tbl th, .p-tbl td { border: 1px solid #333; padding: 5px 6px; text-align: left; }
   .p-tbl th { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

@@ -2,11 +2,11 @@
   "id": "./index.html",
   "name": "VyaparX — Business Billing, Khata & Inventory",
   "short_name": "VyaparX",
-  "description": "World-class Indian Business Billing, Khata, Deep Drill-Down Reports, Inventory & Vyapar .vyb Backup App.",
+  "description": "Exact Vyapar-Experience Indian GST Billing, Swipeable Khata, Searchable Sale & Item Pickers, Deep Drill-Down Reports & .vyb Backup Sync.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#eef5fb",
+  "background_color": "#eaf4fc",
   "theme_color": "#ffffff",
   "orientation": "any",
   "icons": [

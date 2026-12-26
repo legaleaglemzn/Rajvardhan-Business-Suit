@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>VyaparX v9.0 — Billing, Dashboard, Items &amp; Reports</title>
+  <title>VyaparX v10.0 — Exact Business Billing, Khata &amp; Inventory</title>
   <meta name="theme-color" content="#ffffff">
-  <link rel="manifest" href="./manifest.json?v=9.0.0">
+  <link rel="manifest" href="./manifest.json?v=10.0.0">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=9.0.0">
+  <link rel="stylesheet" href="./styles.css?v=10.0.0">
   <script>
     window._vxDeferredPrompt = null;
     window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); window._vxDeferredPrompt = e; });
     (function() {
-      var CUR = '9.0.0';
+      var CUR = '10.0.0';
       try {
         if (localStorage.getItem('VX_EXACT_VER') !== CUR) {
           localStorage.setItem('VX_EXACT_VER', CUR);
-          if ('caches' in window) caches.keys().then(function(ks) { ks.forEach(function(k) { if (k !== 'vyaparx-v9.0.0') caches.delete(k); }); });
+          if ('caches' in window) caches.keys().then(function(ks) { ks.forEach(function(k) { if (k !== 'vyaparx-v10.0.0') caches.delete(k); }); });
           if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function(rs) { rs.forEach(function(r) { r.unregister(); }); });
         }
       } catch (e) {}
@@ -40,6 +40,6 @@
 
   <div id="vy-toast-wrap" class="vy-toast-wrap"></div>
   <div id="print-root"></div>
-  <script src="./app.js?v=9.0.0"></script>
+  <script src="./app.js?v=10.0.0"></script>
 </body>
 </html>
