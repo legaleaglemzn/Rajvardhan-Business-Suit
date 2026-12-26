@@ -879,7 +879,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '23.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '23.1.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -1154,12 +1154,19 @@ VX.db = (function() {
   }
 
   function downloadBackup() {
-    const out = { app: 'RajvardhanBusinessApp', enc: 'PLAIN', data: state };
-    const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob), a = document.createElement('a');
-    a.href = url; a.download = (firm().name || 'Rajvardhan_Biz').replace(/[^a-zA-Z0-9]/g, '_') + '_' + VX.u.todayISO() + '.vxbackup';
-    document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    firm().lastLocalBackupDate = VX.u.todayISO(); saveLocal(); VX.u.toast('✅ आज का बैकअप सेव हो गया! ऐप अनलॉक है।', 'ok'); if (VX.app) VX.app.render();
+    try {
+      const out = { app: 'RajvardhanBusinessApp', enc: 'PLAIN', data: state };
+      const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = (firm().name || 'Rajvardhan_Biz').replace(/[^a-zA-Z0-9]/g, '_') + '_' + VX.u.todayISO() + '.vxbackup';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 1200);
+      firm().lastLocalBackupDate = VX.u.todayISO(); saveLocal();
+      VX.u.toast('✅ आज का बैकअप सेव हो गया! ऐप अनलॉक है।', 'ok');
+    } catch (e) {
+      firm().lastLocalBackupDate = VX.u.todayISO(); saveLocal();
+      VX.u.toast('बैकअप डाउनलोड त्रुटि (' + (e.message || 'Memory') + ') — ऐप अनलॉक कर दी गई है।', 'warn');
+    }
+    if (VX.app) VX.app.render();
   }
 
   return { get state() { return state; }, init, save, saveLocal, firm, emptyFirm, getPartyBalance, getCashBreakdown, getCashInHand, getItemValue, getStockValue, getLowStockItems, getItemLedger, adjustPrimaryBank, adjustBankForInvoice, adjustStockForInvoice, addDeletedId, removeDeletedId, purgeExpiredTrash60, moveToTrash, restoreTrash, deleteTrashPermanent, nextDocNo, nextPayNo, replaceFullState, downloadBackup };
@@ -1674,7 +1681,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v23.0.0';
+  const VERSION = 'v23.1.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -1695,7 +1702,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=23.0.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=23.1.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -2596,7 +2603,7 @@ VX.ops = (function() {
   const GSTR1_DAYS = [2, 4, 6, 7, 8, 9, 10, 11];
   const GSTR3B_DAYS = [12, 14, 16, 18, 19, 20];
   let supervisorMode = false, supPreview = false, wipedLocked = false;
-  let schedTimer = null, lastNotifKey = '', alarmPlayedDate = '';
+  let schedTimer = null, lastNotifKey = '', alarmPlayedDate = '', backupSnoozeUntil = 0;
 
   function checkSupervisorUrl() {
     try {
@@ -2712,7 +2719,8 @@ VX.ops = (function() {
       '</div>' +
       '<button class="btn btn-green btn-block" style="font-size:1rem;padding:13px;margin-bottom:9px;" onclick="VX.db.downloadBackup()">💾 आज का .vxbackup डाउनलोड करें (Unlock)</button>' +
       '<button class="btn btn-blue btn-sm btn-block" style="margin-bottom:9px;" onclick="VX.sec.downloadEncryptedBackup()">🔐 पासवर्ड-लॉक्ड AES बैकअप डाउनलोड करें</button>' +
-      '<div style="font-size:0.78rem;color:#64748b;margin-top:6px;">डाउनलोड के बाद फाइल को Google Drive या अपने निजी WhatsApp पर सेव कर लें।</div>' +
+      '<button class="btn btn-outline btn-xs btn-block" style="margin-bottom:8px;color:#334155;" onclick="VX.ops.snoozeBackup30()">⏳ 30 मिनट बाद बैकअप लूँगा (अभी ऐप खोलें)</button>' +
+      '<div style="font-size:0.78rem;color:#64748b;margin-top:4px;">डाउनलोड के बाद फाइल को Google Drive या अपने निजी WhatsApp पर सेव कर लें।</div>' +
     '</div></div>';
   }
 
@@ -3022,7 +3030,7 @@ VX.ops = (function() {
 
   return {
     DAYS_HI, checkSupervisorUrl, isSupervisorMode, enterSupervisorPreview, exitSupervisorMode, buildSupervisorLink, shareSupervisorLinkToFather, renderSupervisorScreen,
-    isBackupFrozen, playBackupAlarm, sendBrowserNotif, requestNotifPermission, renderBackupFreezeScreen,
+    isBackupFrozen, snoozeBackup30: () => { backupSnoozeUntil = Date.now() + 1800000; VX.u.toast('⏳ 30 मिनट के लिए अनलॉक किया गया।', 'warn'); VX.app.render(); }, playBackupAlarm, sendBrowserNotif, requestNotifPermission, renderBackupFreezeScreen,
     getActiveGstReminders, renderGstReminderBanners, markGstFiled, startReminderScheduler,
     archiveOldMedia, revokeStaffId, unrevokeStaffId, checkAndExecuteRemoteWipe, isWipedLocked, renderWipedScreen,
     getRouteCfg, isRouteClosedOn, getExpectedStdKm, openRouteConfigModal, deleteRouteConfig, saveRouteConfigModal,
@@ -7110,8 +7118,9 @@ VX.app = (function() {
   }
 
   function render() {
-    applyTheme();
     const root = document.getElementById('vy-root'); if (!root) return;
+    try {
+      applyTheme();
     if (VX.ops && VX.ops.isWipedLocked()) { root.innerHTML = VX.ops.renderWipedScreen(); return; }
     if (VX.ops && VX.ops.isSupervisorMode()) { root.innerHTML = VX.ops.renderSupervisorScreen(); return; }
     if (VX.ops && VX.ops.isBackupFrozen()) { root.innerHTML = VX.ops.renderBackupFreezeScreen(); return; }
@@ -7140,6 +7149,15 @@ VX.app = (function() {
     else if (screen === 'cashbook') root.innerHTML = renderCashBook();
     else if (screen === 'expenses') root.innerHTML = renderExpenses();
     else if (['banks','cheques','loans','assets','trash'].includes(screen)) root.innerHTML = renderSimpleLedger(screen);
+  
+    } catch (err) {
+      root.innerHTML = '<div style="padding:20px;max-width:420px;margin:28px auto;background:#fff;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,0.12);font-family:sans-serif;">' +
+        '<h3 style="margin:0 0 8px;color:#b91c1c;">⚠️ सुरक्षा रिकवरी (आपका डेटा 100% सुरक्षित है)</h3>' +
+        '<div style="font-size:13px;color:#475569;margin-bottom:12px;">' + VX.u.esc((err && err.message) || 'Display error') + '</div>' +
+        '<button onclick="VX.app.goRoot(\'home\')" style="width:100%;padding:11px;border:none;border-radius:10px;background:#0b74de;color:#fff;font-weight:800;font-size:15px;margin-bottom:8px;">🏠 होम स्क्रीन पर लौटें</button>' +
+        '<button onclick="VX.db.downloadBackup()" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#0f172a;font-weight:700;">💾 सुरक्षित बैकअप लें</button>' +
+      '</div>';
+    }
   }
 
   /* ==================== ACTIONS & SEARCHABLE MODALS ==================== */
@@ -7750,7 +7768,7 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     VX.ops.startReminderScheduler();
     if (VX.cloud.ready()) VX.cloud.pull(true);
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=23.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=23.1.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 

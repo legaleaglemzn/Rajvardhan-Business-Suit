@@ -1,10 +1,10 @@
-const CACHE_NAME = 'rajvardhan-biz-v23.0.0';
+const CACHE_NAME = 'rajvardhan-biz-v23.1.0';
 const CORE = [
   './',
   './index.html',
-  './styles.css?v=23.0.0',
-  './app.js?v=23.0.0',
-  './manifest.json?v=23.0.0',
+  './styles.css?v=23.1.0',
+  './app.js?v=23.1.0',
+  './manifest.json?v=23.1.0',
   './icon.svg',
   './icon-192.png',
   './icon-512.png'
