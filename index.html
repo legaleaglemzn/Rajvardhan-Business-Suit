@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="vyapar_exact">
+<html lang="en" data-theme="vyapar_exact" data-font="large">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Rajvardhan Business App — Billing, Pakka GST, Field Salesmen &amp; Payroll</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>Rajvardhan Business App — Billing, Pakka GST, Field Team &amp; Payroll</title>
   <meta name="theme-color" content="#ffffff">
-  <link rel="manifest" href="./manifest.json?v=16.0.0">
+  <link rel="manifest" href="./manifest.json?v=17.0.0">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=16.0.0">
+  <link rel="stylesheet" href="./styles.css?v=17.0.0">
   <style id="vx-print-page-style"></style>
   <script>
     window._vxDeferredPrompt = null;
@@ -17,11 +17,11 @@
     window.addEventListener('error', function(e) { if (!window._vxBooted) window._vxBootErr = (e && e.message) || 'Script error'; });
     window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); window._vxDeferredPrompt = e; });
     (function() {
-      var CUR = '16.0.0';
+      var CUR = '17.0.0';
       try {
         if (localStorage.getItem('VX_EXACT_VER') !== CUR) {
           localStorage.setItem('VX_EXACT_VER', CUR);
-          if ('caches' in window) caches.keys().then(function(ks) { ks.forEach(function(k) { if (k !== 'rajvardhan-biz-v16.0.0') caches.delete(k); }); });
+          if ('caches' in window) caches.keys().then(function(ks) { ks.forEach(function(k) { if (k !== 'rajvardhan-biz-v17.0.0') caches.delete(k); }); });
           if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function(rs) { rs.forEach(function(r) { r.unregister(); }); });
         }
       } catch (e) {}
@@ -32,8 +32,8 @@
       if (r && !r.innerHTML.trim()) {
         r.innerHTML = '<div style="padding:24px;max-width:420px;margin:40px auto;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,0.1);font-family:sans-serif;text-align:center;">' +
           '<h3 style="margin:0 0 8px;color:#b91c1c;">App Loading Issue</h3>' +
-          '<p style="font-size:13px;color:#475569;margin:0 0 12px;">' + (window._vxBootErr || 'पुराना कैश या नेटवर्क समस्या — नीचे बटन दबाकर ताज़ा वर्ज़न लोड करें। आपका डेटा 100% सुरक्षित है।') + '</p>' +
-          '<button onclick="if(\'caches\' in window)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x);});});location.replace(location.href.split(\'?\')[0]+\'?v=16.0.0&t=\'+Date.now());" style="background:#0b74de;color:#fff;border:none;padding:11px 20px;border-radius:10px;font-weight:700;cursor:pointer;">🔄 Clear Cache &amp; Reload</button>' +
+          '<p style="font-size:14px;color:#475569;margin:0 0 12px;">' + (window._vxBootErr || 'पुराना कैश या नेटवर्क समस्या — नीचे बटन दबाकर ताज़ा वर्ज़न लोड करें। आपका डेटा 100% सुरक्षित है।') + '</p>' +
+          '<button onclick="if(\'caches\' in window)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x);});});location.replace(location.href.split(\'?\')[0]+\'?v=17.0.0&t=\'+Date.now());" style="background:#0b74de;color:#fff;border:none;padding:12px 22px;border-radius:10px;font-weight:700;cursor:pointer;font-size:15px;">🔄 Clear Cache &amp; Reload</button>' +
         '</div>';
       }
     }, 3200);
@@ -53,8 +53,31 @@
     </div>
   </div>
 
+  <div id="vy-pz-overlay" class="pz-overlay">
+    <div class="pz-topbar">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <button class="pz-btn" onclick="VX.u.closePreview()">✕</button>
+        <div id="pz-title" style="font-weight:800;font-size:0.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Preview</div>
+      </div>
+      <div class="pz-zoom-ctrls">
+        <button class="pz-btn" onclick="VX.u.pzStep(-0.25)">−</button>
+        <button id="pz-pct" class="pz-btn" onclick="VX.u.pzReset()">100%</button>
+        <button class="pz-btn" onclick="VX.u.pzStep(0.25)">+</button>
+        <button id="pz-print-btn" class="pz-btn primary" onclick="VX.u.pzDoPrint()">🖨️ Print/PDF</button>
+        <button id="pz-del-btn" class="pz-btn danger" style="display:none;" onclick="VX.u.pzDoDelete()">🗑️</button>
+      </div>
+    </div>
+    <div id="pz-stage" class="pz-stage">
+      <div id="pz-content" class="pz-paper"></div>
+    </div>
+    <div id="pz-meta" class="pz-meta-banner" style="display:none;">
+      <div id="pz-meta-loc" class="pz-meta-loc"></div>
+      <div id="pz-meta-sub" class="pz-meta-sub"></div>
+    </div>
+  </div>
+
   <div id="vy-toast-wrap" class="vy-toast-wrap"></div>
   <div id="print-root"></div>
-  <script src="./app.js?v=16.0.0"></script>
+  <script src="./app.js?v=17.0.0"></script>
 </body>
 </html>

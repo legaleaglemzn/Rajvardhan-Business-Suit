@@ -44,35 +44,41 @@
 }
 
 [data-theme="midnight_dark"] {
-  --bg: #0b1120;
-  --surface: #131c31;
-  --surface-2: #1a2640;
-  --surface-3: #233354;
-  --topbar-bg: #131c31;
+  --bg: #09101f;
+  --surface: #131d33;
+  --surface-2: #1c2946;
+  --surface-3: #26375c;
+  --topbar-bg: #111a2e;
   --topbar-text: #f8fafc;
   --text: #f8fafc;
   --text-muted: #cbd5e1;
-  --text-soft: #94a3b8;
-  --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
-  --blue: #38bdf8;
-  --blue-deep: #0284c7;
-  --blue-soft: rgba(56, 189, 248, 0.16);
-  --blue-border: rgba(56, 189, 248, 0.30);
-  --red-soft: rgba(229, 25, 55, 0.18);
-  --red-border: rgba(229, 25, 55, 0.35);
+  --text-soft: #a5b4cc;
+  --border: rgba(148, 163, 184, 0.22);
+  --border-strong: rgba(148, 163, 184, 0.36);
+  --blue: #60a5fa;
+  --blue-deep: #2563eb;
+  --blue-soft: rgba(59, 130, 246, 0.22);
+  --blue-border: rgba(96, 165, 250, 0.48);
+  --red: #fb7185;
+  --red-dark: #e11d48;
+  --red-soft: rgba(244, 63, 94, 0.22);
+  --red-border: rgba(251, 113, 133, 0.48);
   --green: #34d399;
-  --green-soft: rgba(16, 185, 129, 0.16);
-  --green-border: rgba(52, 211, 153, 0.30);
-  --amber: #fbbf24;
-  --amber-soft: rgba(251, 191, 36, 0.18);
-  --purple: #c084fc;
-  --purple-soft: rgba(192, 132, 252, 0.16);
-  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.38);
+  --green-pill: #10b981;
+  --green-soft: rgba(16, 185, 129, 0.22);
+  --green-border: rgba(52, 211, 153, 0.46);
+  --amber: #fcd34d;
+  --amber-soft: rgba(245, 158, 11, 0.22);
+  --purple: #c4b5fd;
+  --purple-soft: rgba(139, 92, 246, 0.24);
+  --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.42);
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { font-size: 15px; }
+html { font-size: 17px; }
+html[data-font="normal"] { font-size: 15.5px; }
+html[data-font="large"] { font-size: 17px; }
+html[data-font="xl"] { font-size: 18.5px; }
 body {
   margin: 0; font-family: var(--font-family);
   background: var(--bg); color: var(--text);
@@ -686,6 +692,137 @@ table.vy-table tr:last-child td { border-bottom: none; }
 }
 [data-theme="midnight_dark"] .act-log-row { background: rgba(15,23,42,0.42); border-color: rgba(255,255,255,0.08); }
 .act-time-col { font-size: 0.72rem; font-weight: 800; color: var(--blue); white-space: nowrap; min-width: 62px; padding-top: 1px; }
+
+
+/* ==================== v17.0 8K PREMIUM POLISH, LARGE READABLE TEXT, DARK MODE FIX & PINCH-ZOOM VIEWER ==================== */
+body { letter-spacing: 0.01em; }
+.vy-topbar { height: 62px; padding: 0 12px; backdrop-filter: blur(12px); }
+.vy-firm-name { font-size: 1.08rem; font-weight: 850; }
+.vy-card { border-radius: 16px; padding: 15px 16px; margin-bottom: 13px; border: 1px solid var(--border); }
+.vy-card-title { font-size: 1.02rem; font-weight: 850; }
+.vy-m-lbl { font-size: 0.78rem; font-weight: 600; }
+.vy-m-val { font-size: 1.02rem; font-weight: 850; }
+.vy-txn-name, .vy-item-name { font-size: 1.01rem; font-weight: 850; }
+.vy-kpi-val { font-size: 1.2rem; font-weight: 900; }
+.vy-ql-lbl { font-size: 0.78rem; font-weight: 750; }
+.vy-bnav-btn { font-size: 0.68rem; font-weight: 750; }
+.vy-field label { font-size: 0.82rem; font-weight: 750; }
+.vy-input, select.vy-input, textarea.vy-input { font-size: 0.96rem; padding: 11px 13px; }
+.vy-input-sm { font-size: 0.9rem; padding: 9px 11px; }
+.btn { font-size: 0.89rem; padding: 10px 15px; border-radius: 11px; }
+.btn-sm { font-size: 0.84rem; padding: 8px 13px; }
+.btn-xs { font-size: 0.78rem; padding: 6px 10px; border-radius: 9px; }
+
+/* 1-Tap Bilingual Pill (EN / हिं) in Topbar */
+.lang-pill-btn {
+  height: 32px; padding: 0 9px; border-radius: 99px;
+  border: 1.4px solid var(--blue-border); background: var(--blue-soft); color: var(--blue);
+  font-size: 0.74rem; font-weight: 850; cursor: pointer; font-family: inherit;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.lang-pill-btn:active { transform: scale(0.94); }
+
+/* 100% Razor-Sharp Dark Mode Fixes (No unreadable pale/dark blocks anywhere!) */
+[data-theme="midnight_dark"] .ewb-alert-box {
+  background: rgba(244, 63, 94, 0.22) !important;
+  border-color: rgba(251, 113, 133, 0.55) !important;
+  color: #fecdd3 !important;
+}
+[data-theme="midnight_dark"] .ewb-alert-box.warn-amber,
+[data-theme="midnight_dark"] .amber-notice {
+  background: rgba(245, 158, 11, 0.22) !important;
+  border-color: rgba(251, 191, 36, 0.55) !important;
+  color: #fef3c7 !important;
+}
+[data-theme="midnight_dark"] .chg-req-box {
+  background: rgba(139, 92, 246, 0.22) !important;
+  border-color: rgba(196, 181, 253, 0.52) !important;
+  color: #f5f3ff !important;
+}
+[data-theme="midnight_dark"] .vy-vcard {
+  background: #17233d !important; color: #f8fafc !important;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+}
+[data-theme="midnight_dark"] .vy-vcard * { color: #e2e8f0; }
+[data-theme="midnight_dark"] .vy-vcard-wrap { background: #0f172a !important; }
+[data-theme="midnight_dark"] .sale-meta-bar,
+[data-theme="midnight_dark"] .sale-form-body,
+[data-theme="midnight_dark"] .sale-total-band,
+[data-theme="midnight_dark"] .vy-mfield-lbl {
+  background: var(--surface) !important; color: var(--text) !important;
+}
+[data-theme="midnight_dark"] .sale-total-band { background: var(--surface-2) !important; }
+[data-theme="midnight_dark"] .vy-sub-box,
+[data-theme="midnight_dark"] .odo-box,
+[data-theme="midnight_dark"] .audio-card,
+[data-theme="midnight_dark"] .tl-card {
+  background: var(--surface-2) !important; color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+[data-theme="midnight_dark"] .stat-mini-val,
+[data-theme="midnight_dark"] .day-stat-card,
+[data-theme="midnight_dark"] .act-log-row { color: #f8fafc !important; }
+[data-theme="midnight_dark"] .stat-mini-lbl { color: #cbd5e1 !important; }
+[data-theme="midnight_dark"] .day-tint-0 { background: #14223e !important; border-left-color: #60a5fa !important; }
+[data-theme="midnight_dark"] .day-tint-1 { background: #0f2924 !important; border-left-color: #34d399 !important; }
+[data-theme="midnight_dark"] .day-tint-2 { background: #21193d !important; border-left-color: #a78bfa !important; }
+[data-theme="midnight_dark"] .day-tint-3 { background: #0e2836 !important; border-left-color: #22d3ee !important; }
+[data-theme="midnight_dark"] .day-tint-4 { background: #331624 !important; border-left-color: #fb7185 !important; }
+[data-theme="midnight_dark"] .day-tint-5 { background: #1a1f42 !important; border-left-color: #818cf8 !important; }
+[data-theme="midnight_dark"] .portal-link-card { background: rgba(59,130,246,0.2); color: #f8fafc; }
+[data-theme="midnight_dark"] .help-what { background: rgba(59,130,246,0.2); color: #f8fafc; }
+[data-theme="midnight_dark"] .help-law { background: rgba(16,185,129,0.2); color: #ecfdf5; }
+[data-theme="midnight_dark"] .help-warn { background: rgba(244,63,94,0.22); color: #ffe4e6; }
+
+/* Interactive Pinch-to-Zoom Bill & Photo Viewer Modal */
+.pz-overlay {
+  position: fixed; inset: 0; z-index: 260; background: rgba(9, 16, 31, 0.94);
+  display: none; flex-direction: column;
+}
+.pz-overlay.open { display: flex; }
+.pz-topbar {
+  background: #0f172a; color: #fff; padding: 10px 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  border-bottom: 1px solid rgba(255,255,255,0.14); flex-shrink: 0;
+}
+.pz-zoom-ctrls { display: flex; align-items: center; gap: 6px; }
+.pz-btn {
+  padding: 6px 11px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.24);
+  background: rgba(255,255,255,0.12); color: #fff; font-weight: 800; font-size: 0.85rem;
+  cursor: pointer; font-family: inherit;
+}
+.pz-btn.primary { background: #0b74de; border-color: #38bdf8; }
+.pz-btn.danger { background: #e11d48; border-color: #fb7185; }
+.pz-stage {
+  flex: 1; overflow: auto; -webkit-overflow-scrolling: touch;
+  padding: 14px; display: flex; align-items: flex-start; justify-content: center;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+.pz-paper {
+  background: #ffffff; color: #000000; border-radius: 10px; padding: 14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.5); transform-origin: top left;
+  transition: transform 0.08s ease-out; width: 100%; max-width: 720px;
+}
+.pz-meta-banner {
+  background: #0f2557; color: #ffffff; padding: 12px 15px;
+  border-top: 1px solid rgba(255,255,255,0.16); flex-shrink: 0;
+}
+.pz-meta-loc { font-size: 1.08rem; font-weight: 850; line-height: 1.38; color: #ffffff; }
+.pz-meta-sub { font-size: 0.86rem; color: #bae6fd; margin-top: 3px; font-weight: 650; }
+
+/* Staff Selector Pill Bar (Crystal Clear Rishi vs Rishi 2 Separation!) */
+.staff-pill-bar {
+  display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px;
+}
+.staff-sel-pill {
+  padding: 8px 14px; border-radius: 99px; border: 1.5px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font-size: 0.84rem; font-weight: 800;
+  white-space: nowrap; cursor: pointer; font-family: inherit;
+}
+.staff-sel-pill.active {
+  background: linear-gradient(135deg, #059669, #0284c7); color: #ffffff; border-color: transparent;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+}
 
 #print-root { display: none; }
 @media print {
