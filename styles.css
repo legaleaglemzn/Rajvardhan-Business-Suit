@@ -660,12 +660,12 @@ table.vy-table tr:last-child td { border-bottom: none; }
   border-radius: 15px; padding: 13px 14px; margin-bottom: 13px;
   border: 1.4px solid var(--border); box-shadow: var(--shadow-card);
 }
-.day-tint-0 { background: #eff6ff; border-left: 5px solid #2563eb; } /* Sky Blue */
-.day-tint-1 { background: #ecfdf5; border-left: 5px solid #059669; } /* Mint Emerald */
-.day-tint-2 { background: #f5f3ff; border-left: 5px solid #7c3aed; } /* Soft Lavender */
-.day-tint-3 { background: #ecfeff; border-left: 5px solid #0891b2; } /* Ice Cyan */
-.day-tint-4 { background: #fff1f2; border-left: 5px solid #e11d48; } /* Soft Rose */
-.day-tint-5 { background: #eef2ff; border-left: 5px solid #4f46e5; } /* Cool Indigo */
+.day-tint-0 { background: #dbeafe; border-left: 6px solid #1d4ed8; } /* Vivid Sky Blue */
+.day-tint-1 { background: #d1fae5; border-left: 6px solid #047857; } /* Vivid Mint Green */
+.day-tint-2 { background: #ede9fe; border-left: 6px solid #6d28d9; } /* Vivid Soft Lavender */
+.day-tint-3 { background: #cffafe; border-left: 6px solid #0e7490; } /* Vivid Ice Cyan */
+.day-tint-4 { background: #ffe4e6; border-left: 6px solid #be123c; } /* Vivid Soft Rose */
+.day-tint-5 { background: #e0e7ff; border-left: 6px solid #4338ca; } /* Vivid Periwinkle Indigo */
 
 [data-theme="midnight_dark"] .day-tint-0 { background: rgba(37,99,235,0.14); }
 [data-theme="midnight_dark"] .day-tint-1 { background: rgba(5,150,105,0.14); }
@@ -822,6 +822,216 @@ body { letter-spacing: 0.01em; }
 .staff-sel-pill.active {
   background: linear-gradient(135deg, #059669, #0284c7); color: #ffffff; border-color: transparent;
   box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+}
+
+
+/* ==================== v18.0 ACTIVE SHOP BAR, DISCOUNT TOGGLE & INTERNATIONAL EXECUTIVE PAYSLIP CSS ==================== */
+.active-shop-bar {
+  background: linear-gradient(135deg, #065f46 0%, #059669 65%, #0d9488 100%);
+  color: #ffffff; border-radius: 15px; padding: 13px 14px; margin-bottom: 12px;
+  box-shadow: 0 8px 22px -6px rgba(5, 150, 105, 0.42);
+}
+.active-shop-bar.peeking {
+  background: linear-gradient(135deg, #1e3a8a 0%, #0b74de 100%);
+}
+.disc-mode-seg {
+  display: inline-flex; border: 1.3px solid var(--border-strong); border-radius: 8px; overflow: hidden;
+  background: var(--surface-2); vertical-align: middle; margin-left: 6px;
+}
+.disc-mode-btn {
+  border: none; background: transparent; color: var(--text-muted); font-size: 0.72rem; font-weight: 800;
+  padding: 2px 8px; cursor: pointer; font-family: inherit;
+}
+.disc-mode-btn.active { background: var(--blue); color: #ffffff; }
+.rate-hist-banner {
+  background: var(--blue-soft); border: 1.2px solid var(--blue-border); color: var(--blue);
+  border-radius: 10px; padding: 8px 11px; font-size: 0.82rem; font-weight: 750; margin-bottom: 10px;
+}
+
+/* INTERNATIONAL EXECUTIVE PAYSLIP (SCREEN PREVIEW + A4 PRINT) */
+.exec-slip {
+  font-family: "Inter", "Segoe UI", Arial, "Noto Sans Devanagari", sans-serif;
+  color: #0f172a; background: #ffffff; width: 100%; max-width: 192mm; margin: 0 auto;
+  border: 1.5px solid #cbd5e1; border-radius: 8px; overflow: hidden; font-size: 9.2pt; line-height: 1.38;
+}
+.es-header {
+  background: linear-gradient(135deg, #0f2557 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important; padding: 14px 18px;
+  display: flex; justify-content: space-between; align-items: center; gap: 14px;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.es-co-name { font-size: 15pt; font-weight: 900; letter-spacing: 0.2px; margin-bottom: 3px; }
+.es-co-sub { font-size: 8.4pt; opacity: 0.9; line-height: 1.4; }
+.es-badge-box { text-align: right; flex-shrink: 0; }
+.es-badge-title { font-size: 16pt; font-weight: 900; letter-spacing: 1.5px; color: #67e8f9 !important; }
+.es-badge-meta { font-size: 8.3pt; margin-top: 3px; opacity: 0.94; }
+.es-body { padding: 14px 18px 16px; }
+.es-info-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 13px;
+}
+.es-info-box {
+  border: 1px solid #cbd5e1; border-radius: 7px; padding: 9px 11px; background: #f8fafc !important;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.es-box-hdr {
+  font-size: 7.8pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px;
+  color: #1d4ed8; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-bottom: 6px;
+}
+.es-kv { display: flex; justify-content: space-between; gap: 8px; font-size: 8.6pt; padding: 2px 0; }
+.es-kv span:first-child { color: #475569; }
+.es-kv strong { color: #0f172a; font-weight: 700; text-align: right; }
+.es-tbl { width: 100%; border-collapse: collapse; margin-bottom: 13px; }
+.es-tbl th {
+  background: #0f2557 !important; color: #ffffff !important; padding: 7px 9px;
+  font-size: 8.3pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+  border: 1px solid #0f2557; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.es-tbl td { padding: 7px 9px; border: 1px solid #cbd5e1; font-size: 8.8pt; vertical-align: middle; }
+.es-tbl tr:nth-child(even) td { background: #f8fafc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.es-tbl tr.es-tot td { background: #e0f2fe !important; font-weight: 800; font-size: 9.2pt; border-top: 1.5px solid #0284c7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.es-net-band {
+  background: linear-gradient(135deg, #064e3b 0%, #059669 100%) !important; color: #ffffff !important;
+  border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  margin-bottom: 13px; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.es-net-amt { font-size: 17pt; font-weight: 900; letter-spacing: 0.2px; white-space: nowrap; }
+.es-kpi-strip {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
+}
+.es-kpi { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; text-align: center; background: #f8fafc !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.es-kpi-l { font-size: 7.3pt; color: #64748b; font-weight: 700; text-transform: uppercase; }
+.es-kpi-v { font-size: 9.5pt; font-weight: 800; color: #0f172a; margin-top: 2px; }
+.es-sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 22px; }
+.es-sign-box { border-top: 1px solid #475569; padding-top: 5px; font-size: 8.2pt; color: #334155; display: flex; justify-content: space-between; }
+.es-footer {
+  background: #f1f5f9 !important; border-top: 1px solid #cbd5e1; padding: 7px 14px;
+  text-align: center; font-size: 7.5pt; color: #64748b; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+
+
+/* ==================== v19.0 EXPRESSIVE TODAY REPORT, CASH SETTLEMENT, PROMINENT DATE PILLS & CALL ALERTS ==================== */
+.today-mode-banner {
+  border-radius: 14px; padding: 11px 14px; margin-bottom: 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-weight: 850; font-size: 0.94rem;
+}
+.tmb-today {
+  background: linear-gradient(135deg, #047857 0%, #059669 100%); color: #ffffff;
+  box-shadow: 0 6px 18px -4px rgba(5, 150, 105, 0.42);
+}
+.tmb-past {
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%); color: #ffffff;
+  box-shadow: 0 6px 18px -4px rgba(29, 78, 216, 0.38);
+}
+
+.day-date-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 99px;
+  background: #0f2557; color: #ffffff;
+  font-size: 0.88rem; font-weight: 850; letter-spacing: 0.2px;
+  box-shadow: 0 2px 6px rgba(15, 37, 87, 0.25);
+}
+[data-theme="midnight_dark"] .day-date-badge {
+  background: #2563eb; color: #ffffff;
+}
+.row-date-pill {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: rgba(15, 37, 87, 0.10); color: var(--text);
+  font-size: 0.68rem; font-weight: 800; margin-bottom: 2px;
+}
+[data-theme="midnight_dark"] .row-date-pill {
+  background: rgba(255, 255, 255, 0.14); color: #e2e8f0;
+}
+
+.rep-staff-card {
+  border-radius: 16px; padding: 14px 15px; margin-bottom: 14px;
+  border: 1.5px solid var(--border); box-shadow: var(--shadow-card);
+}
+.live-status-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: 99px; font-size: 0.78rem; font-weight: 850;
+}
+.ls-active { background: #dcfce7; color: #047857; border: 1px solid #86efac; }
+.ls-shop { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+.ls-done { background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd; }
+.ls-idle { background: var(--surface-3); color: var(--text-muted); border: 1px solid var(--border); }
+[data-theme="midnight_dark"] .ls-active { background: rgba(16,185,129,0.24); color: #6ee7b7; border-color: rgba(52,211,153,0.45); }
+[data-theme="midnight_dark"] .ls-shop { background: rgba(59,130,246,0.26); color: #93c5fd; border-color: rgba(96,165,250,0.45); }
+[data-theme="midnight_dark"] .ls-done { background: rgba(139,92,246,0.26); color: #ddd6fe; border-color: rgba(196,181,253,0.45); }
+
+.galla-box {
+  background: rgba(255, 255, 255, 0.88); border: 1.5px solid var(--green-border);
+  border-radius: 13px; padding: 12px 13px; margin: 10px 0;
+}
+[data-theme="midnight_dark"] .galla-box {
+  background: rgba(15, 23, 42, 0.56); border-color: rgba(52, 211, 153, 0.42);
+}
+.galla-net-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding-top: 8px; margin-top: 7px; border-top: 1.5px dashed var(--border-strong);
+}
+
+.rep-kpi-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 10px 0;
+}
+.rep-kpi-tile {
+  background: rgba(255, 255, 255, 0.86); border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 11px; padding: 8px 6px; text-align: center;
+}
+[data-theme="midnight_dark"] .rep-kpi-tile {
+  background: rgba(15, 23, 42, 0.52); border-color: rgba(255, 255, 255, 0.12);
+}
+.rep-kpi-ic { font-size: 1.1rem; line-height: 1; margin-bottom: 3px; }
+.rep-kpi-v { font-size: 0.94rem; font-weight: 900; color: var(--text); }
+.rep-kpi-l { font-size: 0.7rem; color: var(--text-muted); font-weight: 700; margin-top: 1px; }
+
+.away-alert-chip {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 10px; margin-top: 8px;
+  background: var(--red-soft); border: 1.2px solid var(--red-border); color: var(--red);
+  font-size: 0.8rem; font-weight: 750;
+}
+.extra-trip-card {
+  background: var(--blue-soft); border: 1.3px solid var(--blue-border);
+  border-radius: 11px; padding: 9px 11px; margin-top: 8px; font-size: 0.84rem;
+}
+
+
+/* ==================== v20.0 OFFICE START-DUTY LOCK, 8-HR PROGRESS BAR, BIKE TA HIGHLIGHT & SHOP NAV CARD ==================== */
+.office-code-box {
+  background: linear-gradient(135deg, #0f2557 0%, #1d4ed8 100%);
+  color: #ffffff; border-radius: 14px; padding: 13px 15px; margin-bottom: 12px;
+  box-shadow: 0 8px 20px -6px rgba(29, 78, 216, 0.42);
+}
+.office-code-digits {
+  display: inline-block; padding: 5px 16px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18); border: 1.5px solid rgba(255, 255, 255, 0.45);
+  font-size: 1.55rem; font-weight: 900; letter-spacing: 6px; color: #67e8f9;
+}
+.duty-hrs-bar-wrap {
+  background: var(--surface-2); border: 1.2px solid var(--border);
+  border-radius: 11px; padding: 10px 12px; margin-bottom: 10px;
+}
+.duty-hrs-track {
+  height: 10px; border-radius: 99px; background: var(--surface-3); overflow: hidden; margin: 6px 0;
+}
+.duty-hrs-fill {
+  height: 100%; border-radius: 99px; transition: width 0.25s ease;
+  background: linear-gradient(90deg, #0b74de, #10b981);
+}
+.duty-hrs-fill.short { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+.bike-ta-banner {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border: 1.8px solid #10b981; border-radius: 12px; padding: 11px 13px; margin: 10px 0;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+[data-theme="midnight_dark"] .bike-ta-banner {
+  background: rgba(16, 185, 129, 0.22); border-color: #34d399;
+}
+.shop-loc-card {
+  background: var(--blue-soft); border: 1.3px solid var(--blue-border);
+  border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
 }
 
 #print-root { display: none; }
