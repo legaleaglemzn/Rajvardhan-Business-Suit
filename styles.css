@@ -2518,6 +2518,114 @@ body {
 .vy-content { padding-bottom: 162px !important; }
 .vy-fab { padding: 11px 22px !important; font-size: 0.92rem !important; bottom: 72px !important; }
 
+
+/* ==================== v29.0 — PROPORTIONAL, AIRY, FULL-WIDTH MULTI-OPTION GRIDS & TAB BARS (OWNER + STAFF) ==================== */
+
+.vx-grid-2 {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 9px !important;
+  width: 100%;
+}
+.vx-grid-3 {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100%;
+}
+.vx-grid-4 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  width: 100%;
+}
+.vx-grid-auto-2 {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)) !important;
+  gap: 8px !important;
+  width: 100%;
+}
+.vx-grid-2 > .btn, .vx-grid-3 > .btn, .vx-grid-4 > .btn, .vx-grid-auto-2 > .btn,
+.vx-grid-2 > a.btn, .vx-grid-3 > a.btn, .vx-grid-auto-2 > a.btn,
+.vx-grid-auto-2 > label.btn {
+  width: 100% !important;
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
+  padding-left: 6px !important;
+  padding-right: 6px !important;
+}
+
+/* Airy, Proportional Multi-Tab Bars (Owner + Staff + GST) */
+.gst-pill-row {
+  gap: 9px !important;
+  padding: 10px 12px !important;
+}
+.gst-subtab {
+  min-height: 42px;
+  padding: 9px 6px !important;
+  font-size: 0.82rem !important;
+  font-weight: 850 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.vy-pill-strip.vy-pill-3 {
+  gap: 9px !important;
+  padding: 10px 12px !important;
+}
+.vy-pill-3 .vy-pill-tab {
+  height: 43px !important;
+  font-size: 0.86rem !important;
+  letter-spacing: 0.01em;
+}
+
+/* Proportional Staff Selector Pills & Route/Beat Chips (Zero Left-Bunching!) */
+.staff-pill-bar {
+  display: flex !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+}
+.staff-sel-pill {
+  flex: 1 1 110px;
+  text-align: center;
+  padding: 9px 12px !important;
+}
+.route-multi-wrap {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)) !important;
+  gap: 8px !important;
+  margin: 9px 0 !important;
+}
+.route-chk-chip {
+  justify-content: center !important;
+  text-align: center !important;
+  padding: 8px 10px !important;
+  width: 100%;
+}
+.vy-chips {
+  gap: 8px !important;
+  padding: 2px 0 6px !important;
+}
+.vy-chip {
+  padding: 7px 14px !important;
+  font-size: 0.80rem !important;
+  font-weight: 800 !important;
+}
+.cmd-date-nav {
+  gap: 8px !important;
+  padding: 10px 11px !important;
+  justify-content: space-between !important;
+}
+.vy-qlinks {
+  gap: 10px !important;
+  padding: 4px 2px !important;
+}
+
 #print-root { display: none; }
 @media print {
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
