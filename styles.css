@@ -1758,6 +1758,222 @@ body.staff-easy-mode .route-chk-chip {
   .is-table th, .is-table td { padding: 6px 6px; font-size: 7.8pt; }
 }
 
+
+/* ==================== v26.0 DELICATE PRO GLASS-PEARL INTERFACE + AMBIENT/BREATHING/FOREGROUND ANIMATIONS + PER-DATE & PER-BEAT PASTELS ==================== */
+
+/* 1. Ambient Background Floating Pastel Orbs (Zero interference, Zero Gold/Yellow, Hidden in Print) */
+.vx-bg-orbs {
+  position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
+}
+.vx-bg-orbs span {
+  position: absolute; border-radius: 50%; filter: blur(64px); opacity: 0.34;
+  will-change: transform;
+}
+.vx-bg-orbs .orb-1 {
+  width: 290px; height: 290px; top: -70px; left: -60px;
+  background: radial-gradient(circle, #93c5fd 0%, rgba(147, 197, 253, 0) 70%);
+  animation: vxFloatA 16s ease-in-out infinite alternate;
+}
+.vx-bg-orbs .orb-2 {
+  width: 320px; height: 320px; top: 38%; right: -90px;
+  background: radial-gradient(circle, #a7f3d0 0%, rgba(167, 243, 208, 0) 70%);
+  animation: vxFloatB 20s ease-in-out infinite alternate;
+}
+.vx-bg-orbs .orb-3 {
+  width: 280px; height: 280px; bottom: -60px; left: 12%;
+  background: radial-gradient(circle, #ddd6fe 0%, rgba(221, 214, 254, 0) 70%);
+  animation: vxFloatC 18s ease-in-out infinite alternate;
+}
+[data-theme="midnight_dark"] .vx-bg-orbs span { opacity: 0.16; }
+.vy-app { position: relative; z-index: 1; background: transparent !important; }
+
+@keyframes vxFloatA { 0% { transform: translate3d(0, 0, 0) scale(1); } 100% { transform: translate3d(38px, 32px, 0) scale(1.12); } }
+@keyframes vxFloatB { 0% { transform: translate3d(0, 0, 0) scale(1); } 100% { transform: translate3d(-34px, -28px, 0) scale(1.1); } }
+@keyframes vxFloatC { 0% { transform: translate3d(0, 0, 0) scale(1); } 100% { transform: translate3d(26px, -24px, 0) scale(1.08); } }
+
+/* 2. Gentle Breathing Animation (Live Duty, Pending Order Alert, Active Step, Active Shop) */
+@keyframes vxBreatheSoft {
+  0%, 100% { box-shadow: 0 4px 16px -4px rgba(11, 116, 222, 0.22); }
+  50% { box-shadow: 0 8px 26px -3px rgba(16, 185, 129, 0.40); }
+}
+@keyframes vxBreathePill {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.045); opacity: 0.92; }
+}
+@keyframes vxBreatheBorder {
+  0%, 100% { border-color: #fda4af; box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.18); }
+  50% { border-color: #e11d48; box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.10); }
+}
+.vx-breathe { animation: vxBreathePill 2.8s ease-in-out infinite; }
+.vx-breathe-soft { animation: vxBreatheSoft 3.4s ease-in-out infinite; }
+.vx-breathe-border { animation: vxBreatheBorder 2.6s ease-in-out infinite; }
+.st-sp-item.cur .st-sp-dot { animation: vxBreathePill 2.4s ease-in-out infinite; }
+
+/* 3. Delicate Foreground Entrance Micro-Animation (Fast, Smooth, Zero Scroll Lag) */
+@keyframes vxFgRise {
+  from { opacity: 0.72; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.vx-fg-rise { animation: vxFgRise 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .vx-bg-orbs span, .vx-breathe, .vx-breathe-soft, .vx-breathe-border, .vx-fg-rise, .st-sp-item.cur .st-sp-dot { animation: none !important; }
+}
+
+/* 4. Delicate Pro Frosted Glass-Pearl Surface Polish (Owner + Salesman) */
+.vy-topbar {
+  background: rgba(255, 255, 255, 0.86) !important;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+}
+.vy-bottom-nav {
+  background: rgba(255, 255, 255, 0.90) !important;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(148, 163, 184, 0.24);
+}
+[data-theme="midnight_dark"] .vy-topbar,
+[data-theme="midnight_dark"] .vy-bottom-nav {
+  background: rgba(15, 23, 42, 0.88) !important;
+  border-color: rgba(148, 163, 184, 0.2);
+}
+.vy-card {
+  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  box-shadow: 0 6px 22px -10px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.vy-txn-card {
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.09);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.vy-txn-card:active { transform: scale(0.988); }
+
+/* 5. 3-Tab Home Pill Strip + Pending Orders Hero & Alert Strip */
+.vy-pill-strip.vy-pill-3 {
+  grid-template-columns: 1fr 1.08fr 1fr; gap: 7px; padding: 9px 11px;
+  background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(10px);
+}
+[data-theme="midnight_dark"] .vy-pill-strip.vy-pill-3 { background: rgba(15, 23, 42, 0.78); }
+.vy-pill-3 .vy-pill-tab { height: 39px; font-size: 0.82rem; font-weight: 850; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.po-cnt-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px;
+  background: #e11d48; color: #ffffff; font-size: 0.72rem; font-weight: 900;
+}
+.po-hero-card {
+  background: linear-gradient(135deg, #9f1239 0%, #e11d48 56%, #0b74de 100%);
+  color: #ffffff; border-radius: 18px; padding: 15px 16px; margin-bottom: 12px;
+  box-shadow: 0 10px 26px -8px rgba(225, 29, 72, 0.36);
+}
+.po-strip-alert {
+  margin: 8px 12px 0; padding: 9px 13px; border-radius: 13px;
+  background: linear-gradient(90deg, #fff1f2 0%, #ffe4e6 100%);
+  border: 1.4px solid #fb7185; color: #be123c;
+  font-size: 0.84rem; font-weight: 850; display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+}
+[data-theme="midnight_dark"] .po-strip-alert {
+  background: rgba(225, 29, 72, 0.22); border-color: #fb7185; color: #fecdd3;
+}
+
+/* 6. Mandatory 10-Digit Mobile Gate Box & Permanent Shop Location Vault Card */
+.phone-gate-box {
+  border-radius: 12px; padding: 10px 11px; margin-bottom: 14px;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.phone-gate-box.pg-req { background: #fff1f2; border: 1.5px solid #fb7185; }
+.phone-gate-box.pg-ok { background: #ecfdf5; border: 1.5px solid #34d399; }
+[data-theme="midnight_dark"] .phone-gate-box.pg-req { background: rgba(244, 63, 94, 0.18); border-color: #fb7185; }
+[data-theme="midnight_dark"] .phone-gate-box.pg-ok { background: rgba(16, 185, 129, 0.18); border-color: #34d399; }
+
+.shop-loc-vault {
+  border-radius: 16px; padding: 13px 13px; margin-bottom: 12px;
+  border: 1.5px solid transparent; box-shadow: 0 4px 16px -6px rgba(15, 23, 42, 0.10);
+}
+.shop-loc-vault.slv-ok { background: linear-gradient(135deg, #ecfdf5 0%, #eff6ff 100%); border-color: #6ee7b7; }
+.shop-loc-vault.slv-miss { background: linear-gradient(135deg, #fff1f2 0%, #f5f3ff 100%); border-color: #fda4af; }
+[data-theme="midnight_dark"] .shop-loc-vault.slv-ok { background: rgba(16, 185, 129, 0.16); border-color: #34d399; }
+[data-theme="midnight_dark"] .shop-loc-vault.slv-miss { background: rgba(244, 63, 94, 0.18); border-color: #fb7185; }
+.slv-pin-ico {
+  width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.85); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
+}
+[data-theme="midnight_dark"] .slv-pin-ico { background: rgba(15, 23, 42, 0.55); }
+
+/* 7. Per-Date Soft Pastel Headers & Cards (6 Distinct Delicate Pastels — Zero Gold/Yellow!) */
+.date-grp-hdr {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px; border-radius: 99px; margin: 10px 0 7px;
+  font-size: 0.76rem; font-weight: 900; letter-spacing: 0.15px;
+  border: 1px solid transparent;
+}
+.dt-card-0 { background: #f0f7ff !important; border-left: 4px solid #2563eb !important; }
+.dt-card-1 { background: #eefcf6 !important; border-left: 4px solid #059669 !important; }
+.dt-card-2 { background: #f5f3ff !important; border-left: 4px solid #7c3aed !important; }
+.dt-card-3 { background: #ecfeff !important; border-left: 4px solid #0891b2 !important; }
+.dt-card-4 { background: #fff1f5 !important; border-left: 4px solid #e11d48 !important; }
+.dt-card-5 { background: #eef2ff !important; border-left: 4px solid #4f46e5 !important; }
+
+.date-grp-hdr.dt-card-0 { color: #1d4ed8; border-color: #bfdbfe; }
+.date-grp-hdr.dt-card-1 { color: #047857; border-color: #a7f3d0; }
+.date-grp-hdr.dt-card-2 { color: #6d28d9; border-color: #ddd6fe; }
+.date-grp-hdr.dt-card-3 { color: #0e7490; border-color: #a5f3fc; }
+.date-grp-hdr.dt-card-4 { color: #be123c; border-color: #fecdd3; }
+.date-grp-hdr.dt-card-5 { color: #4338ca; border-color: #c7d2fe; }
+
+[data-theme="midnight_dark"] .dt-card-0 { background: rgba(37, 99, 235, 0.14) !important; color: #dbeafe; }
+[data-theme="midnight_dark"] .dt-card-1 { background: rgba(5, 150, 105, 0.14) !important; color: #d1fae5; }
+[data-theme="midnight_dark"] .dt-card-2 { background: rgba(124, 58, 237, 0.15) !important; color: #ede9fe; }
+[data-theme="midnight_dark"] .dt-card-3 { background: rgba(8, 145, 178, 0.15) !important; color: #cffafe; }
+[data-theme="midnight_dark"] .dt-card-4 { background: rgba(225, 29, 72, 0.15) !important; color: #ffe4e6; }
+[data-theme="midnight_dark"] .dt-card-5 { background: rgba(79, 70, 229, 0.15) !important; color: #e0e7ff; }
+
+/* 8. Per-Beat Soft Pastel Card Tints & Color-Coded Beat Pills (8 Distinct Delicate Tones) */
+.bt-card-0 { background: #f0f7ff !important; border-left: 4px solid #2563eb !important; }
+.bt-card-1 { background: #eefcf6 !important; border-left: 4px solid #059669 !important; }
+.bt-card-2 { background: #f5f3ff !important; border-left: 4px solid #7c3aed !important; }
+.bt-card-3 { background: #ecfeff !important; border-left: 4px solid #0891b2 !important; }
+.bt-card-4 { background: #fff1f5 !important; border-left: 4px solid #e11d48 !important; }
+.bt-card-5 { background: #eef2ff !important; border-left: 4px solid #4f46e5 !important; }
+.bt-card-6 { background: #f0fdfa !important; border-left: 4px solid #0d9488 !important; }
+.bt-card-7 { background: #f8fafc !important; border-left: 4px solid #475569 !important; }
+
+[data-theme="midnight_dark"] .bt-card-0 { background: rgba(37, 99, 235, 0.13) !important; }
+[data-theme="midnight_dark"] .bt-card-1 { background: rgba(5, 150, 105, 0.13) !important; }
+[data-theme="midnight_dark"] .bt-card-2 { background: rgba(124, 58, 237, 0.14) !important; }
+[data-theme="midnight_dark"] .bt-card-3 { background: rgba(8, 145, 178, 0.14) !important; }
+[data-theme="midnight_dark"] .bt-card-4 { background: rgba(225, 29, 72, 0.14) !important; }
+[data-theme="midnight_dark"] .bt-card-5 { background: rgba(79, 70, 229, 0.14) !important; }
+[data-theme="midnight_dark"] .bt-card-6 { background: rgba(13, 148, 136, 0.14) !important; }
+[data-theme="midnight_dark"] .bt-card-7 { background: rgba(71, 85, 105, 0.18) !important; }
+
+.beat-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 8px; border-radius: 99px; font-size: 0.7rem; font-weight: 850;
+  border: 1px solid transparent; white-space: nowrap;
+}
+.bp-0 { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+.bp-1 { background: #d1fae5; color: #047857; border-color: #6ee7b7; }
+.bp-2 { background: #ede9fe; color: #6d28d9; border-color: #c4b5fd; }
+.bp-3 { background: #cffafe; color: #0e7490; border-color: #67e8f9; }
+.bp-4 { background: #ffe4e6; color: #be123c; border-color: #fda4af; }
+.bp-5 { background: #e0e7ff; color: #4338ca; border-color: #a5b4fc; }
+.bp-6 { background: #ccfbf1; color: #0f766e; border-color: #5eead4; }
+.bp-7 { background: #e2e8f0; color: #334155; border-color: #cbd5e1; }
+[data-theme="midnight_dark"] .beat-pill { filter: brightness(0.95); }
+
+.mini-tag {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 7px; border-radius: 7px; font-size: 0.69rem; font-weight: 800; white-space: nowrap;
+}
+.mt-ok { background: rgba(16, 185, 129, 0.14); color: var(--green); }
+.mt-warn { background: rgba(244, 63, 94, 0.14); color: var(--red); }
+.mt-nav { background: rgba(11, 116, 222, 0.15); color: var(--blue); border: 1px solid var(--blue-border); }
+.mt-loc-miss { background: rgba(100, 116, 139, 0.14); color: var(--text-muted); }
+
+@media print { .vx-bg-orbs { display: none !important; } }
+
 #print-root { display: none; }
 @media print {
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
