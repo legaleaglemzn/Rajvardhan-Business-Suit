@@ -872,14 +872,14 @@ VX.db = (function() {
       expenseCategories: ['Petrol', 'Transport', 'Salary', 'MISC'],
       partyRates: {}, partyRateHistory: {}, parties: [], items: [], invoices: [], payments: [], expenses: [],
       cashEntries: [], banks: [], cheques: [], loans: [], fixedAssets: [], gstInvoices: [], gstPurchases: [], gstCreditNotes: [], gstDebitNotes: [], savedTransporters: [], loyaltyRate: 1,
-      staff: [], staffVisits: [], staffDutyLogs: [], staffLocationPings: [], staffActivityLogs: [], staffChangeRequests: [], staffSettlements: [], staffCallLogs: [], staffAttendance: {}, officeConfig: { lat: null, lng: null, placeName: '', radiusM: 250, requireOfficeCode: true, requireOfficeSelfie: false, codeSeed: 'RBA26', fatherPhone: '' }, upiQrDataUrl: '', routeConfig: {}, gstFilingStatus: {}, revokedStaffIds: [], deletedRoutes: [], lastLocalBackupDate: '', backupFreezeEnabled: true, autoArchive90: true, staffPayroll: [], paymentSchedules: [], deletedIds: [], trash: [], auditLogs: []
+      staff: [], staffVisits: [], staffDutyLogs: [], staffLocationPings: [], staffActivityLogs: [], staffChangeRequests: [], staffSettlements: [], staffCallLogs: [], staffAttendance: {}, staffAttendanceManual: {}, dismissedAlerts: [], officeConfig: { lat: null, lng: null, placeName: '', radiusM: 250, requireOfficeCode: true, requireOfficeSelfie: false, codeSeed: 'RBA26', fatherPhone: '' }, upiQrDataUrl: '', routeConfig: {}, gstFilingStatus: {}, revokedStaffIds: [], deletedRoutes: [], lastLocalBackupDate: '', backupFreezeEnabled: true, autoArchive90: true, staffPayroll: [], paymentSchedules: [], deletedIds: [], trash: [], auditLogs: []
     };
   }
 
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '24.1.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '25.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -908,6 +908,8 @@ VX.db = (function() {
     (f.trash || []).forEach(tr => { if (tr && tr.data && tr.data.id && !f.deletedIds.includes(tr.data.id)) f.deletedIds.push(tr.data.id); });
     if (!f.loyaltyRate) f.loyaltyRate = 1;
     if (!f.staffAttendance || typeof f.staffAttendance !== 'object') f.staffAttendance = {};
+    if (!f.staffAttendanceManual || typeof f.staffAttendanceManual !== 'object') f.staffAttendanceManual = {};
+    if (!Array.isArray(f.dismissedAlerts)) f.dismissedAlerts = [];
     if (!f.officeConfig || typeof f.officeConfig !== 'object') f.officeConfig = { lat: null, lng: null, placeName: '', radiusM: 250, requireOfficeCode: true, requireOfficeSelfie: false, codeSeed: 'RBA26', fatherPhone: '' };
     if (!f.routeConfig || typeof f.routeConfig !== 'object') f.routeConfig = {};
     if (!f.gstFilingStatus || typeof f.gstFilingStatus !== 'object') f.gstFilingStatus = {};
@@ -1012,10 +1014,10 @@ VX.db = (function() {
     (f.invoices || []).forEach(i => {
       const c = VX.u.num(i.paidCash);
       if (c <= 0) return;
-      if (i.type === 'Sale') saleCash = VX.u.r2(saleCash + c);
+      if (i.type === 'Sale' || (i.type === 'Order' && i.orderStatus === 'Supplied')) saleCash = VX.u.r2(saleCash + c);
       else if (i.type === 'Purchase Return') purRetCash = VX.u.r2(purRetCash + c);
       else if (i.type === 'Purchase') purCash = VX.u.r2(purCash + c);
-      else if (i.type === 'Sale Return') saleRetCash = VX.u.r2(saleRetCash + c);
+      else if (i.type === 'Sale Return' && i.returnStatus !== 'Pending Approval' && i.returnStatus !== 'Rejected') saleRetCash = VX.u.r2(saleRetCash + c);
     });
     (f.payments || []).forEach(p => {
       if ((p.mode || 'Cash') !== 'Cash') return;
@@ -1050,7 +1052,9 @@ VX.db = (function() {
       rows.push({ date: l.date || '', seq: idx, kind: 'adj', id: '', title: l.note || 'Stock Adjustment', party: 'Adjustment', delta: VX.u.r2(l.delta), rate: it.purchasePrice || 0, amt: VX.u.r2(Math.abs(l.delta) * (it.purchasePrice || 0)) });
     });
     (f.invoices || []).forEach(inv => {
-      if (!['Sale','Purchase','Sale Return','Purchase Return'].includes(inv.type)) return;
+      if (!['Sale','Order','Purchase','Sale Return','Purchase Return'].includes(inv.type)) return;
+      if (inv.type === 'Order' && inv.orderStatus !== 'Supplied') return;
+      if (inv.type === 'Sale Return' && (inv.returnStatus === 'Pending Approval' || inv.returnStatus === 'Rejected')) return;
       (inv.items || []).forEach(li => {
         if (li.itemId !== itemId && (li.name || '').toLowerCase() !== (it.name || '').toLowerCase()) return;
         const totQty = VX.u.r2(VX.u.pos(li.qty) + VX.u.pos(li.freeQty));
@@ -1573,6 +1577,8 @@ VX.cloud = (function() {
       if (remF._ownerRev) locF._ownerRev = remF._ownerRev;
     }
     locF.staffAttendance = Object.assign({}, locF.staffAttendance || {}, remF.staffAttendance || {});
+    locF.staffAttendanceManual = Object.assign({}, locF.staffAttendanceManual || {}, remF.staffAttendanceManual || {});
+    locF.dismissedAlerts = Array.from(new Set((locF.dismissedAlerts || []).concat(remF.dismissedAlerts || []))).slice(-500);
     locF.partyRateHistory = Object.assign({}, locF.partyRateHistory || {}, remF.partyRateHistory || {});
     locF.partyRates = Object.assign({}, locF.partyRates || {}, remF.partyRates || {});
     locF.gstFilingStatus = Object.assign({}, locF.gstFilingStatus || {}, remF.gstFilingStatus || {});
@@ -1758,7 +1764,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v24.1.0';
+  const VERSION = 'v25.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -1779,7 +1785,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=24.1.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=25.0.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -3814,11 +3820,101 @@ VX.staff = (function() {
     const d = f.staffDutyLogs[i];
     if (!confirm('"' + d.staffName + '" का ' + VX.u.fmtDateDash(d.date) + ' का ड्यूटी/बाइक लॉग डिलीट करें? (60-दिन Recycle Bin में सुरक्षित रहेगा)')) return;
     VX.db.moveToTrash('duty_log', d, '🏍️ Duty: ' + d.staffName + ' (' + VX.u.fmtDateDash(d.date) + ' • ' + (d.verifiedKm != null ? d.verifiedKm : d.roundedKm) + ' km)');
+    if (f.staffAttendance) delete f.staffAttendance[d.staffId + '__' + d.date];
+    if (f.staffAttendanceManual) delete f.staffAttendanceManual[d.staffId + '__' + d.date];
     f.staffDutyLogs.splice(i, 1);
     VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
     VX.u.toast('🗑️ ड्यूटी लॉग 60-दिन Recycle Bin में गया!', 'warn');
     VX.app.render();
   }
+
+  function deleteActivityLog(actId) {
+    if (isStaffMode() || !actId) return;
+    const f = VX.db.firm();
+    f.staffActivityLogs = (f.staffActivityLogs || []).filter(x => x && x.id !== actId);
+    VX.db.addDeletedId(actId);
+    if (VX.cloud && VX.cloud.pausePull) VX.cloud.pausePull(8000);
+    VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
+    VX.u.toast('🗑️ गतिविधि लॉग हटाया गया!', 'ok');
+    VX.app.render();
+  }
+  function clearDayActivityLogs(staffId, dateIso) {
+    if (isStaffMode()) return;
+    const f = VX.db.firm();
+    const toDel = (f.staffActivityLogs || []).filter(x => x && (!staffId || staffId === 'ALL' || x.staffId === staffId) && (!dateIso || x.date === dateIso));
+    if (!toDel.length) { VX.u.toast('हटाने के लिए कोई लॉग नहीं है।', 'warn'); return; }
+    if (!confirm('इस दिन के सभी ' + toDel.length + ' ऐप गतिविधि लॉग हटाएँ? (डिलीट के बाद दोबारा नहीं लौटेंगे)')) return;
+    const idSet = new Set(toDel.map(x => x.id).filter(Boolean));
+    idSet.forEach(id => VX.db.addDeletedId(id));
+    f.staffActivityLogs = (f.staffActivityLogs || []).filter(x => !x || !idSet.has(x.id));
+    if (VX.cloud && VX.cloud.pausePull) VX.cloud.pausePull(10000);
+    VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
+    VX.u.toast('🧹 ' + toDel.length + ' गतिविधि लॉग साफ कर दिए गए!', 'ok');
+    VX.app.render();
+  }
+  function dismissAlert(alertKey, linkedActId) {
+    if (isStaffMode()) return;
+    const f = VX.db.firm();
+    f.dismissedAlerts = f.dismissedAlerts || [];
+    if (alertKey && !f.dismissedAlerts.includes(alertKey)) f.dismissedAlerts.push(alertKey);
+    if (linkedActId) {
+      f.staffActivityLogs = (f.staffActivityLogs || []).filter(x => x && x.id !== linkedActId);
+      VX.db.addDeletedId(linkedActId);
+    }
+    if (VX.cloud && VX.cloud.pausePull) VX.cloud.pausePull(8000);
+    VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
+    VX.u.toast('🗑️ अलर्ट हटाया गया!', 'ok');
+    VX.app.render();
+  }
+  function clearAllDayAlerts(staffId, dateIso) {
+    if (isStaffMode()) return;
+    const f = VX.db.firm(), st = (f.staff || []).find(x => x.id === staffId); if (!st) return;
+    const list = buildStaffAlertsList(st, dateIso);
+    if (!list.length) { VX.u.toast('कोई अलर्ट बाकी नहीं है।', 'ok'); return; }
+    if (!confirm('इस दिन के सभी ' + list.length + ' अलर्ट हटाएँ?')) return;
+    f.dismissedAlerts = f.dismissedAlerts || [];
+    list.forEach(al => {
+      if (al.key && !f.dismissedAlerts.includes(al.key)) f.dismissedAlerts.push(al.key);
+      if (al.actId) {
+        f.staffActivityLogs = (f.staffActivityLogs || []).filter(x => x && x.id !== al.actId);
+        VX.db.addDeletedId(al.actId);
+      }
+    });
+    if (VX.cloud && VX.cloud.pausePull) VX.cloud.pausePull(10000);
+    VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
+    VX.u.toast('🧹 सभी ' + list.length + ' अलर्ट साफ हो गए!', 'ok');
+    VX.app.render();
+  }
+  function buildStaffAlertsList(st, dt) {
+    const f = VX.db.firm(), dis = new Set(f.dismissedAlerts || []), sm = computeDailyStaffSummary(st, dt), items = [];
+    if (sm.duty && sm.duty.outsideOfficeFlag) {
+      const k = 'al_out_' + sm.duty.id;
+      if (!dis.has(k)) items.push({ key: k, actId: '', t: '🏢 ऑफिस से दूर से Start Duty', d: 'दूरी: ' + (sm.duty.officeDistM || 0) + ' मीटर' });
+    }
+    if (sm.duty && VX.ops.getExpectedStdKm(sm.duty.routesVisited || []) > 0) {
+      const sk = VX.ops.getExpectedStdKm(sm.duty.routesVisited || []);
+      const k = 'al_km_' + sm.duty.id;
+      if (VX.u.pos(sm.duty.roundedKm) - sk >= 2 && !dis.has(k)) items.push({ key: k, actId: '', t: '🏍️ मानक दूरी से अधिक KM क्लेम', d: 'मानक: ' + sk + ' km • क्लेम: ' + sm.duty.roundedKm + ' km' });
+    }
+    (sm.idleGaps || []).forEach(g => {
+      const k = 'al_gap_' + st.id + '_' + dt + '_' + g.fromTime + '_' + g.toTime;
+      if (!dis.has(k)) items.push({ key: k, actId: '', t: '⏳ ' + g.gapMin + ' मिनट का खाली गैप', d: g.from + ' (' + g.fromTime + ') → ' + g.to + ' (' + g.toTime + ')' });
+    });
+    (sm.awayAlerts || []).forEach(a => {
+      const k = 'al_away_' + a.id;
+      if (!dis.has(k)) items.push({ key: k, actId: a.id, t: a.label, d: a.time + ' • ' + (a.details || '') });
+    });
+    sm.visits.filter(v => v.autoClosed || v.durationMin > 480).forEach(v => {
+      const k = 'al_co_' + v.id;
+      if (!dis.has(k)) items.push({ key: k, actId: '', t: '⚠️ दुकान पर Check-Out भूले: ' + v.partyName, d: 'Check-In: ' + v.checkInTime });
+    });
+    sm.visits.filter(v => v.checkInGps && v.checkInGps.manualFlag).forEach(v => {
+      const k = 'al_man_' + v.id;
+      if (!dis.has(k)) items.push({ key: k, actId: '', t: '📡 ऑफलाइन/GPS बंद Check-In: ' + v.partyName, d: v.checkInGps.src });
+    });
+    return items;
+  }
+
   function deleteSchedule(scId) {
     if (isStaffMode()) return;
     const f = VX.db.firm(), i = (f.paymentSchedules || []).findIndex(x => x.id === scId); if (i < 0) return;
@@ -3834,7 +3930,7 @@ VX.staff = (function() {
   function blankDutyObj(staffId, td) {
     const f = VX.db.firm(), st = (f.staff || []).find(x => x.id === staffId);
     return {
-      id: 'duty_' + staffId + '_' + td, staffId, staffName: st ? st.name : 'Staff', date: td,
+      id: 'duty_' + staffId + '_' + td + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5), staffId, staffName: st ? st.name : 'Staff', date: td,
       startTime: '', startTs: 0, startGps: null, endTime: '', endTs: 0, endGps: null, dutyDurMs: 0,
       routesVisited: [], customPlace: '', startKm: '', endKm: '',
       startPhoto: '', startPhotoPlace: '', startPhotoUploaded: false, endPhoto: '', endPhotoPlace: '', endPhotoUploaded: false,
@@ -3969,14 +4065,15 @@ VX.staff = (function() {
     startDutyVerified(staffId);
   }
   function startDutyVerified(staffId) {
-    if (VX.cloud && VX.cloud.pausePull) VX.cloud.pausePull(8000);
+    if (VX.cloud && VX.cloud.pausePull) VX.cloud.pausePull(12000);
     const f = VX.db.firm(), log = getTodayDutyLog(staffId, true), st = (f.staff || []).find(x => x.id === staffId), cfg = getOfficeCfg();
+    if (log && log.id) VX.db.removeDeletedId(log.id);
     if (log.status === 'Frozen' || log.status === 'Verified') { VX.u.toast('🔒 आज की ड्यूटी फ्रीज हो चुकी है!', 'warn'); return; }
     const nowD = new Date(), minOfDay = nowD.getHours() * 60 + nowD.getMinutes();
     log.startTime = VX.u.nowTimeStr(); log.startTs = Date.now();
     log.officeCodeVerified = Boolean(isStaffMode() && cfg.requireOfficeCode !== false);
     log.lateMin = Math.max(0, minOfDay - 610);
-    f.staffAttendance[staffId + '__' + log.date] = 'P';
+    if (!(f.staffAttendanceManual && f.staffAttendanceManual[staffId + '__' + log.date])) f.staffAttendance[staffId + '__' + log.date] = 'D';
     logActivity('DUTY_START', 'सुबह ऑफिस पर ड्यूटी शुरू (' + log.startTime + ')', (log.officeCodeVerified ? '🔐 Office Code Verified ✓' : '') + (log.lateMin > 0 ? (' • ⚠️ ' + log.lateMin + ' मि. देरी से') : ' • समय पर ✓'), 0, st);
     VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
     VX.u.toast('✅ ड्यूटी शुरू हो चुकी है (' + log.startTime + ') — अब कदम 2 में स्टार्ट मीटर फोटो डालें!', 'ok');
@@ -4006,6 +4103,8 @@ VX.staff = (function() {
     if (log.status === 'Frozen' || log.status === 'Verified') { VX.u.toast('🔒 आज की ड्यूटी फ्रीज हो चुकी है!', 'warn'); return; }
     log.endTime = VX.u.nowTimeStr(); log.endTs = Date.now();
     if (log.startTs) log.dutyDurMs = Math.max(0, log.endTs - log.startTs);
+    const hrsNowE = log.dutyDurMs / 3600000;
+    if (!(f.staffAttendanceManual && f.staffAttendanceManual[staffId + '__' + log.date])) f.staffAttendance[staffId + '__' + log.date] = hrsNowE >= 7.85 ? 'P' : (hrsNowE >= 3.5 ? 'HD' : 'D');
     stopDutyGeoTracker();
     logActivity('DUTY_END', 'शाम ड्यूटी समाप्त की (End Duty)', 'समय: ' + log.endTime + (log.dutyDurMs ? (' • अवधि: ' + fmtDur(log.dutyDurMs)) : ''), log.dutyDurMs, st);
     VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
@@ -4176,6 +4275,8 @@ VX.staff = (function() {
     if (!confirm('🔒 शाम का End KM व पूरी ड्यूटी FREEZE करें?\n\nदूरी: ' + log.rawKm + ' km → राउंड: ' + log.roundedKm + ' km (' + VX.u.inr(log.amount) + ')' + remWarn + '\n\nफ्रीज समय दर्ज होगा और बदलाव केवल सर की मंज़ूरी से होगा।')) return;
     const nowTs = Date.now(), nowStr = VX.u.nowTimeStr();
     if (!log.endTime) { log.endTime = nowStr; log.endTs = nowTs; if (log.startTs) log.dutyDurMs = Math.max(0, log.endTs - log.startTs); }
+    const hrsNowF = (log.dutyDurMs || 0) / 3600000;
+    if (!(VX.db.firm().staffAttendanceManual && VX.db.firm().staffAttendanceManual[staffId + '__' + log.date])) VX.db.firm().staffAttendance[staffId + '__' + log.date] = hrsNowF >= 7.85 ? 'P' : (hrsNowF >= 3.5 ? 'HD' : 'D');
     if (!log.startFrozen) { log.startFrozen = true; log.startFrozenAt = nowTs; log.startFrozenTime = nowStr; }
     log.endFrozen = true; log.endFrozenAt = nowTs; log.endFrozenTime = nowStr;
     log.beatShopsTotal = bStats.beatTotal; log.beatShopsVisited = bStats.visitedBeatCount;
@@ -4257,7 +4358,7 @@ VX.staff = (function() {
           '<label style="font-size:0.74rem;font-weight:750;">सही End KM (Owner Edit)</label><input id="ov-ek" type="number" step="0.1" min="0" class="vy-input vy-input-sm" value="' + VX.u.esc(log.endKm) + '" oninput="VX.staff.recalcOwnerVerifyKm(' + rate + ')">' +
         '</div>' +
       '</div>' +
-      '<div style="padding:11px 13px;background:var(--green-soft);border:1.6px solid var(--green-border);border-radius:11px;font-size:0.9rem;margin-bottom:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><div style="font-size:0.78rem;color:var(--text-muted);font-weight:750;">शाम (' + (log.endKm !== '' ? log.endKm : '0') + ') − सुबह (' + (log.startKm !== '' ? log.startKm : '0') + ')</div><div style="font-weight:900;margin-top:2px;">अंतर: <b id="ov-raw">' + log.rawKm + '</b> km → राउंड: <b id="ov-rnd">' + log.roundedKm + '</b> km</div></div><strong id="ov-amt" class="text-green" style="font-size:1.22rem;">' + VX.u.inr(VX.u.r2(initKm * rate)) + '</strong></div></div>' +
+      '<div style="padding:11px 13px;background:var(--green-soft);border:1.6px solid var(--green-border);border-radius:11px;font-size:0.9rem;margin-bottom:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><div id="ov-form" style="font-size:0.78rem;color:var(--text-muted);font-weight:750;">शाम (' + (log.endKm !== '' ? log.endKm : '0') + ') − सुबह (' + (log.startKm !== '' ? log.startKm : '0') + ')</div><div style="font-weight:900;margin-top:2px;">अंतर: <b id="ov-raw">' + log.rawKm + '</b> km → राउंड: <b id="ov-rnd">' + log.roundedKm + '</b> km</div></div><strong id="ov-amt" class="text-green" style="font-size:1.22rem;">' + VX.u.inr(VX.u.r2(initKm * rate)) + '</strong></div></div>' +
       ((log.extraTrips && log.extraTrips.length) ? '<div style="margin-bottom:10px;"><div style="font-weight:800;font-size:0.84rem;margin-bottom:4px;">➕ शाम की अतिरिक्त विजिट (' + log.extraTrips.length + '):</div>' + log.extraTrips.map(tr => '<div class="extra-trip-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><b>' + VX.u.esc(tr.place) + '</b> (' + tr.time + ')<div class="text-muted" style="font-size:0.76rem;">' + (tr.roundedKm > 0 ? (tr.roundedKm + ' km = ' + VX.u.inr(tr.amount)) : 'No extra KM') + '</div></div><button class="btn ' + (tr.verified ? 'btn-green' : 'btn-outline') + ' btn-xs" onclick="VX.staff.ownerVerifyExtraTrip(\'' + log.id + '\',\'' + tr.id + '\')">' + (tr.verified ? '✅ OK' : 'Verify') + '</button></div>').join('') + '</div>' : '') +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Final Approved KM (×₹' + rate + ')</label><input id="ov-km" type="number" min="0" step="1" class="vy-input vy-input-sm" value="' + initKm + '" oninput="document.getElementById(\'ov-amt\').textContent=VX.u.inr(VX.u.pos(this.value)*' + rate + ')"></div><div class="vy-field"><label>Owner Remark</label><input id="ov-nt" class="vy-input vy-input-sm" value="' + VX.u.esc(log.ownerNote || '') + '" placeholder="Verified OK"></div></div>',
       '<button class="btn btn-red btn-sm" onclick="VX.staff.ownerActDuty(\'' + log.id + '\',\'reject\')">🔓 Unlock</button>' +
@@ -4271,6 +4372,7 @@ VX.staff = (function() {
     if (rnEl) rnEl.textContent = rnd;
     if (kmEl) kmEl.value = rnd;
     if (amEl) amEl.textContent = VX.u.inr(VX.u.r2(rnd * rate));
+    const fEl = document.getElementById('ov-form'); if (fEl) fEl.textContent = 'शाम (' + ek + ') − सुबह (' + sk + ')';
   }
   function ownerActDuty(logId, act) {
     const log = (VX.db.firm().staffDutyLogs || []).find(x => x.id === logId); if (!log) return;
@@ -5059,7 +5161,7 @@ VX.staff = (function() {
             '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="day-date-badge">📅 ' + VX.u.fmtDateDash(dt) + ' • ' + weekdayHindi(dt) + '</span>' + (isTd ? '<span class="status-pill st-verified">🟢 आज (TODAY)</span>' : '') + '</div>' +
             '<div class="text-muted" style="font-size:0.78rem;margin-top:4px;font-weight:700;">' + (selSt ? ('👤 ' + VX.u.esc(selSt.name) + ' • ') : '') + dayLogs.length + ' गतिविधियाँ</div>' +
           '</div>' +
-          '<button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.85);">' + (isOpen ? '▲ समेटें' : '▼ देखें') + '</button>' +
+          '<div style="display:flex;gap:5px;align-items:center;">' + (!isStaffMode() ? '<button class="btn btn-red btn-xs" onclick="event.stopPropagation();VX.staff.clearDayActivityLogs(\'' + statsStaffId + '\',\'' + dt + '\')" title="इस दिन के लॉग हटाएँ">🗑️</button>' : '') + '<button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.85);">' + (isOpen ? '▲ समेटें' : '▼ देखें') + '</button></div>' +
         '</div>' +
         '<div class="stat-kpi-strip">' +
           '<div class="stat-mini"><div class="stat-mini-lbl">पहला लॉगिन</div><div class="stat-mini-val">' + VX.u.esc(firstLogin) + '</div></div>' +
@@ -5070,7 +5172,7 @@ VX.staff = (function() {
           '<div class="stat-mini"><div class="stat-mini-lbl">बिल / उगाही</div><div class="stat-mini-val">' + billsCnt + '</div></div>' +
         '</div>' +
         (isOpen ? '<div style="margin-top:8px;">' + dayLogs.slice(0, 70).map(l =>
-          '<div class="act-log-row" style="' + (l.code === 'LONG_AWAY' ? 'border-left:4px solid var(--red);' : (l.code === 'CALL' ? 'border-left:4px solid var(--blue);' : '')) + '"><div class="act-time-col"><div class="row-date-pill">' + VX.u.fmtDateDash(l.date).slice(0, 5) + '</div><div>' + VX.u.esc(l.time) + '</div></div><div style="flex:1;min-width:0;"><div><b>' + codeIcon(l.code) + ' ' + VX.u.esc(l.label) + '</b> <span class="tl-src-tag">👤 ' + VX.u.esc(l.staffName) + '</span></div>' + (l.details ? '<div class="text-muted" style="font-size:0.8rem;margin-top:2px;">' + VX.u.esc(l.details) + '</div>' : '') + '</div></div>'
+          '<div class="act-log-row" style="' + (l.code === 'LONG_AWAY' ? 'border-left:4px solid var(--red);' : (l.code === 'CALL' ? 'border-left:4px solid var(--blue);' : '')) + '"><div class="act-time-col"><div class="row-date-pill">' + VX.u.fmtDateDash(l.date).slice(0, 5) + '</div><div>' + VX.u.esc(l.time) + '</div></div><div style="flex:1;min-width:0;"><div><b>' + codeIcon(l.code) + ' ' + VX.u.esc(l.label) + '</b> <span class="tl-src-tag">👤 ' + VX.u.esc(l.staffName) + '</span></div>' + (l.details ? '<div class="text-muted" style="font-size:0.8rem;margin-top:2px;">' + VX.u.esc(l.details) + '</div>' : '') + '</div>' + (!isStaffMode() ? '<button class="del-x-btn" title="हटाएँ" onclick="VX.staff.deleteActivityLog(\'' + VX.u.jsStr(l.id) + '\')">✕</button>' : '') + '</div>'
         ).join('') + '</div>' : '') +
       '</div>';
     }).join('') : '<div class="vy-card text-muted" style="text-align:center;padding:26px;"><b>' + (selSt ? VX.u.esc(selSt.name) : 'स्टाफ') + ' की ' + (statsDate ? VX.u.fmtDateDash(statsDate) + ' को ' : '') + 'कोई गतिविधि दर्ज नहीं है।</b></div>');
@@ -5090,7 +5192,8 @@ VX.staff = (function() {
     if (isStaffMode()) return;
     const f = VX.db.firm(), k = staffId + '__' + dateIso, order = ['', 'P', 'HD', 'PL', 'A', 'H'];
     const next = order[(order.indexOf(f.staffAttendance[k] || '') + 1) % order.length];
-    if (next) f.staffAttendance[k] = next; else delete f.staffAttendance[k];
+    f.staffAttendanceManual = f.staffAttendanceManual || {};
+    if (next) { f.staffAttendance[k] = next; f.staffAttendanceManual[k] = true; } else { delete f.staffAttendance[k]; delete f.staffAttendanceManual[k]; }
     VX.db.save(); VX.app.render();
   }
   function markSundaysHoliday(staffId, ym) {
@@ -5099,9 +5202,17 @@ VX.staff = (function() {
     for (let d = 1; d <= td; d++) { const dt = ym + '-' + String(d).padStart(2, '0'); if (new Date(dt + 'T00:00:00').getDay() === 0 && !f.staffAttendance[staffId + '__' + dt]) f.staffAttendance[staffId + '__' + dt] = 'H'; }
     VX.db.save(); VX.u.toast('All Sundays marked Holiday (H)!', 'ok'); VX.app.render();
   }
+  function getDutyDurationMs(duty, dt) {
+    if (!duty) return 0;
+    if (VX.u.pos(duty.dutyDurMs) > 0) return VX.u.pos(duty.dutyDurMs);
+    if (duty.startTs > 0 && duty.endTs > duty.startTs) return Math.max(0, duty.endTs - duty.startTs);
+    if (dt === VX.u.todayISO() && duty.startTs > 0 && !duty.endTs) return Math.max(0, Date.now() - duty.startTs);
+    return 0;
+  }
+
   function computeMonthlyPayroll(st, ym) {
-    const f = VX.db.firm(), totalDays = daysInMonth(ym), joinDt = st.joinDate || '2000-01-01';
-    let sundaysInMonth = 0, pDays = 0, hdDays = 0, plDays = 0, aDays = 0, hDays = 0, sunWorkedDays = 0;
+    const f = VX.db.firm(), totalDays = daysInMonth(ym), joinDt = st.joinDate || '2000-01-01', td = VX.u.todayISO();
+    let sundaysInMonth = 0, pDays = 0, hdDays = 0, partialDays = 0, plDays = 0, aDays = 0, hDays = 0, sunWorkedDays = 0;
     let totalWorkedCredit = 0, totalDutyHrs = 0;
 
     for (let d = 1; d <= totalDays; d++) {
@@ -5110,21 +5221,30 @@ VX.staff = (function() {
       if (isSun) sundaysInMonth++;
       if (dt < joinDt) continue;
 
-      const code = f.staffAttendance[st.id + '__' + dt] || '';
-      const duty = (f.staffDutyLogs || []).find(x => x.staffId === st.id && x.date === dt);
+      const attKey = st.id + '__' + dt;
+      const code = (f.staffAttendance && f.staffAttendance[attKey]) || '';
+      const isManual = Boolean(f.staffAttendanceManual && f.staffAttendanceManual[attKey]);
+      const duty = (f.staffDutyLogs || []).find(x => x && x.staffId === st.id && x.date === dt) || null;
       let dayCred = 0;
 
       if (code === 'A') { aDays++; dayCred = 0; }
-      else if (code === 'PL') { plDays++; dayCred = 1; }
-      else if (code === 'HD') { hdDays++; dayCred = 0.5; }
+      else if (code === 'PL') { plDays++; dayCred = 1; totalDutyHrs = VX.u.r2(totalDutyHrs + 8); }
       else if (code === 'H') { hDays++; dayCred = isSun ? 0 : 1; }
-      else if (duty && duty.dutyDurMs > 0) {
-        const hrs = Math.min(8, VX.u.r2(duty.dutyDurMs / 3600000));
+      else if (isManual && code === 'HD') { hdDays++; dayCred = 0.5; totalDutyHrs = VX.u.r2(totalDutyHrs + 4); }
+      else if (isManual && code === 'P') { pDays++; dayCred = 1; totalDutyHrs = VX.u.r2(totalDutyHrs + 8); }
+      else if (duty && (duty.startTs > 0 || duty.startTime)) {
+        // STRICT 8-HOUR DUTY RULE: 480 min = 1.0 full day; 20 min = 0.33h = 0.04 day (NEVER full day!)
+        const durMs = getDutyDurationMs(duty, dt);
+        const hrs = Math.min(8, VX.u.r2(durMs / 3600000));
         totalDutyHrs = VX.u.r2(totalDutyHrs + hrs);
-        dayCred = hrs >= 7.85 ? 1 : VX.u.r2(hrs / 8);
-        if (dayCred >= 1) pDays++; else hdDays++;
-      } else if (code === 'P') {
-        pDays++; dayCred = 1;
+        dayCred = hrs >= 7.85 ? 1 : (hrs > 0 ? VX.u.r2(hrs / 8) : 0);
+        if (dayCred >= 1) pDays++;
+        else if (dayCred >= 0.45) hdDays++;
+        else if (dayCred > 0) partialDays++;
+      } else if (code === 'HD') {
+        hdDays++; dayCred = 0.5; totalDutyHrs = VX.u.r2(totalDutyHrs + 4);
+      } else if (code === 'P' && !duty && dt < td) {
+        pDays++; dayCred = 1; totalDutyHrs = VX.u.r2(totalDutyHrs + 8);
       }
 
       if (isSun && dayCred > 0) sunWorkedDays = VX.u.r2(sunWorkedDays + dayCred);
@@ -5151,6 +5271,7 @@ VX.staff = (function() {
     const pendingLogs = pendingLogsArr.length;
     const pendingKm = pendingLogsArr.reduce((s, d) => s + VX.u.pos(d.roundedKm), 0);
     const collected = VX.u.r2((f.payments || []).filter(p => p.salesmanId === st.id && p.type === 'In' && (p.date || '').startsWith(ym)).reduce((s, p) => s + VX.u.pos(p.amount), 0));
+    const visitsCount = (f.staffVisits || []).filter(v => v.staffId === st.id && (v.date || '').startsWith(ym)).length;
 
     const newShopList = VX.ops.getStaffNewShopIncentives(st.id, ym);
     const newShopApprovedCnt = newShopList.filter(x => x.status === 'Approved').length;
@@ -5159,7 +5280,14 @@ VX.staff = (function() {
     const advDeduct = VX.u.r2(Math.min(VX.u.pos(st.advanceBal), grossPay));
     const netPay = Math.max(0, VX.u.r2(grossPay - advDeduct));
     const alreadyPaid = (f.staffPayroll || []).find(x => x.staffId === st.id && x.month === ym);
-    return { ym, totalDays, sundaysInMonth, requiredWorkingDays, sunWorkedDays, totalDutyHrs, pDays, hdDays, plDays, aDays, hDays, totalWorkedCredit, payableDays, perDay, earnedSalary, netStaffSales, stSalesArr, stRetsArr, commission, verifiedKm, verLogs, petrolTA, newShopList, newShopApprovedCnt, newShopIncentive, pendingLogs, pendingKm, collected, advDeduct, grossPay, netPay, alreadyPaid };
+    return {
+      ym, totalDays, sundaysInMonth, requiredWorkingDays, reqWorkDays: requiredWorkingDays,
+      sunWorkedDays, totalDutyHrs, pDays, hdDays, partialDays, plDays, aDays, hDays,
+      totalWorkedCredit, payableDays, perDay, earnedSalary, netStaffSales, stSalesArr, stRetsArr,
+      commission, verifiedKm, verLogs, petrolTA, newShopList, newShopApprovedCnt,
+      newShopIncentive, newShopBonus: newShopIncentive, visitsCount,
+      pendingLogs, pendingKm, collected, advDeduct, grossPay, netPay, alreadyPaid
+    };
   }
 
   function showCommissionDrill(sid, ym) {
@@ -5203,29 +5331,37 @@ VX.staff = (function() {
     const payMode = (paidRec && paidRec.mode) || 'Bank Transfer / Cash';
     const [py, pm] = String(ym).split('-').map(Number);
     const monFull = (['January','February','March','April','May','June','July','August','September','October','November','December'][(pm || 1) - 1] || ym) + ' ' + (py || '');
-    const workDays = pr.reqWorkDays || pr.totalDays;
-    const newShopInc = VX.u.pos(pr.newShopBonus || 0);
+    const workDays = pr.requiredWorkingDays || pr.totalDays;
+    const stdHrs = VX.u.r2(workDays * 8);
+    const newShopInc = VX.u.pos(pr.newShopIncentive || 0);
     const logoHtml = f.logoDataUrl
-      ? '<img src="' + f.logoDataUrl + '" style="width:54px;height:54px;border-radius:12px;object-fit:cover;border:2px solid rgba(255,255,255,0.55);background:#fff;">'
-      : '<div style="width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,#06b6d4,#2563eb);border:2px solid rgba(255,255,255,0.45);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20pt;color:#ffffff;letter-spacing:-1px;">' + VX.u.esc((f.name || 'R').charAt(0).toUpperCase()) + '</div>';
+      ? '<img src="' + f.logoDataUrl + '" style="width:52px;height:52px;border-radius:12px;object-fit:cover;border:2px solid rgba(255,255,255,0.55);background:#fff;flex-shrink:0;">'
+      : '<div style="width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#1d4ed8);border:2px solid rgba(255,255,255,0.45);display:flex;align-items:center;justify-content:center;font-weight:950;font-size:19pt;color:#ffffff;flex-shrink:0;">' + VX.u.esc((f.name || 'R').charAt(0).toUpperCase()) + '</div>';
 
     const html = '<div class="intl-slip">' +
       '<div class="is-hero">' +
-        '<div style="display:flex;align-items:center;gap:14px;min-width:0;">' +
+        '<div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">' +
           logoHtml +
           '<div style="min-width:0;">' +
             '<div class="is-co-name">' + VX.u.esc(f.name) + '</div>' +
             '<div class="is-co-meta">' + VX.u.esc(f.address || '') + (f.pincode ? (' - ' + VX.u.esc(f.pincode)) : '') + '</div>' +
-            '<div class="is-co-meta">Tel: ' + VX.u.esc(f.phone || '-') + (f.email ? ('  •  ' + VX.u.esc(f.email)) : '') + (f.gstin ? ('  •  GSTIN: ' + VX.u.esc(f.gstin)) : '') + '</div>' +
+            '<div class="is-co-meta">Tel: ' + VX.u.esc(f.phone || '-') + (f.email ? (' • ' + VX.u.esc(f.email)) : '') + (f.gstin ? (' • GSTIN: ' + VX.u.esc(f.gstin)) : '') + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="is-doc-meta">' +
-          '<div class="is-doc-pill">CONFIDENTIAL PAYSLIP</div>' +
+          '<div class="is-doc-pill">OFFICIAL SALARY STATEMENT</div>' +
           '<div class="is-doc-month">' + VX.u.esc(monFull) + '</div>' +
-          '<div class="is-doc-sub">Ref: <b>' + VX.u.esc(slipRef) + '</b> • Issued: ' + issueDt + '</div>' +
+          '<div class="is-doc-sub">Ref: <b>' + VX.u.esc(slipRef) + '</b> • ' + issueDt + '</div>' +
         '</div>' +
       '</div>' +
       '<div class="is-accent-bar"></div>' +
+
+      '<div class="is-summary-strip">' +
+        '<div class="is-sum-cell"><div class="is-sum-l">PAY PERIOD</div><div class="is-sum-v">' + VX.u.esc(monFull) + '</div></div>' +
+        '<div class="is-sum-cell"><div class="is-sum-l">PAYABLE DAYS</div><div class="is-sum-v" style="color:#047857;">' + pr.payableDays + ' / ' + workDays + ' Days</div></div>' +
+        '<div class="is-sum-cell"><div class="is-sum-l">DUTY HOURS (8H STD)</div><div class="is-sum-v" style="color:#0b4a8f;">' + pr.totalDutyHrs + ' / ' + stdHrs + ' hrs</div></div>' +
+        '<div class="is-sum-cell"><div class="is-sum-l">STATUS</div><div class="is-sum-v" style="color:' + (paidRec ? '#047857' : '#1d4ed8') + ';">' + (paidRec ? 'DISBURSED ✓' : 'VERIFIED') + '</div></div>' +
+      '</div>' +
 
       '<div class="is-body">' +
         '<div class="is-grid-2">' +
@@ -5235,64 +5371,66 @@ VX.staff = (function() {
             '<div class="is-kv"><span>Employee ID</span><strong>EMP-' + VX.u.esc(String(st.id || '').slice(-4).toUpperCase()) + '</strong></div>' +
             '<div class="is-kv"><span>Designation</span><strong>' + VX.u.esc(st.role || 'Field Salesman') + '</strong></div>' +
             '<div class="is-kv"><span>Date of Joining</span><strong>' + VX.u.fmtDateDash(st.joinDate) + '</strong></div>' +
-            '<div class="is-kv"><span>Contact Mobile</span><strong>' + VX.u.esc(st.phone || '-') + '</strong></div>' +
-            '<div class="is-kv"><span>Disbursement Mode</span><strong>' + VX.u.esc(payMode) + '</strong></div>' +
+            '<div class="is-kv"><span>Mobile</span><strong>' + VX.u.esc(st.phone || '-') + '</strong></div>' +
+            '<div class="is-kv"><span>Payment Mode</span><strong>' + VX.u.esc(payMode) + '</strong></div>' +
           '</div>' +
           '<div class="is-panel">' +
-            '<div class="is-panel-title">ATTENDANCE &amp; DUTY COMPLIANCE</div>' +
-            '<div class="is-kv"><span>Pay Period Days</span><strong>' + pr.totalDays + ' Days (' + workDays + ' Working)</strong></div>' +
-            '<div class="is-kv"><span>Present / Half-Day</span><strong>' + pr.pDays + ' P  /  ' + pr.hdDays + ' HD</strong></div>' +
-            '<div class="is-kv"><span>Paid Leave / Sundays</span><strong>' + pr.plDays + ' PL  /  ' + pr.hDays + ' Off</strong></div>' +
+            '<div class="is-panel-title">8-HOUR ATTENDANCE &amp; DUTY AUDIT</div>' +
+            '<div class="is-kv"><span>Calendar / Working Days</span><strong>' + pr.totalDays + ' Total (' + workDays + ' Work)</strong></div>' +
+            '<div class="is-kv"><span>Full 8-Hr Days (P)</span><strong style="color:#047857;">' + pr.pDays + ' Days</strong></div>' +
+            '<div class="is-kv"><span>Partial / Short-Hr Days</span><strong style="color:#b45309;">' + (pr.hdDays + (pr.partialDays || 0)) + ' Days</strong></div>' +
+            '<div class="is-kv"><span>Paid Leave / Weekly Off</span><strong>' + pr.plDays + ' PL / ' + pr.sundaysInMonth + ' Sun</strong></div>' +
             '<div class="is-kv"><span>Loss of Pay (Absent)</span><strong style="color:#be123c;">' + pr.aDays + ' Days</strong></div>' +
-            '<div class="is-kv"><span>Effective Payable Days</span><strong style="color:#047857;">' + pr.payableDays + ' / ' + workDays + ' Days</strong></div>' +
             '<div class="is-kv"><span>Approved Bike Travel</span><strong>' + pr.verifiedKm + ' km @ ₹' + (st.petrolRate || 2) + '/km</strong></div>' +
           '</div>' +
         '</div>' +
 
-        '<table class="is-table">' +
-          '<thead><tr><th style="width:36%;">EARNINGS</th><th style="width:16%;text-align:right;">AMOUNT (INR)</th><th style="width:32%;">DEDUCTIONS</th><th style="width:16%;text-align:right;">AMOUNT (INR)</th></tr></thead>' +
-          '<tbody>' +
-            '<tr>' +
-              '<td><div class="is-item-t">Basic Salary (Earned)</div><div class="is-item-s">Monthly Base ' + VX.u.inr(st.baseSalary) + ' × ' + pr.payableDays + '/' + workDays + ' working days</div></td>' +
-              '<td class="is-num"><b>' + VX.u.inr(pr.earnedSalary) + '</b></td>' +
-              '<td><div class="is-item-t">Salary Advance Recovery</div><div class="is-item-s">Outstanding Balance: ' + VX.u.inr(st.advanceBal) + '</div></td>' +
-              '<td class="is-num" style="color:#be123c;"><b>' + VX.u.inr(advR) + '</b></td>' +
-            '</tr>' +
-            '<tr>' +
-              '<td><div class="is-item-t">Conveyance / Fuel Allowance (TA)</div><div class="is-item-s">Verified Travel: ' + pr.verifiedKm + ' km × ₹' + (st.petrolRate || 2) + '/km</div></td>' +
-              '<td class="is-num"><b>' + VX.u.inr(pr.petrolTA) + '</b></td>' +
-              '<td><div class="is-item-t">Loss of Pay / Unpaid Leave</div><div class="is-item-s">Pro-rata adjusted in Basic Earnings</div></td>' +
-              '<td class="is-num">' + VX.u.inr(0) + '</td>' +
-            '</tr>' +
-            '<tr>' +
-              '<td><div class="is-item-t">Sales Performance Commission</div><div class="is-item-s">' + (st.commissionPct || 0) + '% on Net Sales of ' + VX.u.inr(pr.netStaffSales) + '</div></td>' +
-              '<td class="is-num"><b>' + VX.u.inr(pr.commission) + '</b></td>' +
-              '<td><div class="is-item-t">Statutory / Other Deductions</div><div class="is-item-s">Nil</div></td>' +
-              '<td class="is-num">' + VX.u.inr(0) + '</td>' +
-            '</tr>' +
-            (newShopInc > 0 ? '<tr><td><div class="is-item-t">New Outlet Expansion Incentive</div><div class="is-item-s">Approved New Retailers × ₹25</div></td><td class="is-num"><b>' + VX.u.inr(newShopInc) + '</b></td><td></td><td></td></tr>' : '') +
-            (bonus > 0 ? '<tr><td><div class="is-item-t">Special Performance Bonus</div><div class="is-item-s">Discretionary Employer Award</div></td><td class="is-num"><b>' + VX.u.inr(bonus) + '</b></td><td></td><td></td></tr>' : '') +
-            '<tr class="is-tot-row">' +
-              '<td>TOTAL GROSS EARNINGS (A)</td><td class="is-num">' + VX.u.inr(grossE) + '</td>' +
-              '<td>TOTAL DEDUCTIONS (B)</td><td class="is-num">' + VX.u.inr(advR) + '</td>' +
-            '</tr>' +
-          '</tbody>' +
-        '</table>' +
+        '<div class="is-tbl-wrap">' +
+          '<table class="is-table">' +
+            '<thead><tr><th style="width:37%;">EARNINGS</th><th style="width:15%;text-align:right;">INR (₹)</th><th style="width:33%;">DEDUCTIONS</th><th style="width:15%;text-align:right;">INR (₹)</th></tr></thead>' +
+            '<tbody>' +
+              '<tr>' +
+                '<td><div class="is-item-t">Basic Salary (Pro-Rata 8h/Day)</div><div class="is-item-s">Base ' + VX.u.inr(st.baseSalary) + ' × ' + pr.payableDays + '/' + workDays + ' days (' + pr.totalDutyHrs + ' hrs)</div></td>' +
+                '<td class="is-num"><b>' + VX.u.inr(pr.earnedSalary) + '</b></td>' +
+                '<td><div class="is-item-t">Advance Salary Recovery</div><div class="is-item-s">Remaining Advance: ' + VX.u.inr(st.advanceBal) + '</div></td>' +
+                '<td class="is-num" style="color:#be123c;"><b>' + VX.u.inr(advR) + '</b></td>' +
+              '</tr>' +
+              '<tr>' +
+                '<td><div class="is-item-t">Conveyance / Fuel TA</div><div class="is-item-s">Approved ' + pr.verifiedKm + ' km × ₹' + (st.petrolRate || 2) + '/km</div></td>' +
+                '<td class="is-num"><b>' + VX.u.inr(pr.petrolTA) + '</b></td>' +
+                '<td><div class="is-item-t">Short-Hour / LOP Adjustment</div><div class="is-item-s">Auto-adjusted in Basic Earnings</div></td>' +
+                '<td class="is-num">' + VX.u.inr(0) + '</td>' +
+              '</tr>' +
+              '<tr>' +
+                '<td><div class="is-item-t">Sales Commission</div><div class="is-item-s">' + (st.commissionPct || 0) + '% on Net Sales ' + VX.u.inr(pr.netStaffSales) + '</div></td>' +
+                '<td class="is-num"><b>' + VX.u.inr(pr.commission) + '</b></td>' +
+                '<td><div class="is-item-t">Other Statutory Deductions</div><div class="is-item-s">Nil</div></td>' +
+                '<td class="is-num">' + VX.u.inr(0) + '</td>' +
+              '</tr>' +
+              (newShopInc > 0 ? '<tr><td><div class="is-item-t">New Outlet Expansion Bonus</div><div class="is-item-s">' + pr.newShopApprovedCnt + ' Approved Retailers × ₹25</div></td><td class="is-num"><b>' + VX.u.inr(newShopInc) + '</b></td><td></td><td></td></tr>' : '') +
+              (bonus > 0 ? '<tr><td><div class="is-item-t">Performance Bonus</div><div class="is-item-s">Employer Award</div></td><td class="is-num"><b>' + VX.u.inr(bonus) + '</b></td><td></td><td></td></tr>' : '') +
+              '<tr class="is-tot-row">' +
+                '<td>GROSS EARNINGS (A)</td><td class="is-num">' + VX.u.inr(grossE) + '</td>' +
+                '<td>TOTAL DEDUCTIONS (B)</td><td class="is-num">' + VX.u.inr(advR) + '</td>' +
+              '</tr>' +
+            '</tbody>' +
+          '</table>' +
+        '</div>' +
 
         '<div class="is-net-card">' +
           '<div style="min-width:0;">' +
             '<div class="is-net-lbl">NET TAKE-HOME SALARY PAYABLE (A − B)</div>' +
             '<div class="is-net-words">Rupees ' + VX.u.esc(VX.u.amountInWords(netP).replace(/\s*Rupees\s*only$/i, '')) + ' Only</div>' +
-            '<div class="is-net-status">' + (paidRec ? ('✅ DISBURSED via ' + VX.u.esc(payMode) + ' on ' + issueDt) : '● APPROVED STATEMENT — READY FOR DISBURSEMENT') + '</div>' +
+            '<div class="is-net-status">' + (paidRec ? ('✅ PAID via ' + VX.u.esc(payMode) + ' on ' + issueDt) : '● COMPUTED PER 8-HOUR ATTENDANCE POLICY') + '</div>' +
           '</div>' +
           '<div class="is-net-val">' + VX.u.inr(netP) + '</div>' +
         '</div>' +
 
         '<div class="is-kpi-row">' +
           '<div class="is-kpi"><div class="is-kpi-l">Net Monthly Sales</div><div class="is-kpi-v">' + VX.u.inr(pr.netStaffSales) + '</div></div>' +
-          '<div class="is-kpi"><div class="is-kpi-l">Collections Received</div><div class="is-kpi-v">' + VX.u.inr(pr.collected) + '</div></div>' +
-          '<div class="is-kpi"><div class="is-kpi-l">Verified Bike Distance</div><div class="is-kpi-v">' + pr.verifiedKm + ' km</div></div>' +
-          '<div class="is-kpi"><div class="is-kpi-l">Shop Visits Logged</div><div class="is-kpi-v">' + (pr.visitsCount || 0) + ' Visits</div></div>' +
+          '<div class="is-kpi"><div class="is-kpi-l">Collections</div><div class="is-kpi-v">' + VX.u.inr(pr.collected) + '</div></div>' +
+          '<div class="is-kpi"><div class="is-kpi-l">Approved Travel</div><div class="is-kpi-v">' + pr.verifiedKm + ' km</div></div>' +
+          '<div class="is-kpi"><div class="is-kpi-l">Outlet Visits</div><div class="is-kpi-v">' + (pr.visitsCount || 0) + ' Visits</div></div>' +
         '</div>' +
 
         '<div class="is-sign-row">' +
@@ -5300,8 +5438,7 @@ VX.staff = (function() {
           '<div class="is-sign-col"><div class="is-sign-line"></div><div class="is-sign-cap"><span>Authorised Signatory</span><span>For ' + VX.u.esc(f.name) + '</span></div></div>' +
         '</div>' +
       '</div>' +
-
-      '<div class="is-footer">This is a system-generated confidential payroll statement issued by ' + VX.u.esc(f.name) + ' • Verified digitally via Rajvardhan Business Suite • Ref: ' + VX.u.esc(slipRef) + '</div>' +
+      '<div class="is-footer">System-generated confidential payroll statement • ' + VX.u.esc(f.name) + ' • Verified digitally • Ref: ' + VX.u.esc(slipRef) + '</div>' +
     '</div>';
     VX.u.printHTML(html, 'p-a4', 'a4', 'Executive Payslip — ' + st.name + ' (' + monFull + ')');
   }
@@ -5363,6 +5500,14 @@ VX.staff = (function() {
     const beatPct = bStats.beatTotal > 0 ? Math.min(100, Math.round((bStats.visitedBeatCount / bStats.beatTotal) * 100)) : 0;
 
     return '' +
+      // TOP VISUAL 5-STEP PROGRESS BAR (Unmistakable at-a-glance workflow for Salesman!)
+      '<div class="st-stepper-bar">' +
+        [[1, 'कोड', dutyStarted], [2, 'मीटर', hasStartPhoto && (log.startFrozen || log.startKm !== '')], [3, 'बीट', Boolean(log.routesVisited && log.routesVisited.length)], [4, 'दुकान', bStats.totalVisitsCount > 0], [5, 'फ्रीज़', locked]].map(([n, lb, dn]) => {
+          const isCur = !dn && (n === 1 ? !dutyStarted : (n === 2 ? dutyStarted : (n === 3 ? hasStartPhoto : (n === 4 ? (log.routesVisited && log.routesVisited.length > 0) : bStats.totalVisitsCount > 0))));
+          return '<div class="st-sp-item ' + (dn ? 'done' : (isCur ? 'cur' : '')) + '"><div class="st-sp-dot">' + (dn ? '✓' : n) + '</div><div class="st-sp-lbl">' + lb + '</div></div>';
+        }).join('') +
+      '</div>' +
+
       // TOP LIVE STATUS BANNER
       (locked
         ? '<div class="duty-live-banner dlb-done"><span>🏁 आज की ड्यूटी पूरी व लॉक (' + VX.u.esc(log.startTime || '-') + ' → ' + VX.u.esc(log.endTime || '-') + ')</span><span>' + (log.status === 'Verified' ? '✅ Verified' : '🔒 Frozen') + '</span></div>'
@@ -5532,8 +5677,8 @@ VX.staff = (function() {
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;"><strong style="font-size:1rem;">👤 ' + VX.u.esc(st.name) + ' (' + VX.u.esc(st.role || 'Staff') + ')</strong><input type="month" class="vy-input vy-input-sm" style="width:auto;" value="' + selMonth + '" onchange="VX.staff.setPayrollMonth(this.value)"></div>' +
         (!isStaffMode() ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"><button class="btn btn-outline btn-xs" onclick="VX.staff.markSundaysHoliday(\'' + st.id + '\',\'' + selMonth + '\')">Mark Sundays (H)</button><button class="btn btn-outline btn-xs" onclick="VX.staff.openGiveAdvanceModal(\'' + st.id + '\')">💵 + Advance</button><button class="btn btn-outline btn-xs" onclick="VX.staff.printMonthlyDutySheet(\'' + st.id + '\',\'' + selMonth + '\')">🏍️ Bike Sheet A4</button></div>' : '') +
         '<div style="font-size:0.84rem;font-weight:750;margin-bottom:5px;">हाज़िरी कैलेंडर — ' + VX.u.esc(st.name) + ' ' + (!isStaffMode() ? '(टैप करें: P/HD/PL/A/H)' : '') + '</div>' +
-        '<div class="att-cal-grid">' + daysArr.map(d => { const dt = selMonth + '-' + String(d).padStart(2, '0'), cd = f.staffAttendance[st.id + '__' + dt] || ''; return '<div class="att-day ' + (cd ? ('att-' + cd) : '') + '" onclick="VX.staff.cycleAttendance(\'' + st.id + '\',\'' + dt + '\')"><div>' + d + '</div><div style="font-size:0.68rem;">' + (cd || '-') + '</div></div>'; }).join('') + '</div>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.78rem;margin-top:8px;" class="text-muted"><span><b>P</b>=' + pr.pDays + '</span><span><b>HD</b>=' + pr.hdDays + '</span><span><b>PL</b>=' + pr.plDays + '</span><span><b>A</b>=' + pr.aDays + '</span><span><b>H</b>=' + pr.hDays + '</span><span><b>Payable</b>=' + pr.payableDays + '/' + pr.requiredWorkingDays + ' (Sun:' + pr.sundaysInMonth + ')</span></div>' +
+        '<div class="att-cal-grid">' + daysArr.map(d => { const dt = selMonth + '-' + String(d).padStart(2, '0'), cd = f.staffAttendance[st.id + '__' + dt] || '', isMan = Boolean(f.staffAttendanceManual && f.staffAttendanceManual[st.id + '__' + dt]); const dl = (f.staffDutyLogs || []).find(x => x && x.staffId === st.id && x.date === dt); const dHrs = dl ? VX.u.r2(getDutyDurationMs(dl, dt) / 3600000) : 0; const lbl = (isMan || !dl) ? (cd === 'D' ? '0h' : (cd || '-')) : (dHrs >= 7.85 ? '8h✓' : (dHrs >= 1 ? (dHrs.toFixed(1) + 'h') : (Math.round(dHrs * 60) + 'm'))); const cls = (isMan || !dl) ? (cd ? ('att-' + cd) : '') : (dHrs >= 7.85 ? 'att-P' : (dHrs > 0 ? 'att-HD' : '')); return '<div class="att-day ' + cls + '" onclick="VX.staff.cycleAttendance(\'' + st.id + '\',\'' + dt + '\')"><div>' + d + '</div><div style="font-size:0.64rem;">' + lbl + '</div></div>'; }).join('') + '</div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;font-size:0.78rem;margin-top:8px;" class="text-muted"><span><b>8h पूर्ण</b>=' + pr.pDays + '</span><span><b>अधूरे</b>=' + (pr.hdDays + (pr.partialDays || 0)) + '</span><span><b>कुल घंटे</b>=' + pr.totalDutyHrs + 'h</span><span><b>PL</b>=' + pr.plDays + '</span><span><b>A</b>=' + pr.aDays + '</span><span><b>H</b>=' + pr.hDays + '</span><span><b>Payable</b>=' + pr.payableDays + '/' + pr.requiredWorkingDays + ' (Sun:' + pr.sundaysInMonth + ')</span></div>' +
       '</div>' +
       '<div class="vy-card">' +
         '<h3 class="vy-card-title" style="margin-bottom:6px;">ऑटो वेतन — ' + VX.u.esc(st.name) + ' (' + selMonth + ') ' + VX.help.btn('duty_8hr_rule') + '</h3>' +
@@ -5544,7 +5689,7 @@ VX.staff = (function() {
         '</div>' +
         (pr.pendingLogs > 0 ? '<div class="ewb-alert-box warn-amber"><span>⚠️ ' + pr.pendingLogs + ' Frozen बाइक लॉग वेरीफाई होना बाकी हैं।</span></div>' : '') +
         '<div style="display:flex;flex-direction:column;gap:4px;font-size:0.92rem;">' +
-          '<div class="drill-row" style="cursor:default;"><span>बेसिक वेतन (' + pr.payableDays + '/' + pr.requiredWorkingDays + ' कार्यदिवस)</span><strong class="num">' + VX.u.inr(pr.earnedSalary) + '</strong></div>' +
+          '<div class="drill-row" style="cursor:default;"><span>बेसिक वेतन (' + pr.payableDays + '/' + pr.requiredWorkingDays + ' दिन • ⏱️ ' + pr.totalDutyHrs + ' घंटे)</span><strong class="num">' + VX.u.inr(pr.earnedSalary) + '</strong></div>' + (pr.newShopIncentive > 0 ? '<div class="drill-row" style="cursor:default;"><span>नई दुकान इंसेंटिव (' + pr.newShopApprovedCnt + ' × ₹25)</span><strong class="num text-green">+' + VX.u.inr(pr.newShopIncentive) + '</strong></div>' : '') +
           '<div class="drill-row" onclick="VX.staff.showCommissionDrill(\'' + st.id + '\',\'' + selMonth + '\')"><span>कमीशन (' + st.commissionPct + '% / ' + VX.u.inr(pr.netStaffSales) + ')</span><strong class="num text-blue">' + VX.u.inr(pr.commission) + ' ›</strong></div>' +
           '<div class="drill-row" onclick="VX.staff.showPetrolDrill(\'' + st.id + '\',\'' + selMonth + '\')"><span>वेरीफाइड बाइक TA (' + pr.verifiedKm + ' km × ₹' + (st.petrolRate || 2) + ')</span><strong class="num text-green">+' + VX.u.inr(pr.petrolTA) + ' ›</strong></div>' +
           '<div class="drill-row" style="cursor:default;"><span>एडवांस कटौती (बकाया: ' + VX.u.inr(st.advanceBal) + ')</span><strong class="num text-red">-' + VX.u.inr(pr.advDeduct) + '</strong></div>' +
@@ -5706,7 +5851,7 @@ VX.staff = (function() {
     DEFAULT_PERMS, ROLE_PRESETS, PERM_LABELS, roundKmExact, daysInMonth, dayColorClass, getSession, isStaffMode, currentStaff, hasPerm, getActiveVisit, checkFieldGate,
     logActivity, recordLocationPing, captureLocationResilient,
     checkUrlStaffBoot, isStaffLockedOut, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA,
-    applyRolePreset, getDailyOfficeCode, openOfficeLockModal, saveOfficeCfg, saveOfficeGpsNow, shareCodeToFatherWA, printMonthlyOfficeCodes, openStartDutyModal, setStartSelfie, confirmStartDuty, recalcOwnerVerifyKm, refreshVisitPhoneBox, openStaffModal, saveStaffModal, openGiveAdvanceModal, saveGiveAdvance, toggleStaffActive, deleteStaff, getOrphanStaffCount, cleanOrphanStaffData, deleteVisit, deleteDutyLog, deleteSchedule, buildDayRouteEvents, weekdayHindi, yesterdayISO, fmtDur,
+    applyRolePreset, getDailyOfficeCode, openOfficeLockModal, saveOfficeCfg, saveOfficeGpsNow, shareCodeToFatherWA, printMonthlyOfficeCodes, openStartDutyModal, setStartSelfie, confirmStartDuty, recalcOwnerVerifyKm, refreshVisitPhoneBox, openStaffModal, saveStaffModal, openGiveAdvanceModal, saveGiveAdvance, toggleStaffActive, deleteStaff, getOrphanStaffCount, cleanOrphanStaffData, deleteVisit, deleteDutyLog, deleteSchedule, deleteActivityLog, clearDayActivityLogs, dismissAlert, clearAllDayAlerts, buildStaffAlertsList, buildDayRouteEvents, weekdayHindi, yesterdayISO, fmtDur,
     getTodayDutyLog, startDuty, endDuty, toggleRouteVisit, clearTodayBeats, setDutyField, uploadMeterPhoto, deleteMeterPhoto, deleteVisitPhoto, openPhoto, freezeStartMeter, freezeDutyLog, getBeatVisitStats, openRemainingBeatShopsModal,
     openChangeRequestModal, submitChangeRequest, ownerActChangeReq,
     ownerVerifyDutyModal, ownerActDuty, printMonthlyDutySheet,
@@ -5767,10 +5912,7 @@ VX.report = (function() {
       totOrdersPend += sm.pendingOrdersCnt || 0;
       const dayOrders = (f.invoices || []).filter(i => i.salesmanId === st.id && i.type === 'Order' && i.date === repDate);
       const dayReturns = (f.invoices || []).filter(i => i.salesmanId === st.id && i.type === 'Sale Return' && i.date === repDate);
-      const alertCnt = (sm.awayAlerts ? sm.awayAlerts.length : 0) + (sm.idleGaps ? sm.idleGaps.length : 0) +
-        (sm.duty && sm.duty.outsideOfficeFlag ? 1 : 0) +
-        (sm.duty && VX.ops.getExpectedStdKm(sm.duty.routesVisited || []) > 0 && (VX.u.pos(sm.duty.roundedKm) - VX.ops.getExpectedStdKm(sm.duty.routesVisited || [])) >= 2 ? 1 : 0) +
-        sm.visits.filter(v => v.autoClosed || v.durationMin > 480 || (v.checkInGps && v.checkInGps.manualFlag)).length;
+      const alertCnt = VX.staff.buildStaffAlertsList(st, repDate).length;
       const bikeAmt = sm.duty ? (sm.duty.verifiedAmount != null ? sm.duty.verifiedAmount : sm.duty.amount) : 0;
       const bikePend = Boolean(sm.duty && sm.duty.status === 'Frozen');
       const ordApprPend = dayOrders.filter(o => o.orderStatus === 'Supplied_Pending_Approval');
@@ -5813,7 +5955,7 @@ VX.report = (function() {
         (cards.length ? cards.map(({ st, sm, dayOrders, alertCnt, bikeAmt, bikePend, ordApprPend, retApprPend }) =>
           '<div class="cmd-staff-card ' + tint + '">' +
             '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
-              '<div><div style="font-size:1.15rem;font-weight:950;">👤 ' + VX.u.esc(st.name) + '</div><div class="text-muted" style="font-size:0.78rem;font-weight:700;">' + VX.u.esc(st.role || 'Salesman') + ' • 📅 ' + VX.u.fmtDateDash(repDate) + '</div></div>' +
+              '<div style="min-width:0;flex:1;"><div style="font-size:1.14rem;font-weight:950;letter-spacing:-0.2px;">👤 ' + VX.u.esc(st.name) + '</div><div class="text-muted" style="font-size:0.78rem;font-weight:750;white-space:nowrap;">' + VX.u.esc(st.role || 'Salesman') + ' • 📅 ' + VX.u.fmtDateDash(repDate) + '</div></div>' +
               '<span class="live-status-pill ' + sm.statusCls + '">' + VX.u.esc(sm.statusTxt) + '</span>' +
             '</div>' +
 
@@ -5930,19 +6072,16 @@ VX.report = (function() {
           (scheds.length ? scheds.map(v => '<div class="drill-row" onclick="VX.report.openShopDeep(\'' + v.id + '\')"><div><b>' + VX.u.esc(v.partyName) + '</b><div class="text-muted" style="font-size:0.78rem;">वादा तारीख़: ' + VX.u.fmtDateDash(v.scheduleDate) + (v.scheduleNote ? (' • ' + VX.u.esc(v.scheduleNote)) : '') + '</div></div><strong class="num text-blue">' + VX.u.inr(v.scheduleAmt) + ' ›</strong></div>').join('') : '<div class="text-muted">कोई पेमेंट शेड्यूल नहीं।</div>') +
         '</div>';
     } else if (deepKind === 'alerts') {
-      const items = [];
-      if (sm.duty && sm.duty.outsideOfficeFlag) items.push({ t:'🏢 ऑफिस से दूर से Start Duty', d:'दूरी: ' + (sm.duty.officeDistM || 0) + ' मीटर' });
-      if (sm.duty && VX.ops.getExpectedStdKm(sm.duty.routesVisited || []) > 0) {
-        const sk = VX.ops.getExpectedStdKm(sm.duty.routesVisited || []);
-        if (VX.u.pos(sm.duty.roundedKm) - sk >= 2) items.push({ t:'🏍️ मानक दूरी से अधिक KM क्लेम', d:'मानक: ' + sk + ' km • क्लेम: ' + sm.duty.roundedKm + ' km' });
-      }
-      (sm.idleGaps || []).forEach(g => items.push({ t:'⏳ ' + g.gapMin + ' मिनट का खाली गैप', d:g.from + ' (' + g.fromTime + ') → ' + g.to + ' (' + g.toTime + ')' }));
-      (sm.awayAlerts || []).forEach(a => items.push({ t:a.label, d:a.time + ' • ' + (a.details || '') }));
-      sm.visits.filter(v => v.autoClosed || v.durationMin > 480).forEach(v => items.push({ t:'⚠️ दुकान पर Check-Out भूले: ' + v.partyName, d:'Check-In: ' + v.checkInTime }));
-      sm.visits.filter(v => v.checkInGps && v.checkInGps.manualFlag).forEach(v => items.push({ t:'📡 ऑफलाइन/GPS बंद Check-In: ' + v.partyName, d:v.checkInGps.src }));
-      body = items.length ? items.map(x => '<div class="gap-alert-box" style="margin-bottom:9px;"><div style="font-size:0.92rem;">' + VX.u.esc(x.t) + '</div><div style="font-size:0.8rem;opacity:0.9;margin-top:3px;">' + VX.u.esc(x.d) + '</div></div>').join('') : '<div class="vy-card text-green" style="text-align:center;padding:28px;font-weight:850;">✅ इस दिन कोई गड़बड़ी या अलर्ट नहीं मिला!</div>';
+      const items = VX.staff.buildStaffAlertsList(st, repDate);
+      body = items.length
+        ? ('<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span class="text-muted" style="font-size:0.82rem;font-weight:800;">कुल ' + items.length + ' अलर्ट मिले</span><button class="btn btn-red btn-xs" onclick="VX.staff.clearAllDayAlerts(\'' + st.id + '\',\'' + repDate + '\')">🧹 सभी अलर्ट साफ करें</button></div>' +
+           items.map(x => '<div class="gap-alert-box alert-row-del" style="margin-bottom:9px;"><div style="flex:1;min-width:0;"><div style="font-size:0.92rem;font-weight:850;">' + VX.u.esc(x.t) + '</div><div style="font-size:0.8rem;opacity:0.92;margin-top:3px;">' + VX.u.esc(x.d) + '</div></div><button class="del-x-btn" title="अलर्ट हटाएँ" onclick="VX.staff.dismissAlert(\'' + VX.u.jsStr(x.key) + '\',\'' + VX.u.jsStr(x.actId || '') + '\')">✕</button></div>').join(''))
+        : '<div class="vy-card text-green" style="text-align:center;padding:28px;font-weight:850;">✅ इस दिन कोई गड़बड़ी या अलर्ट नहीं मिला!</div>';
     } else {
-      body = sm.acts.length ? '<div class="day-stat-card ' + VX.staff.dayColorClass(repDate) + '"><div style="margin-bottom:8px;"><span class="day-date-badge">📅 ' + VX.u.fmtDateDash(repDate) + ' • ' + VX.staff.weekdayHindi(repDate) + '</span></div>' + sm.acts.map(l => '<div class="act-log-row"><div class="act-time-col">' + VX.u.esc(l.time) + '</div><div style="flex:1;"><b>' + VX.u.esc(l.label) + '</b>' + (l.details ? '<div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(l.details) + '</div>' : '') + '</div></div>').join('') + '</div>' : '<div class="vy-card text-muted" style="text-align:center;padding:24px;">कोई ऐप गतिविधि दर्ज नहीं।</div>';
+      body = sm.acts.length
+        ? '<div class="day-stat-card ' + VX.staff.dayColorClass(repDate) + '"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;"><span class="day-date-badge">📅 ' + VX.u.fmtDateDash(repDate) + ' • ' + VX.staff.weekdayHindi(repDate) + '</span><button class="btn btn-red btn-xs" onclick="VX.staff.clearDayActivityLogs(\'' + st.id + '\',\'' + repDate + '\')">🧹 सभी लॉग साफ करें (' + sm.acts.length + ')</button></div>' +
+          sm.acts.map(l => '<div class="act-log-row"><div class="act-time-col">' + VX.u.esc(l.time) + '</div><div style="flex:1;min-width:0;"><b>' + VX.u.esc(l.label) + '</b>' + (l.details ? '<div class="text-muted" style="font-size:0.78rem;margin-top:2px;">' + VX.u.esc(l.details) + '</div>' : '') + '</div><button class="del-x-btn" title="हटाएँ" onclick="VX.staff.deleteActivityLog(\'' + VX.u.jsStr(l.id) + '\')">✕</button></div>').join('') + '</div>'
+        : '<div class="vy-card text-muted" style="text-align:center;padding:24px;">कोई ऐप गतिविधि दर्ज नहीं।</div>';
     }
 
     return VX.app.renderSubHeader(titles[deepKind] || 'विस्तृत रिपोर्ट', '👤 ' + st.name + ' • 📅 ' + VX.u.fmtDateDash(repDate), '') +
@@ -6434,10 +6573,9 @@ VX.app = (function() {
     const gstRemHtml = (!inStaff && VX.ops && !VX.ops.isSupervisorMode()) ? VX.ops.renderGstReminderBanners() : '';
     const staffWm = inStaff ? '<div class="staff-wm-overlay">' + Array(8).fill('<div class="staff-wm-txt">' + VX.u.esc(sess.staffName + ' • ' + VX.u.fmtDateDash(VX.u.todayISO())) + '</div>').join('') + '</div>' : '';
     return staffWm + staffBar + '<header class="vy-topbar">' +
-      '<button class="vy-firm-btn" onclick="' + (inStaff ? "VX.app.goRoot('staff')" : "VX.app.navTo('profile')") + '"><div class="vy-shop-ring">' + shopInner + '</div><div class="vy-firm-name">' + VX.u.esc(f.name) + '</div>' + (!inStaff ? VX.help.btn('firm_profile') : '') + '</button>' +
+      '<button class="vy-firm-btn" onclick="' + (inStaff ? "VX.app.goRoot('staff')" : "VX.app.navTo('profile')") + '"><div class="vy-shop-ring">' + shopInner + '</div><div class="vy-firm-name">' + VX.u.esc(f.name) + '</div></button>' +
       '<div class="vy-top-icons">' +
         '<button class="lang-pill-btn" onclick="VX.lang.toggle()" title="Switch Hindi / English">' + (VX.lang.cur() === 'hi' ? 'EN' : 'हिं') + '</button>' +
-        (!inStaff ? '<button class="vy-icon-btn" onclick="VX.app.goRoot(\'staff\')" title="Salesmen &amp; Payroll" style="color:var(--green);">' + VX.ico('users', 'svg-sm') + (pendStaff > 0 ? '<span class="vy-notif-dot"></span>' : '') + '</button>' : '') +
         '<button class="vy-icon-btn" onclick="VX.app.goRoot(\'sync\')" title="Backup &amp; Sync">' + VX.ico('sync', 'svg-sm') + '</button>' +
         '<button class="vy-icon-btn" onclick="VX.app.openNotifications()" title="Alerts">' + VX.ico('bell') + (lowCnt > 0 ? '<span class="vy-notif-dot"></span>' : '') + '</button>' +
         (!inStaff ? '<button class="vy-icon-btn" onclick="VX.app.navTo(\'settings\')" title="Settings">' + VX.ico('gear') + '</button>' : '') +
@@ -7160,7 +7298,7 @@ VX.app = (function() {
     }
     if (k === 'cash_source') {
       const list = [];
-      if (arg === 'saleCash') f.invoices.filter(i => i.type === 'Sale' && VX.u.num(i.paidCash) > 0).forEach(i => list.push({ kind:'invoice', id:i.id, title:i.partyName + ' (#' + i.docNo + ')', date:i.date, amt:i.paidCash, sign:'+' }));
+      if (arg === 'saleCash') f.invoices.filter(i => (i.type === 'Sale' || (i.type === 'Order' && i.orderStatus === 'Supplied')) && VX.u.num(i.paidCash) > 0).forEach(i => list.push({ kind:'invoice', id:i.id, title:i.partyName + ' (#' + i.docNo + ')', date:i.date, amt:i.paidCash, sign:'+' }));
       else if (arg === 'payInCash') f.payments.filter(p => p.type === 'In' && (p.mode || 'Cash') === 'Cash').forEach(p => list.push({ kind:'payment', id:p.id, title:p.partyName + ' (#' + (p.refNo||'') + ')', date:p.date, amt:p.amount, sign:'+' }));
       else if (arg === 'payOutCash') f.payments.filter(p => p.type === 'Out' && (p.mode || 'Cash') === 'Cash').forEach(p => list.push({ kind:'payment', id:p.id, title:p.partyName, date:p.date, amt:p.amount, sign:'-' }));
       else if (arg === 'expCash') f.expenses.filter(e => (e.mode || 'Cash') === 'Cash').forEach(e => list.push({ kind:'expense', id:e.id, title:e.category + (e.notes ? ' • ' + e.notes : ''), date:e.date, amt:e.amount, sign:'-' }));
@@ -7269,7 +7407,7 @@ VX.app = (function() {
   function renderCashBook() {
     const cb = VX.db.getCashBreakdown();
     const manualCash = (VX.db.firm().cashEntries || []).filter(c => (c.mode || 'Cash') === 'Cash').map(c => ({ id: c.id, kind: 'cash', type: c.type === 'In' ? 'Cash Add' : 'Cash Reduce', date: c.date || '', seq: 40000, name: c.note || 'Manual Cash Adjustment', total: VX.u.r2(c.amount), raw: c }));
-    const rows = allTransactions().filter(t => t.kind === 'invoice' ? VX.u.num(t.raw.paidCash) > 0 : (t.raw.mode || 'Cash') === 'Cash').concat(manualCash).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 80);
+    const rows = allTransactions().filter(t => t.kind === 'invoice' ? (VX.u.num(t.raw.paidCash) > 0 && !(t.raw.type === 'Order' && t.raw.orderStatus !== 'Supplied') && !(t.raw.type === 'Sale Return' && (t.raw.returnStatus === 'Pending Approval' || t.raw.returnStatus === 'Rejected'))) : (t.raw.mode || 'Cash') === 'Cash').concat(manualCash).sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 80);
     return renderSubHeader('Cash In-Hand', 'Tap any source for exact bills', '<button class="btn btn-blue btn-xs" onclick="VX.app.openCashAdjModal()">± Adjust</button>') +
       '<main class="vy-content" style="padding-bottom:40px;">' +
         '<div class="source-hero green"><div style="font-size:0.78rem;opacity:0.9;">Verified Cash In-Hand</div><div class="num" style="font-size:1.65rem;font-weight:900;">' + VX.u.inr(cb.net) + '</div><div style="font-size:0.76rem;opacity:0.9;margin-top:3px;">In: ' + VX.u.inr(cb.totalIn) + ' • Out: ' + VX.u.inr(cb.totalOut) + '</div></div>' +
@@ -7358,7 +7496,7 @@ VX.app = (function() {
       f.parties.forEach(p => {
         const bal = VX.db.getPartyBalance(p.id); if (bal <= 0.01) return;
         let b0 = 0, b1 = 0, b2 = 0, b3 = 0;
-        const unpaid = f.invoices.filter(i => i.partyId === p.id && i.type === 'Sale' && VX.u.pos(i.balanceDue) > 0);
+        const unpaid = f.invoices.filter(i => i.partyId === p.id && (i.type === 'Sale' || (i.type === 'Order' && i.orderStatus === 'Supplied')) && VX.u.pos(i.balanceDue) > 0);
         if (unpaid.length) {
           let rem = bal;
           unpaid.slice().reverse().forEach(i => {
@@ -7753,7 +7891,7 @@ VX.app = (function() {
       if (i >= 0) {
         const old = f.payments[i];
         if (old.mode === 'UPI' || old.mode === 'Bank') VX.db.adjustPrimaryBank(-(old.type === 'In' ? 1 : -1) * VX.u.pos(old.amount));
-        obj.seq = old.seq || obj.seq; f.payments[i] = obj;
+        obj.seq = old.seq || obj.seq; if (!obj.salesmanId && old.salesmanId) { obj.salesmanId = old.salesmanId; obj.salesmanName = old.salesmanName; } f.payments[i] = obj;
       }
     } else f.payments.push(obj);
     if (mode === 'UPI' || mode === 'Bank') VX.db.adjustPrimaryBank((payModalType === 'In' ? 1 : -1) * amt);
@@ -7785,7 +7923,7 @@ VX.app = (function() {
     const obj = { id: editExpId || VX.u.uid('exp'), seq: Date.now(), salesmanId: VX.staff.isStaffMode() ? sessStE.staffId : '', salesmanName: VX.staff.isStaffMode() ? sessStE.staffName : '', date: document.getElementById('ex-d').value || VX.u.todayISO(), category: cat, amount: a, mode, notes: document.getElementById('ex-n').value.trim() };
     if (editExpId) {
       const i = f.expenses.findIndex(x => x.id === editExpId);
-      if (i >= 0) { const old = f.expenses[i]; if (old.mode === 'UPI' || old.mode === 'Bank') VX.db.adjustPrimaryBank(VX.u.pos(old.amount)); obj.seq = old.seq || obj.seq; f.expenses[i] = obj; }
+      if (i >= 0) { const old = f.expenses[i]; if (old.mode === 'UPI' || old.mode === 'Bank') VX.db.adjustPrimaryBank(VX.u.pos(old.amount)); obj.seq = old.seq || obj.seq; if (!obj.salesmanId && old.salesmanId) { obj.salesmanId = old.salesmanId; obj.salesmanName = old.salesmanName; } f.expenses[i] = obj; }
     } else f.expenses.push(obj);
     if (mode === 'UPI' || mode === 'Bank') VX.db.adjustPrimaryBank(-a);
     if (VX.staff.isStaffMode()) VX.staff.logActivity('EXP', 'फील्ड खर्च: ' + cat, VX.u.inr(a) + ' (' + mode + ')');
@@ -8190,7 +8328,7 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     VX.ops.startReminderScheduler();
     if (VX.cloud.ready()) VX.cloud.pull(true);
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=24.1.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=25.0.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
