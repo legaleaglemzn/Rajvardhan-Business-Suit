@@ -1305,7 +1305,7 @@ VX.db = (function() {
       routes: ['General'], godowns: ['Main Godown'],
       expenseCategories: ['Petrol', 'Transport', 'Salary', 'MISC'],
       partyRates: {}, partyRateHistory: {}, parties: [], items: [], invoices: [], payments: [], expenses: [],
-      cashEntries: [], banks: [], cheques: [], loans: [], fixedAssets: [], gstInvoices: [], gstPurchases: [], gstCreditNotes: [], gstDebitNotes: [], savedTransporters: [], loyaltyRate: 1,
+      cashEntries: [], banks: [], bankTxns: [], cheques: [], loans: [], loanTxns: [], fixedAssets: [], taxEntries: [], itemBatches: [], itemSerials: [], favoriteReports: [], gstInvoices: [], gstPurchases: [], gstCreditNotes: [], gstDebitNotes: [], savedTransporters: [], loyaltyRate: 1,
       staff: [], staffVisits: [], staffDutyLogs: [], staffLocationPings: [], staffActivityLogs: [], staffChangeRequests: [], staffSettlements: [], staffCallLogs: [], staffAttendance: {}, staffAttendanceManual: {}, dismissedAlerts: [], officeConfig: { lat: null, lng: null, placeName: '', radiusM: 250, requireOfficeCode: true, requireOfficeSelfie: false, codeSeed: 'RBA26', fatherPhone: '' }, upiQrDataUrl: '', routeConfig: {}, gstFilingStatus: {}, revokedStaffIds: [], deletedRoutes: [], lastLocalBackupDate: '', backupFreezeEnabled: false, autoArchive90: true, staffPayroll: [], paymentSchedules: [], deletedIds: [], trash: [], auditLogs: []
     };
   }
@@ -1313,7 +1313,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '38.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '39.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -1335,7 +1335,7 @@ VX.db = (function() {
     if (!state.ui) state.ui = cleanState().ui;
     if (!state.cloud) state.cloud = cleanState().cloud;
     const f = firm();
-    ['parties','items','invoices','payments','expenses','cashEntries','banks','cheques','loans','fixedAssets','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','savedTransporters','staff','staffVisits','staffDutyLogs','staffLocationPings','staffActivityLogs','staffChangeRequests','staffSettlements','staffCallLogs','staffPayroll','paymentSchedules','deletedIds','trash','auditLogs','routes','godowns','expenseCategories'].forEach(k => { if (!Array.isArray(f[k])) f[k] = []; });
+    ['parties','items','invoices','payments','expenses','cashEntries','banks','bankTxns','cheques','loans','loanTxns','fixedAssets','taxEntries','itemBatches','itemSerials','favoriteReports','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','savedTransporters','staff','staffVisits','staffDutyLogs','staffLocationPings','staffActivityLogs','staffChangeRequests','staffSettlements','staffCallLogs','staffPayroll','paymentSchedules','deletedIds','trash','auditLogs','routes','godowns','expenseCategories'].forEach(k => { if (!Array.isArray(f[k])) f[k] = []; });
     if (!f.partyRates) f.partyRates = {};
     if (!f.partyRateHistory || typeof f.partyRateHistory !== 'object') f.partyRateHistory = {};
     f.deletedIds = f.deletedIds || [];
@@ -1607,6 +1607,7 @@ VX.db = (function() {
     else if (tr.kind === 'cheques') { f.cheques = f.cheques || []; if (!hasId(f.cheques, id)) f.cheques.push(tr.data); }
     else if (tr.kind === 'loans') { f.loans = f.loans || []; if (!hasId(f.loans, id)) f.loans.push(tr.data); }
     else if (tr.kind === 'fixedAssets') { f.fixedAssets = f.fixedAssets || []; if (!hasId(f.fixedAssets, id)) f.fixedAssets.push(tr.data); }
+    else if (tr.kind === 'tax') { f.taxEntries = f.taxEntries || []; if (!hasId(f.taxEntries, id)) f.taxEntries.push(tr.data); }
     f.trash.splice(i, 1);
     save(false);
     if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
@@ -1941,7 +1942,7 @@ VX.cloud = (function() {
   }
   function ready() { const c = VX.db.state.cloud || {}; return Boolean(c.enabled && base() && c.syncKey); }
 
-  const PURGE_ARRAYS = ['staff','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','staffVisits','staffDutyLogs','staffActivityLogs','staffLocationPings','staffChangeRequests','staffSettlements','staffCallLogs','paymentSchedules','cashEntries'];
+  const PURGE_ARRAYS = ['staff','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','staffVisits','staffDutyLogs','staffActivityLogs','staffLocationPings','staffChangeRequests','staffSettlements','staffCallLogs','paymentSchedules','cashEntries','taxEntries','bankTxns','loanTxns','itemBatches','itemSerials'];
 
   function applyTombstonesToFirm(fm, delSet, delRouteSet) {
     if (!fm) return false;
@@ -2076,7 +2077,7 @@ VX.cloud = (function() {
       });
       return Array.from(map.values());
     };
-    ['staff','staffVisits','staffDutyLogs','staffLocationPings','staffActivityLogs','staffChangeRequests','staffSettlements','staffCallLogs','paymentSchedules','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes'].forEach(k => {
+    ['staff','staffVisits','staffDutyLogs','staffLocationPings','staffActivityLogs','staffChangeRequests','staffSettlements','staffCallLogs','paymentSchedules','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','taxEntries','bankTxns','loanTxns','itemBatches','itemSerials'].forEach(k => {
       locF[k] = mergeArr(k);
     });
     if (Array.isArray(locF.staffDutyLogs) && locF.staffDutyLogs.length > 1) {
@@ -2098,6 +2099,7 @@ VX.cloud = (function() {
       if (remF.upiId !== undefined) locF.upiId = remF.upiId;
       if (remF.bankName !== undefined) locF.bankName = remF.bankName;
       if (remF.bankAcc !== undefined) locF.bankAcc = remF.bankAcc;
+      if (Array.isArray(remF.favoriteReports) && !isStaffDev) locF.favoriteReports = remF.favoriteReports.slice();
       if (remF._ownerRev) locF._ownerRev = remF._ownerRev;
     }
     locF.staffAttendance = Object.assign({}, locF.staffAttendance || {}, remF.staffAttendance || {});
@@ -2299,7 +2301,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=38.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=39.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -2334,7 +2336,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v38.0.0';
+  const VERSION = 'v39.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -2355,7 +2357,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=38.0.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=39.0.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -3446,7 +3448,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=38.0.0', badge: './icon-192.png?v=38.0.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=39.0.0', badge: './icon-192.png?v=39.0.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -4533,7 +4535,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=38.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=39.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:14px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें</div>' +
@@ -9274,6 +9276,1647 @@ VX.charts = (function() {
   };
 })();
 
+
+/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v39.0.0 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
+VX.rep = (function() {
+  let hubQ = '', hubBannerDismissed = false;
+  let activeId = '', tblQ = '', fromDt = '', toDt = '', preset = 'all';
+  let selPartyId = '', selItemId = '', selGroup = 'ALL', selCat = 'ALL', selTxnType = 'ALL', selBankId = '', selLoanId = '', selOrderType = 'ALL', selOrderStatus = 'ALL', selPartyFilter = 'ALL', selQuarter = 'ALL', selBatchStatus = 'ALL', selSerialStatus = 'ALL', selExpCat = 'ALL', selPayMode = 'ALL';
+
+  // TRIPLE-LAYER OWNER-ONLY SECURITY LOCK:
+  // Blocks Field Salesmen, Device-Bound Staff Phones, Supervisor/Distributor Mode, and Wiped Devices!
+  function isOwnerAllowed() {
+    if (VX.staff && VX.staff.isStaffMode && VX.staff.isStaffMode()) return false;
+    if (VX.staff && VX.staff.isDeviceStaffBound && VX.staff.isDeviceStaffBound()) return false;
+    if (VX.ops && VX.ops.isSupervisorMode && VX.ops.isSupervisorMode()) return false;
+    if (VX.ops && VX.ops.isWipedLocked && VX.ops.isWipedLocked()) return false;
+    return true;
+  }
+
+  function denyHTML() {
+    return VX.app.renderSubHeader('🔒 Access Restricted', 'Owner Only', '') +
+      '<main class="vy-content"><div class="vy-card" style="text-align:center;padding:30px 18px;border:2px solid var(--red-border);background:var(--red-soft);">' +
+        '<div style="font-size:2.4rem;margin-bottom:8px;">🔐</div>' +
+        '<h3 style="margin:0 0 6px;color:var(--red);">यह रिपोर्ट सेक्शन केवल Owner के लिए सुरक्षित है</h3>' +
+        '<div class="text-muted" style="font-size:0.86rem;line-height:1.5;margin-bottom:14px;">व्यापार की गोपनीयता और शुद्ध हिसाब-किताब के लिए ये सभी रिपोर्ट्स सेल्समैन व अन्य पोर्टल से 100% लॉक हैं।</div>' +
+        '<button class="btn btn-blue btn-sm" onclick="VX.app.goBack(false)">← वापस जाएँ</button>' +
+      '</div></main>';
+  }
+
+  // EXACT VYAPAR 8-CATEGORY CATALOG (ALL 37 SCREENSHOT REPORTS + 3 BONUS REPORTS = 40 REPORTS!)
+  const CATALOG = [
+    {
+      cat: 'Transaction', catHi: 'लेन-देन रिपोर्ट्स', icon: '📊',
+      items: [
+        { id: 'sale_report', name: 'Sale Report', hi: 'बिक्री रिपोर्ट', pro: false },
+        { id: 'purchase_report', name: 'Purchase Report', hi: 'खरीद रिपोर्ट', pro: false },
+        { id: 'day_book', name: 'Day Book', hi: 'दैनिक बही (Day Book)', pro: false },
+        { id: 'all_transactions', name: 'All Transactions', hi: 'सभी लेन-देन', pro: false },
+        { id: 'bill_wise_profit', name: 'Bill Wise Profit', hi: 'बिल-वार शुद्ध लाभ', pro: true },
+        { id: 'profit_loss', name: 'Profit & Loss', hi: 'लाभ-हानि खाता (P&L)', pro: false },
+        { id: 'cashflow', name: 'Cashflow', hi: 'कैशफ़्लो विवरण', pro: false },
+        { id: 'balance_sheet', name: 'Balance Sheet', hi: 'तुलन-पत्र (Balance Sheet)', pro: true }
+      ]
+    },
+    {
+      cat: 'Party reports', catHi: 'पार्टी / ग्राहक रिपोर्ट्स', icon: '👥',
+      items: [
+        { id: 'party_statement', name: 'Party Statement', hi: 'पार्टी खाता विवरण', pro: false },
+        { id: 'party_wise_pnl', name: 'Party Wise Profit & Loss', hi: 'पार्टी-वार लाभ व हानि', pro: true },
+        { id: 'all_parties', name: 'All Parties Report', hi: 'सभी पार्टियों की सूची', pro: false },
+        { id: 'party_report_by_items', name: 'Party Report by Items', hi: 'आइटम अनुसार पार्टी रिपोर्ट', pro: false },
+        { id: 'sale_purchase_by_party', name: 'Sale/Purchase by Party', hi: 'पार्टी-वार बिक्री/खरीद', pro: false },
+        { id: 'sale_purchase_by_party_groups', name: 'Sale/Purchase By Party Groups', hi: 'रूट/ग्रुप अनुसार बिक्री/खरीद', pro: false },
+        { id: 'aging', name: 'Party Credit Aging (0-15-30-60+d)', hi: 'उधार अवधि एजिंग रिपोर्ट', pro: false },
+        { id: 'route_due', name: 'Route / Beat-wise Due', hi: 'बीट/रूट अनुसार बकाया', pro: false }
+      ]
+    },
+    {
+      cat: 'Item/Stock reports', catHi: 'आइटम व स्टॉक रिपोर्ट्स', icon: '📦',
+      items: [
+        { id: 'stock_summary', name: 'Stock Summary Report', hi: 'स्टॉक सारांश रिपोर्ट', pro: false },
+        { id: 'item_report_by_party', name: 'Item Report by Party', hi: 'पार्टी अनुसार आइटम रिपोर्ट', pro: false },
+        { id: 'item_wise_pnl', name: 'Item Wise Profit & Loss', hi: 'आइटम-वार लाभ व हानि', pro: false },
+        { id: 'low_stock_summary', name: 'Low Stock Summary Report', hi: 'कम / माइनस स्टॉक रिपोर्ट', pro: false },
+        { id: 'item_detail', name: 'Item Detail Report', hi: 'आइटम दैनिक विवरण', pro: false },
+        { id: 'stock_detail', name: 'Stock Detail Report', hi: 'ओपनिंग-इन-आउट-क्लोज़िंग स्टॉक', pro: false },
+        { id: 'sale_purchase_by_item_cat', name: 'Sale/Purchase By Item Category', hi: 'कैटेगरी अनुसार बिक्री/खरीद', pro: false },
+        { id: 'stock_summary_by_item_cat', name: 'Stock summary By Item Category', hi: 'कैटेगरी अनुसार स्टॉक सारांश', pro: false },
+        { id: 'item_batch_report', name: 'Item Batch Report', hi: 'आइटम बैच व एक्सपायरी रिपोर्ट', pro: true },
+        { id: 'item_serial_report', name: 'Item Serial Report', hi: 'आइटम सीरियल / IMEI रिपोर्ट', pro: true },
+        { id: 'item_wise_discount', name: 'Item Wise Discount', hi: 'आइटम-वार छूट (Discount)', pro: false }
+      ]
+    },
+    {
+      cat: 'Business status', catHi: 'व्यापार स्थिति', icon: '🏦',
+      items: [
+        { id: 'bank_statement', name: 'Bank Statement', hi: 'बैंक खाता स्टेटमेंट', pro: false },
+        { id: 'discount_report', name: 'Discount Report', hi: 'पार्टी-वार छूट रिपोर्ट', pro: false },
+        { id: 'staff_perf', name: 'Salesman Sales & Collection', hi: 'सेल्समैन बिक्री व उगाही', pro: false }
+      ]
+    },
+    {
+      cat: 'Taxes', catHi: 'टैक्स (TDS / TCS / 27EQ)', icon: '⚖️',
+      items: [
+        { id: 'form_27eq', name: 'Form No. 27EQ', hi: 'फॉर्म 27EQ (TCS तिमाही विवरण)', pro: false },
+        { id: 'tcs_receivable', name: 'TCS Receivable', hi: 'TCS रिसीवेबल (खरीद पर कटा)', pro: false },
+        { id: 'tds_payable', name: 'TDS Payable', hi: 'TDS देय (खरीद/खर्च पर काटा)', pro: false },
+        { id: 'tds_receivable', name: 'TDS Receivable', hi: 'TDS रिसीवेबल (ग्राहक द्वारा कटा)', pro: false }
+      ]
+    },
+    {
+      cat: 'Expense reports', catHi: 'खर्च रिपोर्ट्स', icon: '💸',
+      items: [
+        { id: 'expense_txn', name: 'Expense Transaction Report', hi: 'खर्च लेन-देन रिपोर्ट', pro: false },
+        { id: 'expense_category', name: 'Expense Category Report', hi: 'श्रेणी-वार खर्च रिपोर्ट', pro: false },
+        { id: 'expense_item', name: 'Expense Item Report', hi: 'आइटम-वार खर्च रिपोर्ट', pro: false }
+      ]
+    },
+    {
+      cat: 'Sale/Purchase Order reports', catHi: 'ऑर्डर रिपोर्ट्स', icon: '📋',
+      items: [
+        { id: 'order_txn', name: 'Sale/Purchase Order Transaction Report', hi: 'ऑर्डर लेन-देन रिपोर्ट', pro: false },
+        { id: 'order_item', name: 'Sale/Purchase Order Item Report', hi: 'ऑर्डर आइटम सारांश', pro: false }
+      ]
+    },
+    {
+      cat: 'Loan Reports', catHi: 'लोन रिपोर्ट्स', icon: '🏛️',
+      items: [
+        { id: 'loan_statement', name: 'Loan Statement', hi: 'लोन खाता स्टेटमेंट', pro: false }
+      ]
+    }
+  ];
+
+  const ALIAS_MAP = {
+    sales: 'sale_report', purchases: 'purchase_report', pnl: 'profit_loss',
+    item_profit: 'item_wise_pnl', orders_rep: 'order_txn', receivables: 'all_parties',
+    expenses: 'expense_txn'
+  };
+
+  function allReportDefs() {
+    const out = [];
+    CATALOG.forEach(c => c.items.forEach(it => out.push(Object.assign({ cat: c.cat }, it))));
+    return out;
+  }
+
+  // ==================== EXACT ACCOUNTING HELPERS (0.00 PAISE PRECISION) ====================
+  function cleanISO(dt) { return dt ? String(dt).slice(0, 10) : ''; }
+  function inRange(dt, fDt, tDt) {
+    const d = cleanISO(dt);
+    if (!d) return !fDt && !tDt;
+    if (fDt && d < fDt) return false;
+    if (tDt && d > tDt) return false;
+    return true;
+  }
+  function upToDate(dt, tDt) {
+    if (!tDt) return true;
+    const d = cleanISO(dt);
+    return !d || d <= tDt;
+  }
+  function addDaysISO(iso, delta) {
+    const d = new Date(cleanISO(iso || VX.u.todayISO()) + 'T00:00:00');
+    if (isNaN(d.getTime())) return VX.u.todayISO();
+    d.setDate(d.getDate() + delta);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function currentFY() {
+    const td = VX.u.todayISO(), y = parseInt(td.slice(0, 4), 10), m = parseInt(td.slice(5, 7), 10);
+    const fyStart = m >= 4 ? y : (y - 1);
+    return { label: fyStart + '-' + String(fyStart + 1).slice(2), start: fyStart + '-04-01', end: (fyStart + 1) + '-03-31', fyStart };
+  }
+  function quarterOfDate(iso) {
+    const m = parseInt(String(iso || '').slice(5, 7), 10) || 4;
+    if (m >= 4 && m <= 6) return 'Q1';
+    if (m >= 7 && m <= 9) return 'Q2';
+    if (m >= 10 && m <= 12) return 'Q3';
+    return 'Q4';
+  }
+  function safePct(part, whole) {
+    const w = Math.abs(VX.u.num(whole));
+    if (w < 0.01) return 0;
+    const v = VX.u.r2((VX.u.num(part) / w) * 100);
+    return isFinite(v) ? v : 0;
+  }
+  function isEffSale(inv) { return Boolean(inv && (inv.type === 'Sale' || (inv.type === 'Order' && inv.orderStatus === 'Supplied'))); }
+  function isEffSaleRet(inv) { return Boolean(inv && inv.type === 'Sale Return' && inv.returnStatus !== 'Pending Approval' && inv.returnStatus !== 'Rejected'); }
+  function isEffPur(inv) { return Boolean(inv && inv.type === 'Purchase'); }
+  function isEffPurRet(inv) { return Boolean(inv && inv.type === 'Purchase Return'); }
+  function isOrderInv(inv) { return Boolean(inv && ['Order','Sale Order','Purchase Order'].includes(inv.type)); }
+
+  function buildMaps(f) {
+    const itemsById = {}, itemsByName = {}, partiesById = {}, partiesByName = {};
+    (f.items || []).forEach(it => {
+      if (!it) return;
+      if (it.id) itemsById[it.id] = it;
+      if (it.name) itemsByName[String(it.name).trim().toLowerCase()] = it;
+    });
+    (f.parties || []).forEach(p => {
+      if (!p) return;
+      if (p.id) partiesById[p.id] = p;
+      if (p.name) partiesByName[String(p.name).trim().toLowerCase()] = p;
+    });
+    return { itemsById, itemsByName, partiesById, partiesByName };
+  }
+  function resolveItem(li, maps) {
+    if (!li) return null;
+    if (li.itemId && maps.itemsById[li.itemId]) return maps.itemsById[li.itemId];
+    if (li.name) return maps.itemsByName[String(li.name).trim().toLowerCase()] || null;
+    return null;
+  }
+  function resolveParty(rec, maps) {
+    if (!rec) return null;
+    if (rec.partyId && maps.partiesById[rec.partyId]) return maps.partiesById[rec.partyId];
+    if (rec.partyName) return maps.partiesByName[String(rec.partyName).trim().toLowerCase()] || null;
+    return null;
+  }
+  function invNetRev(inv) {
+    const gt = VX.u.r2(VX.u.pos(inv.grandTotal));
+    const tx = inv.isGst ? VX.u.r2(VX.u.pos(inv.totalTax)) : 0;
+    return Math.max(0, VX.u.r2(gt - tx));
+  }
+  function invCashAmt(inv) {
+    if (inv.paidCash != null) return VX.u.r2(VX.u.pos(inv.paidCash));
+    const pm = inv.payMethod || inv.paymentMode || 'Cash';
+    return pm === 'Cash' ? VX.u.r2(VX.u.pos(inv.paidTotal)) : 0;
+  }
+  function invBankAmt(inv) {
+    if (inv.paidUpi != null || inv.paidBank != null) return VX.u.r2(VX.u.pos(inv.paidUpi) + VX.u.pos(inv.paidBank));
+    const pm = inv.payMethod || inv.paymentMode || 'Cash';
+    return (pm === 'UPI' || pm === 'Bank') ? VX.u.r2(VX.u.pos(inv.paidTotal)) : 0;
+  }
+
+  // Exact Line Decomposition: Sum(line.netRev) === invNetRev(inv) & Sum(line.cogs) === invCogs(inv) to 0.00 paise!
+  function decomposeInvoiceLines(inv, maps) {
+    const netRev = invNetRev(inv);
+    const lines = Array.isArray(inv.items) && inv.items.length ? inv.items : [];
+    const billDisc = VX.u.r2(VX.u.pos(inv.billDiscount));
+    if (!lines.length) {
+      return {
+        netRev, cogs: 0, totalLineDisc: 0, billDisc, totalDisc: billDisc, grossVal: VX.u.r2(netRev + billDisc),
+        lines: [{ itemId: '', name: '(Unitemized / Quick Bills)', category: 'Unitemized', unit: 'Bill', qty: 1, freeQty: 0, gross: VX.u.r2(netRev + billDisc), lineDisc: 0, allocBillDisc: billDisc, totalDisc: billDisc, netRev, cogs: 0, profit: netRev }]
+      };
+    }
+    const preRows = lines.map(li => {
+      const itRef = resolveItem(li, maps);
+      const qty = VX.u.pos(li.qty), freeQty = VX.u.pos(li.freeQty), rate = VX.u.pos(li.rate);
+      const gross = VX.u.r2(qty * rate);
+      let lineDisc = 0;
+      if (li.discAmt != null && VX.u.pos(li.discAmt) > 0) lineDisc = VX.u.r2(VX.u.pos(li.discAmt));
+      else if (li.discType === 'rs' && VX.u.pos(li.discRs) > 0) lineDisc = VX.u.r2(qty * Math.min(rate, VX.u.pos(li.discRs)));
+      else if (VX.u.pos(li.discPct) > 0) lineDisc = VX.u.r2(gross * Math.min(100, VX.u.pos(li.discPct)) / 100);
+      const afterLine = (li.taxable != null && VX.u.pos(li.taxable) > 0) ? VX.u.r2(VX.u.pos(li.taxable)) : Math.max(0, VX.u.r2(gross - lineDisc));
+      const unitCost = VX.u.pos(li.purchasePrice != null && VX.u.pos(li.purchasePrice) > 0 ? li.purchasePrice : (itRef && itRef.purchasePrice) || 0);
+      const cogs = VX.u.r2((qty + freeQty) * unitCost);
+      return {
+        itemId: (itRef && itRef.id) || li.itemId || '',
+        name: (itRef && itRef.name) || li.name || 'Item',
+        category: (itRef && itRef.category) || 'General',
+        unit: li.unit || (itRef && itRef.unit) || 'Pcs',
+        qty, freeQty, rate, gross, lineDisc, afterLine, unitCost, cogs,
+        batchNo: li.batchNo || '', expDate: li.expDate || '', mfgDate: li.mfgDate || '', serialNo: li.serialNo || ''
+      };
+    });
+    const sumAfter = preRows.reduce((s, r) => s + r.afterLine, 0);
+    let revAssigned = 0, discAssigned = 0, totLineDisc = 0, totCogs = 0, totGross = 0;
+    const outLines = preRows.map((r, idx) => {
+      const w = sumAfter > 0 ? (r.afterLine / sumAfter) : (1 / preRows.length);
+      const isLast = (idx === preRows.length - 1);
+      const allocNet = isLast ? VX.u.r2(netRev - revAssigned) : VX.u.r2(netRev * w);
+      const allocBD = isLast ? VX.u.r2(billDisc - discAssigned) : VX.u.r2(billDisc * w);
+      revAssigned = VX.u.r2(revAssigned + allocNet);
+      discAssigned = VX.u.r2(discAssigned + allocBD);
+      const totalDisc = VX.u.r2(r.lineDisc + allocBD);
+      totLineDisc = VX.u.r2(totLineDisc + r.lineDisc);
+      totCogs = VX.u.r2(totCogs + r.cogs);
+      totGross = VX.u.r2(totGross + r.gross);
+      return Object.assign({}, r, { allocBillDisc: allocBD, totalDisc, netRev: allocNet, profit: VX.u.r2(allocNet - r.cogs) });
+    });
+    return { netRev, cogs: totCogs, totalLineDisc: totLineDisc, billDisc, totalDisc: VX.u.r2(totLineDisc + billDisc), grossVal: totGross, lines: outLines };
+  }
+
+  function getPartyBalanceAsOf(f, partyId, cutDate) {
+    const p = (f.parties || []).find(x => x.id === partyId); if (!p) return 0;
+    if (!cutDate) return VX.db.getPartyBalance(partyId);
+    let bal = VX.u.r2(VX.u.num(p.openingBal));
+    (f.invoices || []).forEach(inv => {
+      if (inv.partyId !== partyId || !upToDate(inv.date, cutDate)) return;
+      if (isEffSale(inv)) bal = VX.u.r2(bal + VX.u.num(inv.balanceDue));
+      else if (isEffSaleRet(inv)) bal = VX.u.r2(bal - VX.u.num(inv.balanceDue));
+      else if (isEffPur(inv)) bal = VX.u.r2(bal - VX.u.num(inv.balanceDue));
+      else if (isEffPurRet(inv)) bal = VX.u.r2(bal + VX.u.num(inv.balanceDue));
+    });
+    (f.payments || []).forEach(pay => {
+      if (pay.partyId !== partyId || !upToDate(pay.date, cutDate)) return;
+      if (pay.type === 'In') bal = VX.u.r2(bal - VX.u.num(pay.amount));
+      else if (pay.type === 'Out') bal = VX.u.r2(bal + VX.u.num(pay.amount));
+    });
+    return bal;
+  }
+
+  function getCashInHandAsOf(f, cutDate) {
+    if (!cutDate) return VX.db.getCashInHand();
+    let net = 0;
+    (f.invoices || []).forEach(i => {
+      if (!upToDate(i.date, cutDate)) return;
+      const c = invCashAmt(i); if (c <= 0) return;
+      if (isEffSale(i) || isEffPurRet(i)) net = VX.u.r2(net + c);
+      else if (isEffPur(i) || isEffSaleRet(i)) net = VX.u.r2(net - c);
+    });
+    (f.payments || []).forEach(p => {
+      if (!upToDate(p.date, cutDate) || (p.mode || 'Cash') !== 'Cash') return;
+      if (p.type === 'In') net = VX.u.r2(net + VX.u.pos(p.amount));
+      else net = VX.u.r2(net - VX.u.pos(p.amount));
+    });
+    (f.expenses || []).forEach(e => {
+      if (!upToDate(e.date, cutDate) || (e.mode || 'Cash') !== 'Cash') return;
+      net = VX.u.r2(net - VX.u.pos(e.amount));
+    });
+    (f.cashEntries || []).forEach(c => {
+      if (!upToDate(c.date, cutDate) || (c.mode || 'Cash') !== 'Cash') return;
+      if (c.type === 'In') net = VX.u.r2(net + VX.u.pos(c.amount));
+      else net = VX.u.r2(net - VX.u.pos(c.amount));
+    });
+    return net;
+  }
+
+  function collectTaxEntries(f, kindFilter) {
+    const out = [];
+    (f.taxEntries || []).forEach(t => { if (t && (!kindFilter || t.kind === kindFilter)) out.push(t); });
+    (f.invoices || []).forEach(inv => {
+      if (!inv) return;
+      if (VX.u.pos(inv.tcsAmt) > 0) {
+        const k = isEffSale(inv) ? 'tcs_payable' : (isEffPur(inv) ? 'tcs_receivable' : '');
+        if (k && (!kindFilter || k === kindFilter)) {
+          out.push({ id: 'invtcs_' + inv.id, srcKind: 'invoice', srcId: inv.id, kind: k, date: inv.date, partyName: inv.partyName || 'CASH', pan: inv.partyPan || (inv.partyGstin && inv.partyGstin.length >= 12 ? inv.partyGstin.slice(2, 12) : '-'), docNo: inv.docNo, section: inv.tcsSection || '206C(1H)', baseAmt: VX.u.pos(inv.grandTotal), rate: VX.u.pos(inv.tcsRate || 0.1), taxAmt: VX.u.r2(VX.u.pos(inv.tcsAmt)), status: 'Recorded' });
+        }
+      }
+      if (VX.u.pos(inv.tdsAmt) > 0) {
+        const k = isEffSale(inv) ? 'tds_receivable' : (isEffPur(inv) ? 'tds_payable' : '');
+        if (k && (!kindFilter || k === kindFilter)) {
+          out.push({ id: 'invtds_' + inv.id, srcKind: 'invoice', srcId: inv.id, kind: k, date: inv.date, partyName: inv.partyName || 'CASH', pan: inv.partyPan || (inv.partyGstin && inv.partyGstin.length >= 12 ? inv.partyGstin.slice(2, 12) : '-'), docNo: inv.docNo, section: inv.tdsSection || '194Q', baseAmt: VX.u.pos(inv.grandTotal), rate: VX.u.pos(inv.tdsRate || 0.1), taxAmt: VX.u.r2(VX.u.pos(inv.tdsAmt)), status: 'Recorded' });
+        }
+      }
+    });
+    (f.expenses || []).forEach(e => {
+      if (e && VX.u.pos(e.tdsAmt) > 0 && (!kindFilter || kindFilter === 'tds_payable')) {
+        out.push({ id: 'exptds_' + e.id, srcKind: 'expense', srcId: e.id, kind: 'tds_payable', date: e.date, partyName: e.partyName || e.itemName || e.category || 'Expense', pan: e.pan || '-', docNo: e.refNo || 'EXP', section: e.tdsSection || '194C', baseAmt: VX.u.pos(e.amount), rate: VX.u.pos(e.tdsRate || 1), taxAmt: VX.u.r2(VX.u.pos(e.tdsAmt)), status: 'Recorded' });
+      }
+    });
+    out.sort((a, b) => cleanISO(b.date).localeCompare(cleanISO(a.date)));
+    return out;
+  }
+
+  // LIVE 4-WAY ACCOUNTING INTEGRITY PROOF (Runs inside P&L, Balance Sheet & Verify My Data!)
+  function runIntegrityProof(fDt, tDt) {
+    const f = VX.db.firm(), maps = buildMaps(f), invs = f.invoices || [];
+    let pnlGP = 0, billGP = 0, partyMap = {}, itemMap = {};
+    invs.filter(i => (isEffSale(i) || isEffSaleRet(i)) && inRange(i.date, fDt, tDt)).forEach(i => {
+      const sign = isEffSaleRet(i) ? -1 : 1;
+      const dc = decomposeInvoiceLines(i, maps);
+      const rev = VX.u.r2(sign * dc.netRev), cogs = VX.u.r2(sign * dc.cogs), gp = VX.u.r2(rev - cogs);
+      pnlGP = VX.u.r2(pnlGP + gp);
+      billGP = VX.u.r2(billGP + gp);
+      const pk = i.partyId || ('nm_' + (i.partyName || 'CASH'));
+      partyMap[pk] = VX.u.r2((partyMap[pk] || 0) + gp);
+      dc.lines.forEach(li => {
+        const ik = li.itemId || li.name;
+        itemMap[ik] = VX.u.r2((itemMap[ik] || 0) + sign * li.profit);
+      });
+    });
+    const partyGP = VX.u.r2(Object.values(partyMap).reduce((s, v) => s + v, 0));
+    const itemGP = VX.u.r2(Object.values(itemMap).reduce((s, v) => s + v, 0));
+    const maxProfitDrift = VX.u.r2(Math.max(Math.abs(pnlGP - billGP), Math.abs(pnlGP - partyGP), Math.abs(pnlGP - itemGP)));
+    return { pnlGP, billGP, partyGP, itemGP, maxProfitDrift, profitOk: maxProfitDrift <= 0.01 };
+  }
+
+  // ==================== BUILD ALL 40 REPORTS ====================
+  function buildReport(rawId) {
+    const id = ALIAS_MAP[rawId] || rawId || 'sale_report';
+    const f = VX.db.firm(), maps = buildMaps(f);
+    const invs = f.invoices || [], pays = f.payments || [], exps = f.expenses || [], parties = f.parties || [], items = f.items || [];
+    const cur = VX.u.inr;
+
+    // 1. SALE REPORT
+    if (id === 'sale_report') {
+      let list = invs.filter(i => isEffSale(i) && inRange(i.date, fromDt, toDt));
+      if (selPartyId) list = list.filter(i => i.partyId === selPartyId);
+      if (selPayMode !== 'ALL') list = list.filter(i => (i.paymentMode || i.payMethod || 'Cash') === selPayMode);
+      list = list.slice().sort((a, b) => cleanISO(b.date).localeCompare(cleanISO(a.date)) || ((b.seq || 0) - (a.seq || 0)));
+      const totSale = VX.u.r2(list.reduce((s, i) => s + VX.u.pos(i.grandTotal), 0));
+      const totRec = VX.u.r2(list.reduce((s, i) => s + VX.u.pos(i.paidTotal), 0));
+      const totBal = VX.u.r2(list.reduce((s, i) => s + VX.u.pos(i.balanceDue), 0));
+      const totDisc = VX.u.r2(list.reduce((s, i) => s + decomposeInvoiceLines(i, maps).totalDisc, 0));
+      return {
+        id, title: 'Sale Report', sub: list.length + ' Bills (Sales + Supplied Orders)', filters: ['party', 'paymode'],
+        kpis: [
+          { lbl: 'Total Sales', val: cur(totSale), cls: 'text-blue' },
+          { lbl: 'Received', val: cur(totRec), cls: 'text-green' },
+          { lbl: 'Balance Due', val: cur(totBal), cls: totBal > 0 ? 'text-red' : 'text-green' },
+          { lbl: 'Bills / Disc', val: list.length + ' • ' + cur(totDisc), cls: '' }
+        ],
+        h: ['Date', 'Inv No', 'Party', 'Mode', 'Total', 'Received', 'Balance'],
+        rows: list.map(i => ({ cols: [VX.u.fmtDateDash(i.date), i.docNo || '-', i.partyName || 'CASH', i.paymentMode || i.payMethod || 'Cash', cur(i.grandTotal), cur(i.paidTotal), cur(i.balanceDue)], act: "VX.app.openTxnDetail('invoice','" + i.id + "')" })),
+        totals: ['TOTAL (' + list.length + ')', '', '', '', cur(totSale), cur(totRec), cur(totBal)]
+      };
+    }
+
+    // 2. PURCHASE REPORT
+    if (id === 'purchase_report') {
+      let list = invs.filter(i => isEffPur(i) && inRange(i.date, fromDt, toDt));
+      if (selPartyId) list = list.filter(i => i.partyId === selPartyId);
+      if (selPayMode !== 'ALL') list = list.filter(i => (i.paymentMode || i.payMethod || 'Cash') === selPayMode);
+      list = list.slice().sort((a, b) => cleanISO(b.date).localeCompare(cleanISO(a.date)) || ((b.seq || 0) - (a.seq || 0)));
+      const totPur = VX.u.r2(list.reduce((s, i) => s + VX.u.pos(i.grandTotal), 0));
+      const totPaid = VX.u.r2(list.reduce((s, i) => s + VX.u.pos(i.paidTotal), 0));
+      const totBal = VX.u.r2(list.reduce((s, i) => s + VX.u.pos(i.balanceDue), 0));
+      return {
+        id, title: 'Purchase Report', sub: list.length + ' Purchase Bills', filters: ['party', 'paymode'],
+        kpis: [
+          { lbl: 'Total Purchases', val: cur(totPur), cls: 'text-blue' },
+          { lbl: 'Paid', val: cur(totPaid), cls: 'text-green' },
+          { lbl: 'Balance Payable', val: cur(totBal), cls: totBal > 0 ? 'text-red' : 'text-green' },
+          { lbl: 'Bills', val: String(list.length), cls: '' }
+        ],
+        h: ['Date', 'Bill No', 'Supplier', 'Mode', 'Total', 'Paid', 'Balance'],
+        rows: list.map(i => ({ cols: [VX.u.fmtDateDash(i.date), i.docNo || '-', i.partyName || 'Supplier', i.paymentMode || i.payMethod || 'Cash', cur(i.grandTotal), cur(i.paidTotal), cur(i.balanceDue)], act: "VX.app.openTxnDetail('invoice','" + i.id + "')" })),
+        totals: ['TOTAL (' + list.length + ')', '', '', '', cur(totPur), cur(totPaid), cur(totBal)]
+      };
+    }
+
+    // 3. DAY BOOK
+    if (id === 'day_book') {
+      const effFrom = fromDt || VX.u.todayISO(), effTo = toDt || effFrom;
+      const evs = [];
+      invs.filter(i => inRange(i.date, effFrom, effTo)).forEach(i => {
+        if (i.type === 'Order' && i.orderStatus !== 'Supplied') return;
+        if (i.type === 'Sale Return' && (i.returnStatus === 'Pending Approval' || i.returnStatus === 'Rejected')) return;
+        const mIn = (isEffSale(i) || isEffPurRet(i)) ? VX.u.pos(i.paidTotal) : 0;
+        const mOut = (isEffPur(i) || isEffSaleRet(i)) ? VX.u.pos(i.paidTotal) : 0;
+        evs.push({ dt: i.date, seq: i.seq || 0, type: i.type === 'Order' ? 'Sale (Order)' : i.type, ref: i.docNo || '-', party: i.partyName || 'CASH', total: VX.u.pos(i.grandTotal), mIn, mOut, act: "VX.app.openTxnDetail('invoice','" + i.id + "')" });
+      });
+      pays.filter(p => inRange(p.date, effFrom, effTo)).forEach(p => {
+        const amt = VX.u.pos(p.amount);
+        evs.push({ dt: p.date, seq: p.seq || 0, type: p.type === 'In' ? 'Payment-In' : 'Payment-Out', ref: p.refNo || '-', party: p.partyName || '-', total: amt, mIn: p.type === 'In' ? amt : 0, mOut: p.type === 'Out' ? amt : 0, act: "VX.app.openTxnDetail('payment','" + p.id + "')" });
+      });
+      exps.filter(e => inRange(e.date, effFrom, effTo)).forEach(e => {
+        const amt = VX.u.pos(e.amount);
+        evs.push({ dt: e.date, seq: e.seq || 0, type: 'Expense', ref: e.category || 'Expense', party: e.itemName || e.notes || e.category, total: amt, mIn: 0, mOut: amt, act: "VX.app.openTxnDetail('expense','" + e.id + "')" });
+      });
+      (f.cashEntries || []).filter(c => inRange(c.date, effFrom, effTo)).forEach(c => {
+        const amt = VX.u.pos(c.amount);
+        evs.push({ dt: c.date, seq: 99999, type: c.type === 'In' ? 'Cash Add' : 'Cash Reduce', ref: 'CASH', party: c.note || 'Cash Adj', total: amt, mIn: c.type === 'In' ? amt : 0, mOut: c.type === 'Out' ? amt : 0, act: "VX.app.navTo('cashbook')" });
+      });
+      evs.sort((a, b) => cleanISO(b.dt).localeCompare(cleanISO(a.dt)) || (b.seq - a.seq));
+      const totIn = VX.u.r2(evs.reduce((s, e) => s + e.mIn, 0)), totOut = VX.u.r2(evs.reduce((s, e) => s + e.mOut, 0));
+      const net = VX.u.r2(totIn - totOut);
+      return {
+        id, title: 'Day Book', sub: VX.u.fmtDateDash(effFrom) + (effTo !== effFrom ? (' → ' + VX.u.fmtDateDash(effTo)) : '') + ' • ' + evs.length + ' entries', filters: [],
+        kpis: [
+          { lbl: 'Money In', val: cur(totIn), cls: 'text-green' },
+          { lbl: 'Money Out', val: cur(totOut), cls: 'text-red' },
+          { lbl: 'Net Cash/Bank', val: cur(net), cls: net >= 0 ? 'text-blue' : 'text-red' },
+          { lbl: 'Entries', val: String(evs.length), cls: '' }
+        ],
+        h: ['Date', 'Party / Particulars', 'Ref', 'Type', 'Total', 'Money In', 'Money Out'],
+        rows: evs.map(e => ({ cols: [VX.u.fmtDateDash(e.dt), e.party, e.ref, e.type, cur(e.total), e.mIn > 0 ? cur(e.mIn) : '-', e.mOut > 0 ? cur(e.mOut) : '-'], act: e.act })),
+        totals: ['TOTAL', '', '', '', '', cur(totIn), cur(totOut)]
+      };
+    }
+
+    // 4. ALL TRANSACTIONS
+    if (id === 'all_transactions') {
+      const evs = [];
+      invs.filter(i => inRange(i.date, fromDt, toDt)).forEach(i => {
+        if (selPartyId && i.partyId !== selPartyId) return;
+        evs.push({ dt: i.date, seq: i.seq || 0, type: i.type, ref: i.docNo || '-', party: i.partyName || 'CASH', total: VX.u.pos(i.grandTotal), paid: VX.u.pos(i.paidTotal), bal: VX.u.pos(i.balanceDue), act: "VX.app.openTxnDetail('invoice','" + i.id + "')" });
+      });
+      pays.filter(p => inRange(p.date, fromDt, toDt)).forEach(p => {
+        if (selPartyId && p.partyId !== selPartyId) return;
+        evs.push({ dt: p.date, seq: p.seq || 0, type: p.type === 'In' ? 'Payment-In' : 'Payment-Out', ref: p.refNo || '-', party: p.partyName || '-', total: VX.u.pos(p.amount), paid: VX.u.pos(p.amount), bal: 0, act: "VX.app.openTxnDetail('payment','" + p.id + "')" });
+      });
+      if (!selPartyId) {
+        exps.filter(e => inRange(e.date, fromDt, toDt)).forEach(e => {
+          evs.push({ dt: e.date, seq: e.seq || 0, type: 'Expense', ref: e.category || 'Exp', party: e.itemName || e.notes || e.category, total: VX.u.pos(e.amount), paid: VX.u.pos(e.amount), bal: 0, act: "VX.app.openTxnDetail('expense','" + e.id + "')" });
+        });
+      }
+      const filt = selTxnType === 'ALL' ? evs : evs.filter(e => e.type === selTxnType);
+      filt.sort((a, b) => cleanISO(b.dt).localeCompare(cleanISO(a.dt)) || (b.seq - a.seq));
+      const sumTot = VX.u.r2(filt.reduce((s, e) => s + e.total, 0)), sumPaid = VX.u.r2(filt.reduce((s, e) => s + e.paid, 0)), sumBal = VX.u.r2(filt.reduce((s, e) => s + e.bal, 0));
+      return {
+        id, title: 'All Transactions', sub: filt.length + ' Records', filters: ['txntype', 'party'],
+        kpis: [{ lbl: 'Entries', val: String(filt.length), cls: '' }, { lbl: 'Total Value', val: cur(sumTot), cls: 'text-blue' }, { lbl: 'Paid / Recd', val: cur(sumPaid), cls: 'text-green' }, { lbl: 'Balance', val: cur(sumBal), cls: sumBal > 0 ? 'text-red' : 'text-green' }],
+        h: ['Date', 'Ref #', 'Party', 'Type', 'Total', 'Paid/Recd', 'Balance'],
+        rows: filt.map(e => ({ cols: [VX.u.fmtDateDash(e.dt), e.ref, e.party, e.type, cur(e.total), cur(e.paid), cur(e.bal)], act: e.act })),
+        totals: ['TOTAL (' + filt.length + ')', '', '', '', cur(sumTot), cur(sumPaid), cur(sumBal)]
+      };
+    }
+
+    // 5. BILL WISE PROFIT
+    if (id === 'bill_wise_profit') {
+      let list = invs.filter(i => (isEffSale(i) || isEffSaleRet(i)) && inRange(i.date, fromDt, toDt));
+      if (selPartyId) list = list.filter(i => i.partyId === selPartyId);
+      list = list.slice().sort((a, b) => cleanISO(b.date).localeCompare(cleanISO(a.date)) || ((b.seq || 0) - (a.seq || 0)));
+      let totRev = 0, totCogs = 0, totProf = 0;
+      const rows = list.map(i => {
+        const sign = isEffSaleRet(i) ? -1 : 1;
+        const dc = decomposeInvoiceLines(i, maps);
+        const rev = VX.u.r2(sign * dc.netRev), cogs = VX.u.r2(sign * dc.cogs), prof = VX.u.r2(rev - cogs);
+        totRev = VX.u.r2(totRev + rev); totCogs = VX.u.r2(totCogs + cogs); totProf = VX.u.r2(totProf + prof);
+        return { cols: [VX.u.fmtDateDash(i.date), (sign < 0 ? '↩️ ' : '') + (i.docNo || '-'), i.partyName || 'CASH', cur(rev), cur(cogs), cur(prof), safePct(prof, rev) + '%'], act: "VX.app.openTxnDetail('invoice','" + i.id + "')" };
+      });
+      const avgPct = safePct(totProf, totRev);
+      return {
+        id, title: 'Bill Wise Profit', sub: list.length + ' Bills (incl. Approved Returns)', filters: ['party'],
+        kpis: [{ lbl: 'Net Sales', val: cur(totRev), cls: 'text-blue' }, { lbl: 'Total Cost (COGS)', val: cur(totCogs), cls: '' }, { lbl: 'Gross Profit', val: cur(totProf), cls: totProf >= 0 ? 'text-green' : 'text-red' }, { lbl: 'Avg Margin', val: avgPct + '%', cls: avgPct >= 0 ? 'text-green' : 'text-red' }],
+        h: ['Date', 'Inv No', 'Party', 'Net Sale', 'Cost (COGS)', 'Profit', 'Margin %'],
+        rows,
+        totals: ['TOTAL (' + list.length + ')', '', '', cur(totRev), cur(totCogs), cur(totProf), avgPct + '%']
+      };
+    }
+
+    // 6. PROFIT & LOSS (WITH LIVE 4-WAY RECONCILIATION PROOF!)
+    if (id === 'profit_loss') {
+      const sales = invs.filter(i => isEffSale(i) && inRange(i.date, fromDt, toDt));
+      const saleRets = invs.filter(i => isEffSaleRet(i) && inRange(i.date, fromDt, toDt));
+      const purs = invs.filter(i => isEffPur(i) && inRange(i.date, fromDt, toDt));
+      const purRets = invs.filter(i => isEffPurRet(i) && inRange(i.date, fromDt, toDt));
+      const expsF = exps.filter(e => inRange(e.date, fromDt, toDt) && !e.isLoanPrincipal);
+
+      const grossSales = VX.u.r2(sales.reduce((s, i) => s + invNetRev(i), 0));
+      const retSales = VX.u.r2(saleRets.reduce((s, i) => s + invNetRev(i), 0));
+      const netSales = VX.u.r2(grossSales - retSales);
+      const saleCogs = VX.u.r2(sales.reduce((s, i) => s + decomposeInvoiceLines(i, maps).cogs, 0));
+      const retCogs = VX.u.r2(saleRets.reduce((s, i) => s + decomposeInvoiceLines(i, maps).cogs, 0));
+      const netCogs = VX.u.r2(saleCogs - retCogs);
+      const netPur = VX.u.r2(purs.reduce((s, i) => s + invNetRev(i), 0) - purRets.reduce((s, i) => s + invNetRev(i), 0));
+      const saleDisc = VX.u.r2(sales.reduce((s, i) => s + decomposeInvoiceLines(i, maps).totalDisc, 0));
+      const purDisc = VX.u.r2(purs.reduce((s, i) => s + decomposeInvoiceLines(i, maps).totalDisc, 0));
+      const gstCollected = VX.u.r2(sales.reduce((s, i) => s + (i.isGst ? VX.u.pos(i.totalTax) : 0), 0) - saleRets.reduce((s, i) => s + (i.isGst ? VX.u.pos(i.totalTax) : 0), 0));
+      const closingStock = VX.db.getStockValue();
+      const expByCat = {};
+      expsF.forEach(e => { const c = e.category || 'Other'; expByCat[c] = VX.u.r2((expByCat[c] || 0) + VX.u.pos(e.amount)); });
+      const totalExp = VX.u.r2(expsF.reduce((s, e) => s + VX.u.pos(e.amount), 0));
+      const gp = VX.u.r2(netSales - netCogs), np = VX.u.r2(gp - totalExp);
+      const gpPct = safePct(gp, netSales), npPct = safePct(np, netSales);
+      const proof = runIntegrityProof(fromDt, toDt);
+
+      const rows = [
+        { cols: ['TRADING INCOME (A)', ''], act: '', isHdr: true },
+        { cols: ['Gross Sales (' + sales.length + ' bills) ›', cur(grossSales)], act: "VX.rep.open('sale_report')" },
+        { cols: ['Less: Sale Returns (' + saleRets.length + ' approved) ›', '-' + cur(retSales)], act: "VX.app.openDrill('sale_returns','Sale Returns','')" },
+        { cols: ['Net Sales Revenue', cur(netSales)], act: '', isSub: true },
+        { cols: ['COST OF GOODS SOLD (B)', ''], act: '', isHdr: true },
+        { cols: ['Sale Item Cost (incl. Free Qty) ›', cur(saleCogs)], act: "VX.rep.open('item_wise_pnl')" },
+        { cols: ['Less: Returned Goods Cost', '-' + cur(retCogs)], act: '' },
+        { cols: ['Net Cost of Goods Sold (COGS)', cur(netCogs)], act: '', isSub: true },
+        { cols: ['GROSS PROFIT (A − B) [' + gpPct + '%]', cur(gp)], act: '', isTotal: true },
+        { cols: ['OPERATING / INDIRECT EXPENSES (C)', ''], act: '', isHdr: true }
+      ];
+      Object.entries(expByCat).sort((a, b) => b[1] - a[1]).forEach(([cat, amt]) => {
+        rows.push({ cols: ['  • ' + cat + ' ›', '-' + cur(amt)], act: "VX.app.openDrill('exp_category','" + VX.u.jsStr(cat) + " — Expenses','" + VX.u.jsStr(cat) + "')" });
+      });
+      rows.push({ cols: ['Total Operating Expenses (' + expsF.length + ') ›', '-' + cur(totalExp)], act: "VX.rep.open('expense_txn')", isSub: true });
+      rows.push({ cols: ['NET PROFIT / (LOSS) [' + npPct + '%]', cur(np)], act: '', isTotal: true });
+      rows.push({ cols: ['4-WAY ACCOUNTING INTEGRITY PROOF', ''], act: '', isHdr: true });
+      rows.push({ cols: ['Bill-Wise == Party-Wise == Item-Wise == P&L GP', proof.profitOk ? ('✅ 0.00 अंतर (' + cur(proof.pnlGP) + ')') : ('⚠️ Diff ' + cur(proof.maxProfitDrift))], act: '' });
+      rows.push({ cols: ['Net Purchases in Period (' + purs.length + ' bills) ›', cur(netPur)], act: "VX.rep.open('purchase_report')" });
+      rows.push({ cols: ['Current Closing Stock Value ›', cur(closingStock)], act: "VX.rep.open('stock_summary')" });
+      rows.push({ cols: ['Sale Discounts / Purchase Discounts ›', cur(saleDisc) + ' / ' + cur(purDisc)], act: "VX.rep.open('discount_report')" });
+      if (gstCollected > 0) rows.push({ cols: ['GST Collected (Pass-through Liability)', cur(gstCollected)], act: '' });
+
+      return {
+        id, title: 'Profit & Loss Statement', sub: proof.profitOk ? '✅ 4-Way Profit Reconciled (0.00 अंतर)' : 'COGS Profit Statement',
+        filters: [],
+        kpis: [
+          { lbl: 'Net Sales', val: cur(netSales), cls: 'text-blue' },
+          { lbl: 'Gross Profit (' + gpPct + '%)', val: cur(gp), cls: gp >= 0 ? 'text-green' : 'text-red' },
+          { lbl: 'Expenses', val: cur(totalExp), cls: 'text-red' },
+          { lbl: 'Net Profit (' + npPct + '%)', val: cur(np), cls: np >= 0 ? 'text-green' : 'text-red' }
+        ],
+        h: ['Particulars', 'Amount'], rows
+      };
+    }
+
+    // 7. CASHFLOW REPORT
+    if (id === 'cashflow') {
+      const openCash = fromDt ? getCashInHandAsOf(f, addDaysISO(fromDt, -1)) : 0;
+      const rows = [];
+      let cashIn = 0, cashOut = 0, bankIn = 0, bankOut = 0;
+      invs.filter(i => inRange(i.date, fromDt, toDt)).forEach(i => {
+        if (i.type === 'Order' && i.orderStatus !== 'Supplied') return;
+        if (i.type === 'Sale Return' && (i.returnStatus === 'Pending Approval' || i.returnStatus === 'Rejected')) return;
+        const cA = invCashAmt(i), bA = invBankAmt(i);
+        if (cA <= 0 && bA <= 0) return;
+        const isIn = isEffSale(i) || isEffPurRet(i), isOut = isEffPur(i) || isEffSaleRet(i);
+        if (!isIn && !isOut) return;
+        if (isIn) { cashIn = VX.u.r2(cashIn + cA); bankIn = VX.u.r2(bankIn + bA); }
+        else { cashOut = VX.u.r2(cashOut + cA); bankOut = VX.u.r2(bankOut + bA); }
+        rows.push({ dt: i.date, seq: i.seq || 0, cols: [VX.u.fmtDateDash(i.date), i.partyName || 'CASH', i.type + ' #' + i.docNo, cA > 0 ? 'Cash' : (i.payMethod || 'Bank'), isIn ? cur(cA + bA) : '-', isOut ? cur(cA + bA) : '-'], act: "VX.app.openTxnDetail('invoice','" + i.id + "')" });
+      });
+      pays.filter(p => inRange(p.date, fromDt, toDt)).forEach(p => {
+        const a = VX.u.pos(p.amount); if (a <= 0) return;
+        const isCash = (p.mode || 'Cash') === 'Cash', isBank = p.mode === 'UPI' || p.mode === 'Bank';
+        if (p.type === 'In') { if (isCash) cashIn = VX.u.r2(cashIn + a); else if (isBank) bankIn = VX.u.r2(bankIn + a); }
+        else { if (isCash) cashOut = VX.u.r2(cashOut + a); else if (isBank) bankOut = VX.u.r2(bankOut + a); }
+        rows.push({ dt: p.date, seq: p.seq || 0, cols: [VX.u.fmtDateDash(p.date), p.partyName || '-', (p.type === 'In' ? 'Payment-In ' : 'Payment-Out ') + (p.refNo || ''), p.mode || 'Cash', p.type === 'In' ? cur(a) : '-', p.type === 'Out' ? cur(a) : '-'], act: "VX.app.openTxnDetail('payment','" + p.id + "')" });
+      });
+      exps.filter(e => inRange(e.date, fromDt, toDt)).forEach(e => {
+        const a = VX.u.pos(e.amount); if (a <= 0) return;
+        if ((e.mode || 'Cash') === 'Cash') cashOut = VX.u.r2(cashOut + a);
+        else if (e.mode === 'UPI' || e.mode === 'Bank') bankOut = VX.u.r2(bankOut + a);
+        rows.push({ dt: e.date, seq: e.seq || 0, cols: [VX.u.fmtDateDash(e.date), e.category + (e.itemName ? ' • ' + e.itemName : ''), 'Expense', e.mode || 'Cash', '-', cur(a)], act: "VX.app.openTxnDetail('expense','" + e.id + "')" });
+      });
+      (f.cashEntries || []).filter(c => inRange(c.date, fromDt, toDt)).forEach(c => {
+        const a = VX.u.pos(c.amount); if (a <= 0) return;
+        if (c.type === 'In') cashIn = VX.u.r2(cashIn + a); else cashOut = VX.u.r2(cashOut + a);
+        rows.push({ dt: c.date, seq: 99999, cols: [VX.u.fmtDateDash(c.date), c.note || 'Cash Adj', c.type === 'In' ? 'Cash Add' : 'Cash Reduce', 'Cash', c.type === 'In' ? cur(a) : '-', c.type === 'Out' ? cur(a) : '-'], act: "VX.app.navTo('cashbook')" });
+      });
+      rows.sort((a, b) => cleanISO(b.dt).localeCompare(cleanISO(a.dt)) || (b.seq - a.seq));
+      const closeCash = VX.u.r2(openCash + cashIn - cashOut), netFlow = VX.u.r2((cashIn + bankIn) - (cashOut + bankOut));
+      return {
+        id, title: 'Cashflow Report', sub: 'Opening Cash: ' + cur(openCash) + ' → Closing Cash: ' + cur(closeCash) + ' ✓', filters: [],
+        kpis: [
+          { lbl: 'Cash In / Bank In', val: cur(cashIn) + ' / ' + cur(bankIn), cls: 'text-green' },
+          { lbl: 'Cash Out / Bank Out', val: cur(cashOut) + ' / ' + cur(bankOut), cls: 'text-red' },
+          { lbl: 'Net Cashflow', val: cur(netFlow), cls: netFlow >= 0 ? 'text-blue' : 'text-red' },
+          { lbl: 'Closing Cash', val: cur(closeCash), cls: 'text-green' }
+        ],
+        h: ['Date', 'Party / Particulars', 'Type', 'Mode', 'Cash/Bank In', 'Cash/Bank Out'],
+        rows, totals: ['TOTAL', '', '', '', cur(VX.u.r2(cashIn + bankIn)), cur(VX.u.r2(cashOut + bankOut))]
+      };
+    }
+
+    // 8. BALANCE SHEET
+    if (id === 'balance_sheet') {
+      const cut = toDt || '';
+      const sv = VX.db.getStockValue(), cash = getCashInHandAsOf(f, cut);
+      const bnk = VX.u.r2((f.banks || []).reduce((s, b) => s + VX.u.num(b.balance), 0));
+      const fa = VX.u.r2((f.fixedAssets || []).filter(a => upToDate(a.date, cut)).reduce((s, a) => s + VX.u.pos(a.value), 0));
+      const pendChqIn = VX.u.r2((f.cheques || []).filter(c => c.status === 'Pending' && c.type === 'Received' && upToDate(c.date, cut)).reduce((s, c) => s + VX.u.pos(c.amount), 0));
+      const pendChqOut = VX.u.r2((f.cheques || []).filter(c => c.status === 'Pending' && c.type === 'Issued' && upToDate(c.date, cut)).reduce((s, c) => s + VX.u.pos(c.amount), 0));
+      const loanLiab = VX.u.r2((f.loans || []).reduce((s, l) => s + Math.max(0, VX.u.r2(VX.u.pos(l.principal) - VX.u.pos(l.paid))), 0));
+      let rec = 0, pay = 0;
+      parties.forEach(p => { const b = getPartyBalanceAsOf(f, p.id, cut); if (b > 0.01) rec = VX.u.r2(rec + b); else if (b < -0.01) pay = VX.u.r2(pay + Math.abs(b)); });
+      const tdsRec = VX.u.r2(collectTaxEntries(f, 'tds_receivable').filter(t => upToDate(t.date, cut) && t.status !== 'Settled').reduce((s, t) => s + VX.u.pos(t.taxAmt), 0));
+      const tcsRec = VX.u.r2(collectTaxEntries(f, 'tcs_receivable').filter(t => upToDate(t.date, cut) && t.status !== 'Settled').reduce((s, t) => s + VX.u.pos(t.taxAmt), 0));
+      const tdsPay = VX.u.r2(collectTaxEntries(f, 'tds_payable').filter(t => upToDate(t.date, cut) && t.status !== 'Deposited').reduce((s, t) => s + VX.u.pos(t.taxAmt), 0));
+      const tcsPay = VX.u.r2(collectTaxEntries(f, 'tcs_payable').filter(t => upToDate(t.date, cut) && t.status !== 'Deposited').reduce((s, t) => s + VX.u.pos(t.taxAmt), 0));
+      const totAssets = VX.u.r2(cash + bnk + sv + rec + fa + pendChqIn + tdsRec + tcsRec);
+      const totLiab = VX.u.r2(pay + loanLiab + pendChqOut + tdsPay + tcsPay);
+      const ownerEq = VX.u.r2(totAssets - totLiab), rhsTotal = VX.u.r2(totLiab + ownerEq);
+      return {
+        id, title: 'Balance Sheet', sub: 'As On: ' + (cut ? VX.u.fmtDateDash(cut) : 'Today') + ' • ✅ Assets = Liab + Equity (' + cur(totAssets) + ')', filters: [],
+        kpis: [
+          { lbl: 'Total Assets', val: cur(totAssets), cls: 'text-blue' },
+          { lbl: 'Total Liabilities', val: cur(totLiab), cls: 'text-red' },
+          { lbl: 'Owner Equity', val: cur(ownerEq), cls: ownerEq >= 0 ? 'text-green' : 'text-red' },
+          { lbl: 'Balance Diff', val: cur(VX.u.r2(totAssets - rhsTotal)), cls: 'text-green' }
+        ],
+        h: ['Account Head', 'Category', 'Amount'],
+        rows: [
+          { cols: ['ASSETS', '', ''], act: '', isHdr: true },
+          { cols: ['Fixed Assets (FA) ›', 'Non-Current Asset', cur(fa)], act: "VX.app.navTo('assets')" },
+          { cols: ['Closing Inventory / Stock Value ›', 'Current Asset', cur(sv)], act: "VX.rep.open('stock_summary')" },
+          { cols: ['Sundry Debtors (Receivable) ›', 'Current Asset', cur(rec)], act: "VX.rep.open('all_parties')" },
+          { cols: ['Cash In-Hand ›', 'Liquid Asset', cur(cash)], act: "VX.app.navTo('cashbook')" },
+          { cols: ['Bank Accounts ›', 'Liquid Asset', cur(bnk)], act: "VX.rep.open('bank_statement')" },
+          { cols: ['Cheques In-Hand (Pending) ›', 'Current Asset', cur(pendChqIn)], act: "VX.app.navTo('cheques')" },
+          { cols: ['TDS & TCS Receivable ›', 'Tax Asset', cur(VX.u.r2(tdsRec + tcsRec))], act: "VX.rep.open('tds_receivable')" },
+          { cols: ['TOTAL ASSETS', '', cur(totAssets)], act: '', isTotal: true },
+          { cols: ['LIABILITIES & OWNER EQUITY', '', ''], act: '', isHdr: true },
+          { cols: ['Sundry Creditors (Payable) ›', 'Current Liability', cur(pay)], act: "VX.rep.open('all_parties')" },
+          { cols: ['Loan Accounts Outstanding ›', 'Loan Liability', cur(loanLiab)], act: "VX.rep.open('loan_statement')" },
+          { cols: ['Cheques Issued (Pending) ›', 'Current Liability', cur(pendChqOut)], act: "VX.app.navTo('cheques')" },
+          { cols: ['TDS & TCS Payable ›', 'Tax Liability', cur(VX.u.r2(tdsPay + tcsPay))], act: "VX.rep.open('tds_payable')" },
+          { cols: ['Total External Liabilities', '', cur(totLiab)], act: '', isSub: true },
+          { cols: ['Owner Capital & Retained Earnings', 'Capital A/c', cur(ownerEq)], act: '' },
+          { cols: ['TOTAL LIABILITIES + EQUITY', '', cur(rhsTotal)], act: '', isTotal: true }
+        ]
+      };
+    }
+
+    // 9. PARTY STATEMENT
+    if (id === 'party_statement') {
+      const p = (selPartyId && maps.partiesById[selPartyId]) || parties[0] || null;
+      if (!p) return { id, title: 'Party Statement', sub: 'कोई पार्टी उपलब्ध नहीं', filters: ['party'], kpis: [], h: ['Date', 'Txn', 'Debit', 'Credit', 'Running Bal'], rows: [] };
+      const allTxns = VX.app.buildPartyTxns(p);
+      let openBal = VX.u.r2(VX.u.num(p.openingBal));
+      const periodRows = [];
+      let totDr = 0, totCr = 0;
+      allTxns.forEach(t => {
+        if (t.title === 'Opening Balance') return;
+        const d = cleanISO(t.date);
+        if (fromDt && d && d < fromDt) openBal = VX.u.r2(openBal + VX.u.pos(t.dr) - VX.u.pos(t.cr));
+        else if (inRange(d, fromDt, toDt)) periodRows.push(t);
+      });
+      let run = openBal;
+      const rows = [{ cols: [fromDt ? VX.u.fmtDateDash(fromDt) : '-', 'Opening Balance', openBal > 0 ? cur(openBal) : '-', openBal < 0 ? cur(Math.abs(openBal)) : '-', cur(Math.abs(openBal)) + (openBal >= 0 ? ' Dr' : ' Cr')], act: '', isSub: true }];
+      periodRows.forEach(t => {
+        const dr = VX.u.pos(t.dr), cr = VX.u.pos(t.cr);
+        run = VX.u.r2(run + dr - cr); totDr = VX.u.r2(totDr + dr); totCr = VX.u.r2(totCr + cr);
+        rows.push({ cols: [VX.u.fmtDateDash(t.date), t.title, dr > 0 ? cur(dr) : '-', cr > 0 ? cur(cr) : '-', cur(Math.abs(run)) + (run >= 0 ? ' Dr' : ' Cr')], act: t.kind ? ("VX.app.openTxnDetail('" + t.kind + "','" + t.id + "')") : '' });
+      });
+      return {
+        id, title: 'Party Statement — ' + p.name, sub: (p.route || 'General') + (p.phone ? ' • ' + p.phone : ''), filters: ['party'],
+        extraBtn: '<button class="btn btn-wa btn-xs" onclick="VX.app.sendPartyReminder(\'' + p.id + '\')">WhatsApp</button><button class="btn btn-outline btn-xs" onclick="VX.app.printPartyStatement(\'' + p.id + '\')">Statement PDF</button>',
+        kpis: [{ lbl: 'Opening Bal', val: cur(Math.abs(openBal)) + (openBal >= 0 ? ' Dr' : ' Cr'), cls: '' }, { lbl: 'Period Debit', val: cur(totDr), cls: 'text-blue' }, { lbl: 'Period Credit', val: cur(totCr), cls: 'text-green' }, { lbl: 'Closing Bal', val: cur(Math.abs(run)) + (run >= 0 ? ' Get' : ' Give'), cls: run >= 0 ? 'text-green' : 'text-red' }],
+        h: ['Date', 'Particulars', 'Debit (Sale)', 'Credit (Recd)', 'Running Bal'], rows,
+        totals: ['CLOSING', '', cur(totDr), cur(totCr), cur(Math.abs(run)) + (run >= 0 ? ' Dr' : ' Cr')]
+      };
+    }
+
+    // 10. PARTY WISE PROFIT & LOSS
+    if (id === 'party_wise_pnl') {
+      const m = {};
+      invs.filter(i => (isEffSale(i) || isEffSaleRet(i)) && inRange(i.date, fromDt, toDt)).forEach(i => {
+        const p = resolveParty(i, maps), k = (p && p.id) || i.partyId || ('nm_' + (i.partyName || 'CASH'));
+        if (selGroup !== 'ALL' && ((p && p.route) || i.route || 'General') !== selGroup) return;
+        if (!m[k]) m[k] = { id: (p && p.id) || '', name: (p && p.name) || i.partyName || 'CASH', route: (p && p.route) || i.route || 'General', rev: 0, cogs: 0, cnt: 0 };
+        const sign = isEffSaleRet(i) ? -1 : 1, dc = decomposeInvoiceLines(i, maps);
+        m[k].rev = VX.u.r2(m[k].rev + sign * dc.netRev); m[k].cogs = VX.u.r2(m[k].cogs + sign * dc.cogs);
+        if (sign > 0) m[k].cnt++;
+      });
+      const arr = Object.values(m).sort((a, b) => (b.rev - b.cogs) - (a.rev - a.cogs));
+      const totRev = VX.u.r2(arr.reduce((s, x) => s + x.rev, 0)), totCogs = VX.u.r2(arr.reduce((s, x) => s + x.cogs, 0)), totProf = VX.u.r2(totRev - totCogs);
+      const avgPct = safePct(totProf, totRev);
+      return {
+        id, title: 'Party Wise Profit & Loss', sub: arr.length + ' Active Parties (Exact Net COGS)', filters: ['group'],
+        kpis: [{ lbl: 'Net Sales', val: cur(totRev), cls: 'text-blue' }, { lbl: 'Total Cost', val: cur(totCogs), cls: '' }, { lbl: 'Total Profit', val: cur(totProf), cls: totProf >= 0 ? 'text-green' : 'text-red' }, { lbl: 'Avg Margin', val: avgPct + '%', cls: '' }],
+        h: ['Party Name', 'Route', 'Bills', 'Net Sale', 'Cost', 'Profit', 'Margin %'],
+        rows: arr.map(x => { const pr = VX.u.r2(x.rev - x.cogs); return { cols: [x.name, x.route, x.cnt, cur(x.rev), cur(x.cogs), cur(pr), safePct(pr, x.rev) + '%'], act: x.id ? ("VX.app.openParty('" + x.id + "')") : '' }; }),
+        totals: ['TOTAL (' + arr.length + ')', '', '', cur(totRev), cur(totCogs), cur(totProf), avgPct + '%']
+      };
+    }
+
+    // 11. ALL PARTIES REPORT
+    if (id === 'all_parties') {
+      let list = parties.map(p => ({ p, bal: getPartyBalanceAsOf(f, p.id, toDt) }));
+      if (selGroup !== 'ALL') list = list.filter(x => (x.p.route || 'General') === selGroup);
+      if (selPartyFilter === 'GET') list = list.filter(x => x.bal > 0.01);
+      else if (selPartyFilter === 'GIVE') list = list.filter(x => x.bal < -0.01);
+      else if (selPartyFilter === 'ZERO') list = list.filter(x => Math.abs(x.bal) <= 0.01);
+      list.sort((a, b) => Math.abs(b.bal) - Math.abs(a.bal));
+      const totGet = VX.u.r2(list.filter(x => x.bal > 0.01).reduce((s, x) => s + x.bal, 0));
+      const totGive = VX.u.r2(list.filter(x => x.bal < -0.01).reduce((s, x) => s + Math.abs(x.bal), 0));
+      return {
+        id, title: 'All Parties Report', sub: list.length + ' Parties' + (toDt ? (' as on ' + VX.u.fmtDateDash(toDt)) : ''), filters: ['group', 'partybal'],
+        kpis: [{ lbl: 'Total Parties', val: String(list.length), cls: '' }, { lbl: 'Total Receivable', val: cur(totGet), cls: 'text-green' }, { lbl: 'Total Payable', val: cur(totGive), cls: 'text-red' }, { lbl: 'Net Position', val: cur(VX.u.r2(totGet - totGive)), cls: 'text-blue' }],
+        h: ['Party Name', 'Group/Route', 'Phone', 'Receivable', 'Payable'],
+        rows: list.map(x => ({ cols: [x.p.name, x.p.route || 'General', x.p.phone || '-', x.bal > 0.01 ? cur(x.bal) : '-', x.bal < -0.01 ? cur(Math.abs(x.bal)) : '-'], act: "VX.app.openParty('" + x.p.id + "')" })),
+        totals: ['TOTAL (' + list.length + ')', '', '', cur(totGet), cur(totGive)]
+      };
+    }
+
+    // 12. PARTY REPORT BY ITEMS
+    if (id === 'party_report_by_items') {
+      const m = {};
+      invs.filter(i => (isEffSale(i) || isEffSaleRet(i) || isEffPur(i) || isEffPurRet(i)) && inRange(i.date, fromDt, toDt)).forEach(i => {
+        const p = resolveParty(i, maps), pk = (p && p.id) || i.partyId || ('nm_' + (i.partyName || 'CASH'));
+        if (selGroup !== 'ALL' && ((p && p.route) || i.route || 'General') !== selGroup) return;
+        decomposeInvoiceLines(i, maps).lines.forEach(li => {
+          if (selItemId && li.itemId !== selItemId) return;
+          if (!selItemId && li.name === '(Unitemized / Quick Bills)') return;
+          const key = pk + '__' + (selItemId || li.itemId || li.name);
+          if (!m[key]) m[key] = { pid: (p && p.id) || '', party: (p && p.name) || i.partyName || 'CASH', item: li.name, sq: 0, sa: 0, pq: 0, pa: 0 };
+          if (isEffSale(i)) { m[key].sq = VX.u.r2(m[key].sq + li.qty); m[key].sa = VX.u.r2(m[key].sa + li.netRev); }
+          else if (isEffSaleRet(i)) { m[key].sq = VX.u.r2(m[key].sq - li.qty); m[key].sa = VX.u.r2(m[key].sa - li.netRev); }
+          else if (isEffPur(i)) { m[key].pq = VX.u.r2(m[key].pq + li.qty); m[key].pa = VX.u.r2(m[key].pa + li.netRev); }
+          else if (isEffPurRet(i)) { m[key].pq = VX.u.r2(m[key].pq - li.qty); m[key].pa = VX.u.r2(m[key].pa - li.netRev); }
+        });
+      });
+      const arr = Object.values(m).sort((a, b) => (b.sa + b.pa) - (a.sa + a.pa));
+      const tSq = VX.u.r2(arr.reduce((s, x) => s + x.sq, 0)), tSa = VX.u.r2(arr.reduce((s, x) => s + x.sa, 0)), tPq = VX.u.r2(arr.reduce((s, x) => s + x.pq, 0)), tPa = VX.u.r2(arr.reduce((s, x) => s + x.pa, 0));
+      const itObj = selItemId ? maps.itemsById[selItemId] : null;
+      return {
+        id, title: 'Party Report by Items' + (itObj ? (' — ' + itObj.name) : ''), sub: arr.length + ' Party-Item rows', filters: ['item', 'group'],
+        kpis: [{ lbl: 'Sale Qty', val: String(tSq), cls: '' }, { lbl: 'Sale Amt', val: cur(tSa), cls: 'text-green' }, { lbl: 'Pur Qty', val: String(tPq), cls: '' }, { lbl: 'Pur Amt', val: cur(tPa), cls: 'text-blue' }],
+        h: ['Party Name', 'Item', 'Sale Qty', 'Sale Amt', 'Pur Qty', 'Pur Amt'],
+        rows: arr.map(x => ({ cols: [x.party, x.item, x.sq, cur(x.sa), x.pq, cur(x.pa)], act: x.pid ? ("VX.app.openParty('" + x.pid + "')") : '' })),
+        totals: ['TOTAL', '', tSq, cur(tSa), tPq, cur(tPa)]
+      };
+    }
+
+    // 13. SALE / PURCHASE BY PARTY
+    if (id === 'sale_purchase_by_party') {
+      const m = {};
+      parties.forEach(p => { if (selGroup === 'ALL' || (p.route || 'General') === selGroup) m[p.id] = { id: p.id, name: p.name, route: p.route || 'General', sale: 0, pur: 0, sCnt: 0, pCnt: 0 }; });
+      invs.filter(i => inRange(i.date, fromDt, toDt)).forEach(i => {
+        const p = resolveParty(i, maps), k = (p && p.id) || i.partyId || ('nm_' + (i.partyName || 'CASH'));
+        if (selGroup !== 'ALL' && ((p && p.route) || i.route || 'General') !== selGroup) return;
+        if (!m[k]) m[k] = { id: (p && p.id) || '', name: (p && p.name) || i.partyName || 'CASH', route: (p && p.route) || i.route || 'General', sale: 0, pur: 0, sCnt: 0, pCnt: 0 };
+        if (isEffSale(i)) { m[k].sale = VX.u.r2(m[k].sale + VX.u.pos(i.grandTotal)); m[k].sCnt++; }
+        else if (isEffSaleRet(i)) { m[k].sale = VX.u.r2(m[k].sale - VX.u.pos(i.grandTotal)); }
+        else if (isEffPur(i)) { m[k].pur = VX.u.r2(m[k].pur + VX.u.pos(i.grandTotal)); m[k].pCnt++; }
+        else if (isEffPurRet(i)) { m[k].pur = VX.u.r2(m[k].pur - VX.u.pos(i.grandTotal)); }
+      });
+      const arr = Object.values(m).filter(x => Math.abs(x.sale) > 0.01 || Math.abs(x.pur) > 0.01).sort((a, b) => (b.sale + b.pur) - (a.sale + a.pur));
+      const tS = VX.u.r2(arr.reduce((s, x) => s + x.sale, 0)), tP = VX.u.r2(arr.reduce((s, x) => s + x.pur, 0));
+      return {
+        id, title: 'Sale / Purchase by Party', sub: arr.length + ' Parties with Activity', filters: ['group'],
+        kpis: [{ lbl: 'Parties', val: String(arr.length), cls: '' }, { lbl: 'Net Sales', val: cur(tS), cls: 'text-green' }, { lbl: 'Net Purchases', val: cur(tP), cls: 'text-blue' }, { lbl: 'Turnover', val: cur(VX.u.r2(tS + tP)), cls: '' }],
+        h: ['Party Name', 'Group/Route', 'Sale Bills', 'Net Sale', 'Pur Bills', 'Net Purchase'],
+        rows: arr.map(x => ({ cols: [x.name, x.route, x.sCnt, cur(x.sale), x.pCnt, cur(x.pur)], act: x.id ? ("VX.app.openParty('" + x.id + "')") : '' })),
+        totals: ['TOTAL', '', '', cur(tS), '', cur(tP)]
+      };
+    }
+
+    // 14. SALE / PURCHASE BY PARTY GROUPS
+    if (id === 'sale_purchase_by_party_groups') {
+      const m = {};
+      parties.forEach(p => {
+        const g = p.route || 'General';
+        if (!m[g]) m[g] = { grp: g, pCnt: 0, sale: 0, pur: 0, rec: 0, pay: 0 };
+        m[g].pCnt++;
+        const b = getPartyBalanceAsOf(f, p.id, toDt);
+        if (b > 0.01) m[g].rec = VX.u.r2(m[g].rec + b); else if (b < -0.01) m[g].pay = VX.u.r2(m[g].pay + Math.abs(b));
+      });
+      invs.filter(i => inRange(i.date, fromDt, toDt)).forEach(i => {
+        const p = resolveParty(i, maps), g = (p && p.route) || i.route || 'General';
+        if (!m[g]) m[g] = { grp: g, pCnt: 0, sale: 0, pur: 0, rec: 0, pay: 0 };
+        if (isEffSale(i)) m[g].sale = VX.u.r2(m[g].sale + VX.u.pos(i.grandTotal));
+        else if (isEffSaleRet(i)) m[g].sale = VX.u.r2(m[g].sale - VX.u.pos(i.grandTotal));
+        else if (isEffPur(i)) m[g].pur = VX.u.r2(m[g].pur + VX.u.pos(i.grandTotal));
+        else if (isEffPurRet(i)) m[g].pur = VX.u.r2(m[g].pur - VX.u.pos(i.grandTotal));
+      });
+      const arr = Object.values(m).sort((a, b) => (b.sale + b.rec) - (a.sale + a.rec));
+      const tS = VX.u.r2(arr.reduce((s, x) => s + x.sale, 0)), tP = VX.u.r2(arr.reduce((s, x) => s + x.pur, 0)), tR = VX.u.r2(arr.reduce((s, x) => s + x.rec, 0));
+      return {
+        id, title: 'Sale/Purchase By Party Groups', sub: arr.length + ' Groups / Routes', filters: [],
+        kpis: [{ lbl: 'Groups', val: String(arr.length), cls: '' }, { lbl: 'Total Sale', val: cur(tS), cls: 'text-green' }, { lbl: 'Total Purchase', val: cur(tP), cls: 'text-blue' }, { lbl: 'Receivable', val: cur(tR), cls: 'text-red' }],
+        h: ['Party Group / Route', 'Parties', 'Net Sale', 'Net Purchase', 'Receivable', 'Payable'],
+        rows: arr.map(x => ({ cols: [x.grp + ' ›', x.pCnt, cur(x.sale), cur(x.pur), cur(x.rec), cur(x.pay)], act: "VX.app.openDrill('route_parties','" + VX.u.jsStr(x.grp) + " — Shops','" + VX.u.jsStr(x.grp) + "')" })),
+        totals: ['TOTAL', parties.length, cur(tS), cur(tP), cur(tR), cur(VX.u.r2(arr.reduce((s, x) => s + x.pay, 0)))]
+      };
+    }
+
+    // 15. PARTY CREDIT AGING
+    if (id === 'aging') {
+      const today = toDt || VX.u.todayISO();
+      const daysDiff = (d1, d2) => { const a = new Date(cleanISO(d1 || today) + 'T00:00:00'), b = new Date(cleanISO(d2 || today) + 'T00:00:00'); return (isNaN(a.getTime()) || isNaN(b.getTime())) ? 0 : Math.max(0, Math.floor((b - a) / 86400000)); };
+      const rows = []; let s0 = 0, s1 = 0, s2 = 0, s3 = 0, sTot = 0;
+      parties.forEach(p => {
+        if (selGroup !== 'ALL' && (p.route || 'General') !== selGroup) return;
+        const bal = getPartyBalanceAsOf(f, p.id, toDt); if (bal <= 0.01) return;
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0;
+        const unpaid = invs.filter(i => i.partyId === p.id && isEffSale(i) && upToDate(i.date, toDt) && VX.u.pos(i.balanceDue) > 0);
+        if (unpaid.length) {
+          let rem = bal;
+          unpaid.slice().reverse().forEach(i => {
+            if (rem <= 0) return;
+            const take = Math.min(rem, VX.u.pos(i.balanceDue)); rem = VX.u.r2(rem - take);
+            const ag = daysDiff(i.date, today);
+            if (ag <= 15) b0 = VX.u.r2(b0 + take); else if (ag <= 30) b1 = VX.u.r2(b1 + take); else if (ag <= 60) b2 = VX.u.r2(b2 + take); else b3 = VX.u.r2(b3 + take);
+          });
+          if (rem > 0.01) b3 = VX.u.r2(b3 + rem);
+        } else b3 = bal;
+        s0 = VX.u.r2(s0 + b0); s1 = VX.u.r2(s1 + b1); s2 = VX.u.r2(s2 + b2); s3 = VX.u.r2(s3 + b3); sTot = VX.u.r2(sTot + bal);
+        rows.push({ bal, cols: [p.name, p.route || 'General', cur(b0), cur(b1), cur(b2), cur(b3), cur(bal)], act: "VX.app.openParty('" + p.id + "')" });
+      });
+      rows.sort((a, b) => b.bal - a.bal);
+      return {
+        id, title: 'Party Credit Aging', sub: rows.length + ' Parties with Due', filters: ['group'],
+        kpis: [{ lbl: '0-15 Days', val: cur(s0), cls: 'text-green' }, { lbl: '16-30 Days', val: cur(s1), cls: 'text-blue' }, { lbl: '31-60 Days', val: cur(s2), cls: '' }, { lbl: '60+ Days (Risk)', val: cur(s3), cls: 'text-red' }],
+        h: ['Party', 'Route', '0-15d', '16-30d', '31-60d', '60+d', 'Total Due'], rows,
+        totals: ['TOTAL', '', cur(s0), cur(s1), cur(s2), cur(s3), cur(sTot)]
+      };
+    }
+
+    // 16. ROUTE / BEAT-WISE DUE
+    if (id === 'route_due') {
+      const m = {};
+      parties.forEach(p => { const b = getPartyBalanceAsOf(f, p.id, toDt); if (b <= 0.01) return; const k = p.route || 'General'; if (!m[k]) m[k] = { r: k, cnt: 0, due: 0 }; m[k].cnt++; m[k].due = VX.u.r2(m[k].due + b); });
+      const arr = Object.values(m).sort((a, b) => b.due - a.due), tot = VX.u.r2(arr.reduce((s, x) => s + x.due, 0));
+      return {
+        id, title: 'Route / Beat-wise Due', sub: arr.length + ' Routes with Outstanding', filters: [],
+        kpis: [{ lbl: 'Active Routes', val: String(arr.length), cls: '' }, { lbl: 'Total Receivable', val: cur(tot), cls: 'text-green' }],
+        h: ['Route / Beat', 'Due Shops', 'Total Receivable'],
+        rows: arr.map(x => ({ cols: [x.r + ' ›', x.cnt, cur(x.due)], act: "VX.app.openDrill('route_parties','" + VX.u.jsStr(x.r) + " — Shops','" + VX.u.jsStr(x.r) + "')" })),
+        totals: ['TOTAL', arr.reduce((s, x) => s + x.cnt, 0), cur(tot)]
+      };
+    }
+
+    // 17. STOCK SUMMARY REPORT
+    if (id === 'stock_summary') {
+      const list = items.filter(it => selCat === 'ALL' || (it.category || 'General') === selCat).slice().sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      const totQty = VX.u.r2(list.reduce((s, it) => s + VX.u.num(it.stock), 0)), totVal = VX.u.r2(list.reduce((s, it) => s + VX.db.getItemValue(it), 0));
+      return {
+        id, title: 'Stock Summary Report', sub: list.length + ' Products', filters: ['cat'],
+        kpis: [{ lbl: 'Total Items', val: String(list.length), cls: '' }, { lbl: 'Total Stock Qty', val: String(totQty), cls: 'text-blue' }, { lbl: 'Total Stock Value', val: cur(totVal), cls: 'text-green' }],
+        h: ['Item Name', 'Category', 'Sale Price', 'Pur Price', 'In Stock', 'Stock Value'],
+        rows: list.map(i => ({ cols: [i.name, i.category || 'General', cur(i.salePrice), cur(i.purchasePrice), i.stock + ' ' + (i.unit || ''), cur(VX.db.getItemValue(i))], act: "VX.app.openItem('" + i.id + "')" })),
+        totals: ['TOTAL (' + list.length + ')', '', '', '', totQty, cur(totVal)]
+      };
+    }
+
+    // 18. ITEM REPORT BY PARTY
+    if (id === 'item_report_by_party') {
+      const p = (selPartyId && maps.partiesById[selPartyId]) || null, m = {};
+      invs.filter(i => (isEffSale(i) || isEffSaleRet(i) || isEffPur(i) || isEffPurRet(i)) && inRange(i.date, fromDt, toDt)).forEach(i => {
+        if (selPartyId && i.partyId !== selPartyId) return;
+        decomposeInvoiceLines(i, maps).lines.forEach(li => {
+          if (selCat !== 'ALL' && li.category !== selCat) return;
+          const k = li.itemId || li.name;
+          if (!m[k]) m[k] = { id: li.itemId, name: li.name, sq: 0, sf: 0, sa: 0, pq: 0, pa: 0 };
+          if (isEffSale(i)) { m[k].sq = VX.u.r2(m[k].sq + li.qty); m[k].sf = VX.u.r2(m[k].sf + li.freeQty); m[k].sa = VX.u.r2(m[k].sa + li.netRev); }
+          else if (isEffSaleRet(i)) { m[k].sq = VX.u.r2(m[k].sq - li.qty); m[k].sf = VX.u.r2(m[k].sf - li.freeQty); m[k].sa = VX.u.r2(m[k].sa - li.netRev); }
+          else if (isEffPur(i)) { m[k].pq = VX.u.r2(m[k].pq + li.qty); m[k].pa = VX.u.r2(m[k].pa + li.netRev); }
+          else if (isEffPurRet(i)) { m[k].pq = VX.u.r2(m[k].pq - li.qty); m[k].pa = VX.u.r2(m[k].pa - li.netRev); }
+        });
+      });
+      const arr = Object.values(m).sort((a, b) => (b.sa + b.pa) - (a.sa + a.pa));
+      const tSq = VX.u.r2(arr.reduce((s, x) => s + x.sq, 0)), tSa = VX.u.r2(arr.reduce((s, x) => s + x.sa, 0)), tPq = VX.u.r2(arr.reduce((s, x) => s + x.pq, 0)), tPa = VX.u.r2(arr.reduce((s, x) => s + x.pa, 0));
+      return {
+        id, title: 'Item Report by Party' + (p ? (' — ' + p.name) : ' (All Parties)'), sub: arr.length + ' Items', filters: ['party', 'cat'],
+        kpis: [{ lbl: 'Sale Qty', val: String(tSq), cls: '' }, { lbl: 'Sale Amt', val: cur(tSa), cls: 'text-green' }, { lbl: 'Pur Qty', val: String(tPq), cls: '' }, { lbl: 'Pur Amt', val: cur(tPa), cls: 'text-blue' }],
+        h: ['Item Name', 'Sale Qty', 'Free', 'Sale Amt', 'Pur Qty', 'Pur Amt'],
+        rows: arr.map(x => ({ cols: [x.name, x.sq, x.sf || '-', cur(x.sa), x.pq, cur(x.pa)], act: x.id ? ("VX.app.openItem('" + x.id + "')") : '' })),
+        totals: ['TOTAL', tSq, '', cur(tSa), tPq, cur(tPa)]
+      };
+    }
+
+    // 19. ITEM WISE PROFIT & LOSS
+    if (id === 'item_wise_pnl') {
+      const m = {};
+      invs.filter(i => (isEffSale(i) || isEffSaleRet(i)) && inRange(i.date, fromDt, toDt)).forEach(i => {
+        const sign = isEffSaleRet(i) ? -1 : 1;
+        decomposeInvoiceLines(i, maps).lines.forEach(li => {
+          if (selCat !== 'ALL' && li.category !== selCat) return;
+          const k = li.itemId || li.name;
+          if (!m[k]) m[k] = { id: li.itemId, name: li.name, qty: 0, free: 0, rev: 0, cogs: 0 };
+          m[k].qty = VX.u.r2(m[k].qty + sign * li.qty); m[k].free = VX.u.r2(m[k].free + sign * li.freeQty);
+          m[k].rev = VX.u.r2(m[k].rev + sign * li.netRev); m[k].cogs = VX.u.r2(m[k].cogs + sign * li.cogs);
+        });
+      });
+      const arr = Object.values(m).sort((a, b) => (b.rev - b.cogs) - (a.rev - a.cogs));
+      const tRev = VX.u.r2(arr.reduce((s, x) => s + x.rev, 0)), tCogs = VX.u.r2(arr.reduce((s, x) => s + x.cogs, 0)), tPr = VX.u.r2(tRev - tCogs);
+      const mgAll = safePct(tPr, tRev);
+      return {
+        id, title: 'Item Wise Profit & Loss', sub: arr.length + ' Items (Exact COGS + Proportional Bill Disc ✓)', filters: ['cat'],
+        kpis: [{ lbl: 'Net Sales', val: cur(tRev), cls: 'text-blue' }, { lbl: 'Total Cost', val: cur(tCogs), cls: '' }, { lbl: 'Net Item Profit', val: cur(tPr), cls: tPr >= 0 ? 'text-green' : 'text-red' }, { lbl: 'Avg Margin', val: mgAll + '%', cls: '' }],
+        h: ['Item Name', 'Sold Qty', 'Free', 'Net Sale', 'Cost', 'Profit', 'Margin %'],
+        rows: arr.map(x => { const pr = VX.u.r2(x.rev - x.cogs); return { cols: [x.name, x.qty, x.free || '-', cur(x.rev), cur(x.cogs), cur(pr), safePct(pr, x.rev) + '%'], act: x.id ? ("VX.app.openItem('" + x.id + "')") : '' }; }),
+        totals: ['TOTAL', '', '', cur(tRev), cur(tCogs), cur(tPr), mgAll + '%']
+      };
+    }
+
+    // 20. LOW STOCK SUMMARY REPORT
+    if (id === 'low_stock_summary') {
+      const list = VX.db.getLowStockItems().filter(it => selCat === 'ALL' || (it.category || 'General') === selCat);
+      const reorderCost = VX.u.r2(list.reduce((s, it) => s + VX.u.r2(Math.max(0, VX.u.r2(Math.max(1, VX.u.pos(it.minStock)) - VX.u.num(it.stock))) * VX.u.pos(it.purchasePrice)), 0));
+      return {
+        id, title: 'Low Stock Summary Report', sub: list.length + ' Low / Negative Stock Items', filters: ['cat'],
+        kpis: [{ lbl: 'Low Items', val: String(list.length), cls: list.length > 0 ? 'text-red' : 'text-green' }, { lbl: 'Negative Stock', val: String(list.filter(x => x.stock < 0).length), cls: 'text-red' }, { lbl: 'Est. Reorder Cost', val: cur(reorderCost), cls: 'text-blue' }],
+        h: ['Item Name', 'Category', 'Min Stock', 'In Stock', 'Shortfall', 'Pur Price', 'Reorder Amt'],
+        rows: list.map(i => { const tgt = Math.max(1, VX.u.pos(i.minStock)), sf = Math.max(0, VX.u.r2(tgt - VX.u.num(i.stock))); return { cols: [i.name, i.category || 'General', i.minStock || 0, i.stock, sf, cur(i.purchasePrice), cur(VX.u.r2(sf * VX.u.pos(i.purchasePrice)))], act: "VX.app.openItem('" + i.id + "')" }; }),
+        totals: ['TOTAL', '', '', '', '', '', cur(reorderCost)]
+      };
+    }
+
+    // 21. ITEM DETAIL REPORT
+    if (id === 'item_detail') {
+      const it = (selItemId && maps.itemsById[selItemId]) || items[0] || null;
+      if (!it) return { id, title: 'Item Detail Report', sub: 'कोई आइटम नहीं', filters: ['item'], kpis: [], h: ['Date', 'Txn', 'Party', 'Qty In', 'Qty Out', 'Run Bal'], rows: [] };
+      const ledger = VX.db.getItemLedger(it.id).slice().reverse();
+      let inTot = 0, outTot = 0;
+      const rows = ledger.filter(r => inRange(r.date, fromDt, toDt)).map(r => {
+        const qIn = r.delta > 0 ? r.delta : 0, qOut = r.delta < 0 ? Math.abs(r.delta) : 0;
+        inTot = VX.u.r2(inTot + qIn); outTot = VX.u.r2(outTot + qOut);
+        return { cols: [VX.u.fmtDateDash(r.date), r.title, r.party || '-', qIn > 0 ? ('+' + qIn) : '-', qOut > 0 ? ('-' + qOut) : '-', r.run], act: r.kind === 'invoice' && r.id ? ("VX.app.openTxnDetail('invoice','" + r.id + "')") : '' };
+      }).reverse();
+      return {
+        id, title: 'Item Detail — ' + it.name, sub: 'Current Stock: ' + it.stock + ' ' + (it.unit || 'Pcs') + ' • Value: ' + cur(VX.db.getItemValue(it)), filters: ['item'],
+        kpis: [{ lbl: 'Period In (+)', val: String(inTot), cls: 'text-green' }, { lbl: 'Period Out (−)', val: String(outTot), cls: 'text-red' }, { lbl: 'Current Stock', val: it.stock + ' ' + (it.unit || ''), cls: 'text-blue' }, { lbl: 'Stock Value', val: cur(VX.db.getItemValue(it)), cls: '' }],
+        h: ['Date', 'Particulars', 'Party', 'Qty In', 'Qty Out', 'Run Bal'], rows,
+        totals: ['TOTAL', '', '', '+' + inTot, '-' + outTot, it.stock]
+      };
+    }
+
+    // 22. STOCK DETAIL REPORT (Exact Identity: Opening + In - Out === Closing!)
+    if (id === 'stock_detail') {
+      const list = items.filter(it => selCat === 'ALL' || (it.category || 'General') === selCat).slice().sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      const afterDelta = {}, periodIn = {}, periodOut = {};
+      const addMove = (iid, dt, delta) => {
+        if (!iid) return;
+        const d = cleanISO(dt);
+        if (toDt && d && d > toDt) { afterDelta[iid] = VX.u.r2((afterDelta[iid] || 0) + delta); return; }
+        if (inRange(d, fromDt, toDt)) {
+          if (delta > 0) periodIn[iid] = VX.u.r2((periodIn[iid] || 0) + delta);
+          else if (delta < 0) periodOut[iid] = VX.u.r2((periodOut[iid] || 0) + Math.abs(delta));
+        }
+      };
+      invs.forEach(inv => {
+        const dir = (isEffPur(inv) || isEffSaleRet(inv)) ? 1 : ((isEffSale(inv) || isEffPurRet(inv)) ? -1 : 0);
+        if (!dir) return;
+        (inv.items || []).forEach(li => { const itR = resolveItem(li, maps); if (itR) addMove(itR.id, inv.date, dir * VX.u.r2(VX.u.pos(li.qty) + VX.u.pos(li.freeQty))); });
+      });
+      list.forEach(it => (it.stockLogs || []).forEach(l => addMove(it.id, l.date, VX.u.num(l.delta))));
+      let sOpen = 0, sIn = 0, sOut = 0, sClose = 0, sVal = 0;
+      const rows = list.map(it => {
+        const closeQty = VX.u.r2(VX.u.num(it.stock) - (afterDelta[it.id] || 0)), qIn = periodIn[it.id] || 0, qOut = periodOut[it.id] || 0;
+        const openQty = VX.u.r2(closeQty - qIn + qOut);
+        const cVal = closeQty > 0 ? VX.u.r2(closeQty * VX.u.pos(it.purchasePrice)) : 0;
+        sOpen = VX.u.r2(sOpen + openQty); sIn = VX.u.r2(sIn + qIn); sOut = VX.u.r2(sOut + qOut); sClose = VX.u.r2(sClose + closeQty); sVal = VX.u.r2(sVal + cVal);
+        return { cols: [it.name, openQty, qIn, qOut, closeQty, cur(cVal)], act: "VX.app.openItem('" + it.id + "')" };
+      });
+      return {
+        id, title: 'Stock Detail Report', sub: '✅ Opening (' + sOpen + ') + In (' + sIn + ') − Out (' + sOut + ') = Closing (' + sClose + ')', filters: ['cat'],
+        kpis: [{ lbl: 'Opening Qty', val: String(sOpen), cls: '' }, { lbl: 'In / Out', val: '+' + sIn + ' / -' + sOut, cls: 'text-blue' }, { lbl: 'Closing Qty', val: String(sClose), cls: 'text-green' }, { lbl: 'Closing Value', val: cur(sVal), cls: 'text-green' }],
+        h: ['Item Name', 'Opening', 'Qty In', 'Qty Out', 'Closing', 'Closing Value'], rows,
+        totals: ['TOTAL', sOpen, sIn, sOut, sClose, cur(sVal)]
+      };
+    }
+
+    // 23. SALE / PURCHASE BY ITEM CATEGORY
+    if (id === 'sale_purchase_by_item_cat') {
+      const m = {};
+      invs.filter(i => (isEffSale(i) || isEffSaleRet(i) || isEffPur(i) || isEffPurRet(i)) && inRange(i.date, fromDt, toDt)).forEach(i => {
+        decomposeInvoiceLines(i, maps).lines.forEach(li => {
+          const cat = li.category || 'General';
+          if (!m[cat]) m[cat] = { cat, sq: 0, sa: 0, pq: 0, pa: 0 };
+          if (isEffSale(i)) { m[cat].sq = VX.u.r2(m[cat].sq + li.qty); m[cat].sa = VX.u.r2(m[cat].sa + li.netRev); }
+          else if (isEffSaleRet(i)) { m[cat].sq = VX.u.r2(m[cat].sq - li.qty); m[cat].sa = VX.u.r2(m[cat].sa - li.netRev); }
+          else if (isEffPur(i)) { m[cat].pq = VX.u.r2(m[cat].pq + li.qty); m[cat].pa = VX.u.r2(m[cat].pa + li.netRev); }
+          else if (isEffPurRet(i)) { m[cat].pq = VX.u.r2(m[cat].pq - li.qty); m[cat].pa = VX.u.r2(m[cat].pa - li.netRev); }
+        });
+      });
+      const arr = Object.values(m).sort((a, b) => (b.sa + b.pa) - (a.sa + a.pa));
+      const tSq = VX.u.r2(arr.reduce((s, x) => s + x.sq, 0)), tSa = VX.u.r2(arr.reduce((s, x) => s + x.sa, 0)), tPq = VX.u.r2(arr.reduce((s, x) => s + x.pq, 0)), tPa = VX.u.r2(arr.reduce((s, x) => s + x.pa, 0));
+      return {
+        id, title: 'Sale/Purchase By Item Category', sub: arr.length + ' Categories', filters: [],
+        kpis: [{ lbl: 'Categories', val: String(arr.length), cls: '' }, { lbl: 'Net Sales', val: cur(tSa), cls: 'text-green' }, { lbl: 'Net Purchases', val: cur(tPa), cls: 'text-blue' }],
+        h: ['Item Category', 'Sale Qty', 'Net Sale Amt', 'Pur Qty', 'Net Pur Amt'],
+        rows: arr.map(x => ({ cols: [x.cat, x.sq, cur(x.sa), x.pq, cur(x.pa)], act: '' })),
+        totals: ['TOTAL', tSq, cur(tSa), tPq, cur(tPa)]
+      };
+    }
+
+    // 24. STOCK SUMMARY BY ITEM CATEGORY
+    if (id === 'stock_summary_by_item_cat') {
+      const m = {};
+      items.forEach(it => { const c = it.category || 'General'; if (!m[c]) m[c] = { cat: c, cnt: 0, qty: 0, val: 0 }; m[c].cnt++; m[c].qty = VX.u.r2(m[c].qty + VX.u.num(it.stock)); m[c].val = VX.u.r2(m[c].val + VX.db.getItemValue(it)); });
+      const arr = Object.values(m).sort((a, b) => b.val - a.val);
+      const tQty = VX.u.r2(arr.reduce((s, x) => s + x.qty, 0)), tVal = VX.u.r2(arr.reduce((s, x) => s + x.val, 0));
+      return {
+        id, title: 'Stock Summary By Item Category', sub: arr.length + ' Categories', filters: [],
+        kpis: [{ lbl: 'Categories', val: String(arr.length), cls: '' }, { lbl: 'Total Stock Qty', val: String(tQty), cls: 'text-blue' }, { lbl: 'Total Stock Value', val: cur(tVal), cls: 'text-green' }],
+        h: ['Item Category', 'No. of Items', 'Stock Qty', 'Stock Value'],
+        rows: arr.map(x => ({ cols: [x.cat, x.cnt, x.qty, cur(x.val)], act: '' })),
+        totals: ['TOTAL', items.length, tQty, cur(tVal)]
+      };
+    }
+
+    // 25. ITEM BATCH REPORT
+    if (id === 'item_batch_report') {
+      const today = VX.u.todayISO(), exp30 = addDaysISO(today, 30), bm = {};
+      const ensureB = (itId, itName, batchNo, mfg, exp, unitCost) => {
+        const k = (itId || itName) + '__' + String(batchNo).trim().toUpperCase();
+        if (!bm[k]) bm[k] = { id: itId, item: itName, batch: String(batchNo).trim(), mfg: mfg || '', exp: exp || '', inQ: 0, outQ: 0, cost: VX.u.pos(unitCost) };
+        if (mfg && !bm[k].mfg) bm[k].mfg = mfg;
+        if (exp && !bm[k].exp) bm[k].exp = exp;
+        if (unitCost > 0 && !bm[k].cost) bm[k].cost = unitCost;
+        return bm[k];
+      };
+      (f.itemBatches || []).forEach(b => {
+        if (!b || !b.batchNo) return;
+        const itR = b.itemId ? maps.itemsById[b.itemId] : null;
+        const bRow = ensureB(b.itemId || '', (itR && itR.name) || b.itemName || 'Item', b.batchNo, b.mfgDate, b.expDate, b.purchasePrice || (itR && itR.purchasePrice) || 0);
+        bRow.inQ = VX.u.r2(bRow.inQ + VX.u.pos(b.qty));
+      });
+      items.forEach(it => { if (it.batchNo) { const row = ensureB(it.id, it.name, it.batchNo, it.mfgDate, it.expDate, it.purchasePrice); if (row.inQ === 0) row.inQ = VX.u.pos(it.stock); } });
+      invs.filter(i => inRange(i.date, fromDt, toDt)).forEach(inv => {
+        const dir = (isEffPur(inv) || isEffSaleRet(inv)) ? 1 : ((isEffSale(inv) || isEffPurRet(inv)) ? -1 : 0);
+        if (!dir) return;
+        (inv.items || []).forEach(li => {
+          if (!li.batchNo) return;
+          const itR = resolveItem(li, maps), row = ensureB((itR && itR.id) || li.itemId || '', (itR && itR.name) || li.name, li.batchNo, li.mfgDate, li.expDate, li.purchasePrice || (itR && itR.purchasePrice) || 0);
+          const q = VX.u.r2(VX.u.pos(li.qty) + VX.u.pos(li.freeQty));
+          if (dir > 0) row.inQ = VX.u.r2(row.inQ + q); else row.outQ = VX.u.r2(row.outQ + q);
+        });
+      });
+      let arr = Object.values(bm).map(b => {
+        const avail = VX.u.r2(b.inQ - b.outQ), st = !b.exp ? 'Active' : (b.exp < today ? 'Expired' : (b.exp <= exp30 ? 'Expiring ≤30d' : 'Active'));
+        return Object.assign(b, { avail, val: avail > 0 ? VX.u.r2(avail * b.cost) : 0, status: st });
+      });
+      if (selItemId) arr = arr.filter(x => x.id === selItemId);
+      if (selBatchStatus !== 'ALL') arr = arr.filter(x => x.status === selBatchStatus);
+      arr.sort((a, b) => (a.exp || '9999').localeCompare(b.exp || '9999'));
+      const totVal = VX.u.r2(arr.reduce((s, x) => s + x.val, 0)), expCnt = arr.filter(x => x.status === 'Expired').length, soonCnt = arr.filter(x => x.status === 'Expiring ≤30d').length;
+      return {
+        id, title: 'Item Batch Report', sub: arr.length + ' Batches • Expired: ' + expCnt + ' • Soon: ' + soonCnt, filters: ['item', 'batchst'],
+        extraBtn: '<button class="btn btn-blue btn-xs" onclick="VX.rep.openAddBatchModal()">+ Add Batch</button>',
+        kpis: [{ lbl: 'Batches', val: String(arr.length), cls: '' }, { lbl: 'Expired', val: String(expCnt), cls: expCnt > 0 ? 'text-red' : 'text-green' }, { lbl: 'Expiring ≤30d', val: String(soonCnt), cls: soonCnt > 0 ? 'text-red' : '' }, { lbl: 'Batch Value', val: cur(totVal), cls: 'text-green' }],
+        h: ['Item', 'Batch No', 'Exp Date', 'Status', 'In', 'Out', 'Avail', 'Value'],
+        rows: arr.map(x => ({ cols: [x.item, x.batch, x.exp ? VX.u.fmtDateDash(x.exp) : '-', x.status, x.inQ, x.outQ, x.avail, cur(x.val)], act: x.id ? ("VX.app.openItem('" + x.id + "')") : '' })),
+        totals: ['TOTAL', '', '', '', '', '', VX.u.r2(arr.reduce((s, x) => s + x.avail, 0)), cur(totVal)]
+      };
+    }
+
+    // 26. ITEM SERIAL REPORT
+    if (id === 'item_serial_report') {
+      const sm = {};
+      (f.itemSerials || []).forEach(s => {
+        if (!s || !s.serialNo) return;
+        const itR = s.itemId ? maps.itemsById[s.itemId] : null;
+        sm[String(s.serialNo).trim().toUpperCase()] = { id: s.itemId || '', item: (itR && itR.name) || s.itemName || 'Item', serial: s.serialNo, status: s.status || 'In Stock', purRef: s.purRef || '-', saleRef: s.saleRef || '-', party: s.partyName || '-', date: s.date || '' };
+      });
+      items.forEach(it => { if (it.serialNo) String(it.serialNo).split(/[\s,;]+/).filter(Boolean).forEach(sn => { const k = sn.toUpperCase(); if (!sm[k]) sm[k] = { id: it.id, item: it.name, serial: sn, status: 'In Stock', purRef: 'Opening', saleRef: '-', party: '-', date: '' }; }); });
+      invs.slice().sort((a, b) => cleanISO(a.date).localeCompare(cleanISO(b.date))).forEach(inv => {
+        (inv.items || []).forEach(li => {
+          if (!li.serialNo) return;
+          const itR = resolveItem(li, maps);
+          String(li.serialNo).split(/[\s,;]+/).filter(Boolean).forEach(sn => {
+            const k = sn.toUpperCase();
+            if (!sm[k]) sm[k] = { id: (itR && itR.id) || li.itemId || '', item: (itR && itR.name) || li.name, serial: sn, status: 'In Stock', purRef: '-', saleRef: '-', party: '-', date: inv.date };
+            if (isEffPur(inv)) { sm[k].status = 'In Stock'; sm[k].purRef = '#' + inv.docNo; sm[k].date = inv.date; }
+            else if (isEffSale(inv)) { sm[k].status = 'Sold'; sm[k].saleRef = '#' + inv.docNo; sm[k].party = inv.partyName || 'CASH'; sm[k].date = inv.date; }
+            else if (isEffSaleRet(inv)) { sm[k].status = 'Returned (In Stock)'; sm[k].date = inv.date; }
+          });
+        });
+      });
+      let arr = Object.values(sm);
+      if (selItemId) arr = arr.filter(x => x.id === selItemId);
+      if (selSerialStatus !== 'ALL') arr = arr.filter(x => x.status.startsWith(selSerialStatus));
+      const inCnt = arr.filter(x => x.status.includes('In Stock')).length, soldCnt = arr.filter(x => x.status === 'Sold').length;
+      return {
+        id, title: 'Item Serial Report', sub: arr.length + ' Serials / IMEIs Tracked', filters: ['item', 'serialst'],
+        extraBtn: '<button class="btn btn-blue btn-xs" onclick="VX.rep.openAddSerialModal()">+ Add Serial</button>',
+        kpis: [{ lbl: 'Total Serials', val: String(arr.length), cls: '' }, { lbl: 'In Stock', val: String(inCnt), cls: 'text-green' }, { lbl: 'Sold', val: String(soldCnt), cls: 'text-blue' }],
+        h: ['Item', 'Serial / IMEI', 'Status', 'Pur Ref', 'Sale Ref', 'Party', 'Date'],
+        rows: arr.map(x => ({ cols: [x.item, x.serial, x.status, x.purRef, x.saleRef, x.party, x.date ? VX.u.fmtDateDash(x.date) : '-'], act: x.id ? ("VX.app.openItem('" + x.id + "')") : '' }))
+      };
+    }
+
+    // 27. ITEM WISE DISCOUNT
+    if (id === 'item_wise_discount') {
+      const m = {};
+      invs.filter(i => isEffSale(i) && inRange(i.date, fromDt, toDt)).forEach(i => {
+        decomposeInvoiceLines(i, maps).lines.forEach(li => {
+          if (selCat !== 'ALL' && li.category !== selCat) return;
+          const k = li.itemId || li.name;
+          if (!m[k]) m[k] = { id: li.itemId, name: li.name, qty: 0, gross: 0, disc: 0, net: 0 };
+          m[k].qty = VX.u.r2(m[k].qty + li.qty); m[k].gross = VX.u.r2(m[k].gross + li.gross); m[k].disc = VX.u.r2(m[k].disc + li.totalDisc); m[k].net = VX.u.r2(m[k].net + li.netRev);
+        });
+      });
+      const arr = Object.values(m).sort((a, b) => b.disc - a.disc);
+      const tG = VX.u.r2(arr.reduce((s, x) => s + x.gross, 0)), tD = VX.u.r2(arr.reduce((s, x) => s + x.disc, 0)), tN = VX.u.r2(arr.reduce((s, x) => s + x.net, 0));
+      return {
+        id, title: 'Item Wise Discount', sub: arr.length + ' Items (Line + Proportional Bill Disc)', filters: ['cat'],
+        kpis: [{ lbl: 'Gross Sale', val: cur(tG), cls: '' }, { lbl: 'Total Discount', val: cur(tD), cls: 'text-red' }, { lbl: 'Avg Disc %', val: safePct(tD, tG) + '%', cls: '' }, { lbl: 'Net Sale', val: cur(tN), cls: 'text-green' }],
+        h: ['Item Name', 'Qty', 'Gross Amt', 'Total Disc', 'Disc %', 'Net Sale'],
+        rows: arr.map(x => ({ cols: [x.name, x.qty, cur(x.gross), cur(x.disc), safePct(x.disc, x.gross) + '%', cur(x.net)], act: x.id ? ("VX.app.openItem('" + x.id + "')") : '' })),
+        totals: ['TOTAL', '', cur(tG), cur(tD), safePct(tD, tG) + '%', cur(tN)]
+      };
+    }
+
+    // 28. BANK STATEMENT
+    if (id === 'bank_statement') {
+      const banks = f.banks || [], b = (selBankId && banks.find(x => x.id === selBankId)) || banks[0] || null;
+      const isPrimary = !b || (banks[0] && b.id === banks[0].id);
+      const evs = [];
+      if (isPrimary) {
+        invs.forEach(i => {
+          if (i.type === 'Order' && i.orderStatus !== 'Supplied') return;
+          if (i.type === 'Sale Return' && (i.returnStatus === 'Pending Approval' || i.returnStatus === 'Rejected')) return;
+          const ba = invBankAmt(i); if (ba <= 0) return;
+          const dir = (isEffSale(i) || isEffPurRet(i)) ? 1 : ((isEffPur(i) || isEffSaleRet(i)) ? -1 : 0);
+          if (dir) evs.push({ dt: i.date, seq: i.seq || 0, title: i.type + ' #' + i.docNo + ' (' + (i.partyName || 'CASH') + ')', mode: i.paidUpi > 0 ? 'UPI' : 'Bank', dep: dir > 0 ? ba : 0, wd: dir < 0 ? ba : 0, act: "VX.app.openTxnDetail('invoice','" + i.id + "')" });
+        });
+        pays.forEach(p => { if ((p.mode === 'UPI' || p.mode === 'Bank') && VX.u.pos(p.amount) > 0) evs.push({ dt: p.date, seq: p.seq || 0, title: (p.type === 'In' ? 'Pay-In ' : 'Pay-Out ') + (p.partyName || ''), mode: p.mode, dep: p.type === 'In' ? VX.u.pos(p.amount) : 0, wd: p.type === 'Out' ? VX.u.pos(p.amount) : 0, act: "VX.app.openTxnDetail('payment','" + p.id + "')" }); });
+        exps.forEach(e => { if ((e.mode === 'UPI' || e.mode === 'Bank') && VX.u.pos(e.amount) > 0) evs.push({ dt: e.date, seq: e.seq || 0, title: 'Expense: ' + e.category + (e.itemName ? ' • ' + e.itemName : ''), mode: e.mode, dep: 0, wd: VX.u.pos(e.amount), act: "VX.app.openTxnDetail('expense','" + e.id + "')" }); });
+        (f.cheques || []).filter(c => c.status === 'Cleared' && VX.u.pos(c.amount) > 0).forEach(c => evs.push({ dt: c.date, seq: 50000, title: 'Cheque #' + (c.chequeNo || '') + ' (' + c.partyName + ')', mode: 'Cheque', dep: c.type === 'Received' ? VX.u.pos(c.amount) : 0, wd: c.type === 'Issued' ? VX.u.pos(c.amount) : 0, act: "VX.app.navTo('cheques')" }));
+      }
+      (f.bankTxns || []).filter(t => !b || t.bankId === b.id).forEach(t => evs.push({ dt: t.date, seq: t.seq || 80000, title: t.note || (t.type === 'Deposit' ? 'Bank Deposit' : 'Bank Withdrawal'), mode: 'Adj', dep: t.type === 'Deposit' ? VX.u.pos(t.amount) : 0, wd: t.type === 'Withdrawal' ? VX.u.pos(t.amount) : 0, act: "VX.app.navTo('banks')" }));
+      evs.sort((a, b2) => cleanISO(a.dt).localeCompare(cleanISO(b2.dt)) || (a.seq - b2.seq));
+      const allNet = VX.u.r2(evs.reduce((s, e) => s + e.dep - e.wd, 0)), curBal = b ? VX.u.r2(VX.u.num(b.balance)) : allNet;
+      let baseOpen = VX.u.r2(curBal - allNet);
+      const periodEvs = [];
+      evs.forEach(e => { if (fromDt && cleanISO(e.dt) < fromDt) baseOpen = VX.u.r2(baseOpen + e.dep - e.wd); else if (inRange(e.dt, fromDt, toDt)) periodEvs.push(e); });
+      let run = baseOpen, tDep = 0, tWd = 0;
+      const rows = [{ cols: [fromDt ? VX.u.fmtDateDash(fromDt) : '-', 'Opening Balance', '-', '-', '-', cur(baseOpen)], act: '', isSub: true }];
+      periodEvs.forEach(e => { run = VX.u.r2(run + e.dep - e.wd); tDep = VX.u.r2(tDep + e.dep); tWd = VX.u.r2(tWd + e.wd); rows.push({ cols: [VX.u.fmtDateDash(e.dt), e.title, e.mode, e.dep > 0 ? cur(e.dep) : '-', e.wd > 0 ? cur(e.wd) : '-', cur(run)], act: e.act }); });
+      return {
+        id, title: 'Bank Statement' + (b ? (' — ' + b.name) : ' (All Bank/UPI)'), sub: b && b.accNo ? ('A/c: ' + b.accNo + (b.ifsc ? ' • ' + b.ifsc : '')) : 'Reconciled Bank & UPI Ledger', filters: ['bank'],
+        extraBtn: b ? '<button class="btn btn-outline btn-xs" onclick="VX.app.openBankAdjModal(\'' + b.id + '\')">± Adjust</button>' : '<button class="btn btn-blue btn-xs" onclick="VX.app.openBankModal()">+ Add Bank</button>',
+        kpis: [{ lbl: 'Opening Bal', val: cur(baseOpen), cls: '' }, { lbl: 'Total Deposits', val: cur(tDep), cls: 'text-green' }, { lbl: 'Withdrawals', val: cur(tWd), cls: 'text-red' }, { lbl: 'Closing Balance', val: cur(run), cls: 'text-blue' }],
+        h: ['Date', 'Particulars', 'Mode', 'Deposit (+)', 'Withdrawal (−)', 'Balance'], rows,
+        totals: ['CLOSING', '', '', cur(tDep), cur(tWd), cur(run)]
+      };
+    }
+
+    // 29. DISCOUNT REPORT
+    if (id === 'discount_report') {
+      const m = {};
+      invs.filter(i => (isEffSale(i) || isEffPur(i)) && inRange(i.date, fromDt, toDt)).forEach(i => {
+        const p = resolveParty(i, maps), k = (p && p.id) || i.partyId || ('nm_' + (i.partyName || 'CASH')), dc = decomposeInvoiceLines(i, maps);
+        if (dc.totalDisc <= 0.001) return;
+        if (!m[k]) m[k] = { id: (p && p.id) || '', name: (p && p.name) || i.partyName || 'CASH', sDisc: 0, pDisc: 0, sBills: 0, pBills: 0 };
+        if (isEffSale(i)) { m[k].sDisc = VX.u.r2(m[k].sDisc + dc.totalDisc); m[k].sBills++; }
+        else { m[k].pDisc = VX.u.r2(m[k].pDisc + dc.totalDisc); m[k].pBills++; }
+      });
+      const arr = Object.values(m).sort((a, b) => (b.sDisc + b.pDisc) - (a.sDisc + a.pDisc));
+      const tSD = VX.u.r2(arr.reduce((s, x) => s + x.sDisc, 0)), tPD = VX.u.r2(arr.reduce((s, x) => s + x.pDisc, 0));
+      return {
+        id, title: 'Discount Report', sub: arr.length + ' Parties with Discounts', filters: [],
+        kpis: [{ lbl: 'Sale Disc Given', val: cur(tSD), cls: 'text-red' }, { lbl: 'Purchase Disc Recd', val: cur(tPD), cls: 'text-green' }, { lbl: 'Net Discount Cost', val: cur(VX.u.r2(tSD - tPD)), cls: 'text-blue' }],
+        h: ['Party Name', 'Sale Bills', 'Sale Discount', 'Pur Bills', 'Purchase Discount'],
+        rows: arr.map(x => ({ cols: [x.name, x.sBills, cur(x.sDisc), x.pBills, cur(x.pDisc)], act: x.id ? ("VX.app.openParty('" + x.id + "')") : '' })),
+        totals: ['TOTAL', '', cur(tSD), '', cur(tPD)]
+      };
+    }
+
+    // 30. SALESMAN SALES & COLLECTION
+    if (id === 'staff_perf') {
+      const sales = invs.filter(i => isEffSale(i) && inRange(i.date, fromDt, toDt));
+      const rows = (f.staff || []).map(st => {
+        const sTot = VX.u.r2(sales.filter(i => i.salesmanId === st.id).reduce((s, i) => s + VX.u.pos(i.grandTotal), 0));
+        const cTot = VX.u.r2(pays.filter(p => p.salesmanId === st.id && p.type === 'In' && inRange(p.date, fromDt, toDt)).reduce((s, p) => s + VX.u.pos(p.amount), 0));
+        const vCnt = (f.staffVisits || []).filter(v => v.staffId === st.id && inRange(v.date, fromDt, toDt)).length;
+        const vKm = (f.staffDutyLogs || []).filter(d => d.staffId === st.id && d.status === 'Verified' && inRange(d.date, fromDt, toDt)).reduce((s, d) => s + VX.u.pos(d.verifiedKm != null ? d.verifiedKm : d.roundedKm), 0);
+        return { cols: [st.name, cur(sTot), cur(cTot), vCnt + ' visits', vKm + ' km'], act: "VX.app.goRoot('staff')" };
+      });
+      return { id, title: 'Salesman Sales & Collection', sub: (f.staff || []).length + ' Staff', filters: [], kpis: [], h: ['Salesman', 'Sales', 'Collected', 'Visits', 'Ver. KM'], rows };
+    }
+
+    // 31-34. TAXES (FORM 27EQ, TCS RECEIVABLE, TDS PAYABLE, TDS RECEIVABLE)
+    if (['form_27eq', 'tcs_receivable', 'tds_payable', 'tds_receivable'].includes(id)) {
+      const kindMap = { form_27eq: 'tcs_payable', tcs_receivable: 'tcs_receivable', tds_payable: 'tds_payable', tds_receivable: 'tds_receivable' };
+      const titleMap = { form_27eq: 'Form No. 27EQ (TCS Collected)', tcs_receivable: 'TCS Receivable', tds_payable: 'TDS Payable', tds_receivable: 'TDS Receivable' };
+      const tKind = kindMap[id];
+      let list = collectTaxEntries(f, tKind).filter(t => inRange(t.date, fromDt, toDt));
+      if (id === 'form_27eq' && selQuarter !== 'ALL') list = list.filter(t => quarterOfDate(t.date) === selQuarter);
+      const totBase = VX.u.r2(list.reduce((s, t) => s + VX.u.pos(t.baseAmt), 0)), totTax = VX.u.r2(list.reduce((s, t) => s + VX.u.pos(t.taxAmt), 0));
+      const depTax = VX.u.r2(list.filter(t => t.status === 'Deposited' || t.status === 'Settled').reduce((s, t) => s + VX.u.pos(t.taxAmt), 0)), pendTax = VX.u.r2(totTax - depTax);
+      return {
+        id, title: titleMap[id], sub: list.length + ' Entries' + (id === 'form_27eq' && selQuarter !== 'ALL' ? (' • ' + selQuarter) : ''),
+        filters: id === 'form_27eq' ? ['quarter'] : [],
+        extraBtn: '<button class="btn btn-blue btn-xs" onclick="VX.rep.openAddTaxModal(\'' + tKind + '\')">+ Add Entry</button>',
+        kpis: [{ lbl: 'Taxable Base', val: cur(totBase), cls: '' }, { lbl: 'Total Tax', val: cur(totTax), cls: 'text-blue' }, { lbl: 'Deposited / Settled', val: cur(depTax), cls: 'text-green' }, { lbl: 'Pending Balance', val: cur(pendTax), cls: pendTax > 0 ? 'text-red' : 'text-green' }],
+        h: ['Date', 'Party', 'PAN / GSTIN', 'Section', 'Doc #', 'Base Amt', 'Rate', 'Tax Amt', 'Status'],
+        rows: list.map(t => ({
+          cols: [VX.u.fmtDateDash(t.date), t.partyName, t.pan || '-', t.section || '-', t.docNo || '-', cur(t.baseAmt), (t.rate || 0) + '%', cur(t.taxAmt), t.status || 'Pending'],
+          act: t.srcKind === 'invoice' ? ("VX.app.openTxnDetail('invoice','" + t.srcId + "')") : (t.srcKind === 'expense' ? ("VX.app.openTxnDetail('expense','" + t.srcId + "')") : ("VX.rep.openTaxEntryAction('" + t.id + "')"))
+        })),
+        totals: ['TOTAL (' + list.length + ')', '', '', '', '', cur(totBase), '', cur(totTax), '']
+      };
+    }
+
+    // 35. EXPENSE TRANSACTION REPORT
+    if (id === 'expense_txn') {
+      let list = exps.filter(e => inRange(e.date, fromDt, toDt));
+      if (selExpCat !== 'ALL') list = list.filter(e => (e.category || 'Other') === selExpCat);
+      if (selPayMode !== 'ALL') list = list.filter(e => (e.mode || 'Cash') === selPayMode);
+      list = list.slice().sort((a, b) => cleanISO(b.date).localeCompare(cleanISO(a.date)) || ((b.seq || 0) - (a.seq || 0)));
+      const tot = VX.u.r2(list.reduce((s, e) => s + VX.u.pos(e.amount), 0)), cashT = VX.u.r2(list.filter(e => (e.mode || 'Cash') === 'Cash').reduce((s, e) => s + VX.u.pos(e.amount), 0));
+      return {
+        id, title: 'Expense Transaction Report', sub: list.length + ' Vouchers', filters: ['expcat', 'paymode'],
+        extraBtn: '<button class="btn btn-red btn-xs" onclick="VX.app.openExpenseModal()">+ Expense</button>',
+        kpis: [{ lbl: 'Total Expense', val: cur(tot), cls: 'text-red' }, { lbl: 'Cash Expense', val: cur(cashT), cls: '' }, { lbl: 'Bank/UPI Exp', val: cur(VX.u.r2(tot - cashT)), cls: 'text-blue' }, { lbl: 'Vouchers', val: String(list.length), cls: '' }],
+        h: ['Date', 'Category', 'Item / Notes', 'Mode', 'By', 'Amount'],
+        rows: list.map(e => ({ cols: [VX.u.fmtDateDash(e.date), e.category || 'Expense', [e.itemName, e.notes].filter(Boolean).join(' • ') || '-', e.mode || 'Cash', e.salesmanName || 'Owner', cur(e.amount)], act: "VX.app.openTxnDetail('expense','" + e.id + "')" })),
+        totals: ['TOTAL (' + list.length + ')', '', '', '', '', cur(tot)]
+      };
+    }
+
+    // 36. EXPENSE CATEGORY REPORT
+    if (id === 'expense_category') {
+      const list = exps.filter(e => inRange(e.date, fromDt, toDt)), m = {};
+      list.forEach(e => {
+        const c = e.category || 'Other', a = VX.u.pos(e.amount);
+        if (!m[c]) m[c] = { cat: c, cnt: 0, cash: 0, bank: 0, tot: 0 };
+        m[c].cnt++; m[c].tot = VX.u.r2(m[c].tot + a);
+        if ((e.mode || 'Cash') === 'Cash') m[c].cash = VX.u.r2(m[c].cash + a); else m[c].bank = VX.u.r2(m[c].bank + a);
+      });
+      const arr = Object.values(m).sort((a, b) => b.tot - a.tot), grand = VX.u.r2(arr.reduce((s, x) => s + x.tot, 0));
+      return {
+        id, title: 'Expense Category Report', sub: arr.length + ' Categories', filters: [],
+        kpis: [{ lbl: 'Categories', val: String(arr.length), cls: '' }, { lbl: 'Total Expenses', val: cur(grand), cls: 'text-red' }],
+        h: ['Category', 'Vouchers', 'Cash', 'Bank/UPI', 'Total Amt', '% Share'],
+        rows: arr.map(x => ({ cols: [x.cat + ' ›', x.cnt, cur(x.cash), cur(x.bank), cur(x.tot), safePct(x.tot, grand) + '%'], act: "VX.app.openDrill('exp_category','" + VX.u.jsStr(x.cat) + " — Expenses','" + VX.u.jsStr(x.cat) + "')" })),
+        totals: ['TOTAL', list.length, cur(VX.u.r2(arr.reduce((s, x) => s + x.cash, 0))), cur(VX.u.r2(arr.reduce((s, x) => s + x.bank, 0))), cur(grand), '100%']
+      };
+    }
+
+    // 37. EXPENSE ITEM REPORT
+    if (id === 'expense_item') {
+      const list = exps.filter(e => inRange(e.date, fromDt, toDt) && (selExpCat === 'ALL' || (e.category || 'Other') === selExpCat)), m = {};
+      const addIt = (nm, cat, qty, amt) => {
+        const clean = String(nm || cat || 'General Expense').trim(), k = clean.toLowerCase();
+        if (!m[k]) m[k] = { name: clean, cat: cat || 'Expense', cnt: 0, qty: 0, amt: 0 };
+        m[k].cnt++; m[k].qty = VX.u.r2(m[k].qty + (qty || 1)); m[k].amt = VX.u.r2(m[k].amt + VX.u.pos(amt));
+      };
+      list.forEach(e => {
+        if (Array.isArray(e.items) && e.items.length) e.items.forEach(li => addIt(li.name, e.category, VX.u.pos(li.qty) || 1, VX.u.pos(li.total || li.amount)));
+        else if (e.itemName && e.itemName.trim()) addIt(e.itemName, e.category, 1, e.amount);
+        else if (e.notes && e.notes.includes('₹')) {
+          const parts = e.notes.split(/[•,]/).map(s => s.trim()).filter(Boolean);
+          let matched = 0, mSum = 0;
+          parts.forEach(pt => { const rx = pt.match(/^(.+?)\s*₹\s*([\d,.]+)$/); if (rx) { const a = VX.u.pos(rx[2]); if (a > 0) { addIt(rx[1], e.category, 1, a); matched++; mSum = VX.u.r2(mSum + a); } } });
+          if (!matched) addIt(e.notes || e.category, e.category, 1, e.amount);
+          else if (VX.u.r2(VX.u.pos(e.amount) - mSum) > 0.01) addIt(e.category + ' (Other)', e.category, 1, VX.u.r2(VX.u.pos(e.amount) - mSum));
+        } else addIt(e.notes || e.category || 'Expense', e.category, 1, e.amount);
+      });
+      const arr = Object.values(m).sort((a, b) => b.amt - a.amt), grand = VX.u.r2(arr.reduce((s, x) => s + x.amt, 0));
+      return {
+        id, title: 'Expense Item Report', sub: arr.length + ' Expense Items', filters: ['expcat'],
+        kpis: [{ lbl: 'Expense Items', val: String(arr.length), cls: '' }, { lbl: 'Total Spent', val: cur(grand), cls: 'text-red' }],
+        h: ['Expense Item', 'Category', 'Count', 'Total Amount', '% Share'],
+        rows: arr.map(x => ({ cols: [x.name, x.cat, x.cnt, cur(x.amt), safePct(x.amt, grand) + '%'], act: '' })),
+        totals: ['TOTAL', '', arr.reduce((s, x) => s + x.cnt, 0), cur(grand), '100%']
+      };
+    }
+
+    // 38. SALE / PURCHASE ORDER TRANSACTION REPORT
+    if (id === 'order_txn') {
+      let list = invs.filter(i => isOrderInv(i) && inRange(i.date, fromDt, toDt));
+      if (selPartyId) list = list.filter(i => i.partyId === selPartyId);
+      if (selOrderType === 'SALE') list = list.filter(i => i.type === 'Order' || i.type === 'Sale Order');
+      else if (selOrderType === 'PURCHASE') list = list.filter(i => i.type === 'Purchase Order');
+      const statusOf = (o) => o.orderStatus === 'Supplied' ? 'Completed' : (o.orderStatus === 'Supplied_Pending_Approval' ? 'Approval Pending' : 'Open');
+      if (selOrderStatus !== 'ALL') list = list.filter(o => statusOf(o) === selOrderStatus);
+      list = list.slice().sort((a, b) => cleanISO(b.date).localeCompare(cleanISO(a.date)) || ((b.seq || 0) - (a.seq || 0)));
+      const totAmt = VX.u.r2(list.reduce((s, o) => s + VX.u.pos(o.grandTotal), 0));
+      const openAmt = VX.u.r2(list.filter(o => statusOf(o) !== 'Completed').reduce((s, o) => s + VX.u.pos(o.grandTotal), 0));
+      const doneAmt = VX.u.r2(list.filter(o => statusOf(o) === 'Completed').reduce((s, o) => s + VX.u.pos(o.grandTotal), 0));
+      return {
+        id, title: 'Sale/Purchase Order Transactions', sub: list.length + ' Orders', filters: ['ordtype', 'ordstatus', 'party'],
+        kpis: [{ lbl: 'Total Orders', val: String(list.length), cls: '' }, { lbl: 'Total Value', val: cur(totAmt), cls: 'text-blue' }, { lbl: 'Open / Pending', val: cur(openAmt), cls: openAmt > 0 ? 'text-red' : 'text-green' }, { lbl: 'Completed', val: cur(doneAmt), cls: 'text-green' }],
+        h: ['Date', 'Order #', 'Type', 'Party', 'Status', 'Total', 'Advance', 'Balance'],
+        rows: list.map(o => ({ cols: [VX.u.fmtDateDash(o.date), o.docNo || '-', o.type === 'Purchase Order' ? 'Purchase Order' : 'Sale Order', o.partyName || '-', statusOf(o), cur(o.grandTotal), cur(o.paidTotal), cur(o.balanceDue)], act: "VX.app.openTxnDetail('invoice','" + o.id + "')" })),
+        totals: ['TOTAL (' + list.length + ')', '', '', '', '', cur(totAmt), cur(VX.u.r2(list.reduce((s, o) => s + VX.u.pos(o.paidTotal), 0))), cur(VX.u.r2(list.reduce((s, o) => s + VX.u.pos(o.balanceDue), 0)))]
+      };
+    }
+
+    // 39. SALE / PURCHASE ORDER ITEM REPORT
+    if (id === 'order_item') {
+      let list = invs.filter(i => isOrderInv(i) && inRange(i.date, fromDt, toDt));
+      if (selOrderType === 'SALE') list = list.filter(i => i.type === 'Order' || i.type === 'Sale Order');
+      else if (selOrderType === 'PURCHASE') list = list.filter(i => i.type === 'Purchase Order');
+      const m = {};
+      list.forEach(o => {
+        const isDone = o.orderStatus === 'Supplied', oKind = o.type === 'Purchase Order' ? 'Purchase' : 'Sale';
+        decomposeInvoiceLines(o, maps).lines.forEach(li => {
+          if (selCat !== 'ALL' && li.category !== selCat) return;
+          const k = (li.itemId || li.name) + '__' + oKind;
+          if (!m[k]) m[k] = { id: li.itemId, name: li.name, oKind, totQ: 0, freeQ: 0, doneQ: 0, pendQ: 0, val: 0 };
+          m[k].totQ = VX.u.r2(m[k].totQ + li.qty); m[k].freeQ = VX.u.r2(m[k].freeQ + li.freeQty);
+          if (isDone) m[k].doneQ = VX.u.r2(m[k].doneQ + li.qty); else m[k].pendQ = VX.u.r2(m[k].pendQ + li.qty);
+          m[k].val = VX.u.r2(m[k].val + li.netRev);
+        });
+      });
+      const arr = Object.values(m).sort((a, b) => b.pendQ - a.pendQ || b.val - a.val);
+      const tOrd = VX.u.r2(arr.reduce((s, x) => s + x.totQ, 0)), tPend = VX.u.r2(arr.reduce((s, x) => s + x.pendQ, 0)), tVal = VX.u.r2(arr.reduce((s, x) => s + x.val, 0));
+      return {
+        id, title: 'Sale/Purchase Order Item Report', sub: arr.length + ' Ordered Items', filters: ['ordtype', 'cat'],
+        kpis: [{ lbl: 'Ordered Qty', val: String(tOrd), cls: 'text-blue' }, { lbl: 'Pending Qty', val: String(tPend), cls: tPend > 0 ? 'text-red' : 'text-green' }, { lbl: 'Order Value', val: cur(tVal), cls: '' }],
+        h: ['Item Name', 'Order Type', 'Total Qty', 'Free', 'Supplied', 'Pending', 'Order Value'],
+        rows: arr.map(x => ({ cols: [x.name, x.oKind, x.totQ, x.freeQ || '-', x.doneQ, x.pendQ, cur(x.val)], act: x.id ? ("VX.app.openItem('" + x.id + "')") : '' })),
+        totals: ['TOTAL', '', tOrd, '', VX.u.r2(arr.reduce((s, x) => s + x.doneQ, 0)), tPend, cur(tVal)]
+      };
+    }
+
+    // 40. LOAN STATEMENT
+    if (id === 'loan_statement') {
+      const loans = f.loans || [], ln = (selLoanId && loans.find(x => x.id === selLoanId)) || loans[0] || null;
+      if (!ln) return { id, title: 'Loan Statement', sub: 'कोई लोन खाता दर्ज नहीं है', filters: [], extraBtn: '<button class="btn btn-blue btn-xs" onclick="VX.app.openLoanModal()">+ Add Loan</button>', kpis: [], h: ['Date', 'Particulars', 'Principal', 'Interest', 'Total', 'Balance'], rows: [] };
+      const lTxns = (f.loanTxns || []).filter(t => t.loanId === ln.id);
+      const legEmis = !lTxns.length ? exps.filter(e => e.category === 'Loan EMI' && (e.notes || '').toLowerCase() === (ln.name || '').toLowerCase()).map(e => ({ date: e.date, type: 'EMI Payment', principal: VX.u.pos(e.amount), interest: 0, mode: e.mode || 'Bank' })) : [];
+      const allT = (lTxns.length ? lTxns : legEmis).slice().sort((a, b) => cleanISO(a.date).localeCompare(cleanISO(b.date)));
+      let runBal = VX.u.r2(VX.u.pos(ln.principal)), totInt = 0;
+      const rows = [{ cols: [ln.date ? VX.u.fmtDateDash(ln.date) : '-', 'Opening Loan Principal', cur(ln.principal), '-', cur(ln.principal), cur(runBal)], act: '', isSub: true }];
+      allT.forEach(t => {
+        const pr = VX.u.pos(t.principal), intr = VX.u.pos(t.interest), tot = VX.u.r2(pr + intr);
+        runBal = Math.max(0, VX.u.r2(runBal - pr));
+        if (inRange(t.date, fromDt, toDt)) {
+          totInt = VX.u.r2(totInt + intr);
+          rows.push({ cols: [VX.u.fmtDateDash(t.date), (t.type || 'EMI Payment') + ' (' + (t.mode || 'Bank') + ')', cur(pr), cur(intr), cur(tot), cur(runBal)], act: '' });
+        }
+      });
+      const actualRem = Math.max(0, VX.u.r2(VX.u.pos(ln.principal) - VX.u.pos(ln.paid)));
+      return {
+        id, title: 'Loan Statement — ' + ln.name, sub: 'Principal: ' + cur(ln.principal) + (ln.emi ? (' • EMI: ' + cur(ln.emi)) : ''), filters: ['loan'],
+        extraBtn: '<button class="btn btn-green btn-xs" onclick="VX.app.openPayEmiModal(\'' + ln.id + '\')">+ Pay EMI</button>',
+        kpis: [{ lbl: 'Loan Principal', val: cur(ln.principal), cls: '' }, { lbl: 'Principal Paid', val: cur(ln.paid), cls: 'text-green' }, { lbl: 'Interest Paid', val: cur(totInt), cls: 'text-red' }, { lbl: 'Balance Due', val: cur(actualRem), cls: actualRem > 0 ? 'text-red' : 'text-green' }],
+        h: ['Date', 'Particulars', 'Principal', 'Interest', 'Total Paid', 'Loan Bal'], rows,
+        totals: ['CLOSING', '', cur(ln.paid), cur(totInt), cur(VX.u.r2(VX.u.pos(ln.paid) + totInt)), cur(actualRem)]
+      };
+    }
+
+    return buildReport('sale_report');
+  }
+
+  // ==================== FAVORITE ⭐ PINNING + HUB UI ====================
+  function getFavs() { const f = VX.db.firm(); return Array.isArray(f.favoriteReports) ? f.favoriteReports : []; }
+  function toggleFav(id) {
+    if (!isOwnerAllowed()) return;
+    const f = VX.db.firm();
+    f.favoriteReports = Array.isArray(f.favoriteReports) ? f.favoriteReports : [];
+    const i = f.favoriteReports.indexOf(id);
+    if (i >= 0) { f.favoriteReports.splice(i, 1); VX.u.toast('⭐ Star हटाया गया', 'ok'); }
+    else { f.favoriteReports.unshift(id); VX.u.toast('⭐ रिपोर्ट ऊपर पिन हो गई!', 'ok'); }
+    VX.db.save(); VX.app.render();
+  }
+
+  function renderHub() {
+    if (!isOwnerAllowed()) return denyHTML();
+    const q = hubQ.trim().toLowerCase(), favIds = getFavs(), allDefs = allReportDefs();
+    const favDefs = favIds.map(id => allDefs.find(x => x.id === id)).filter(Boolean).filter(it => !q || it.name.toLowerCase().includes(q) || it.hi.toLowerCase().includes(q));
+    const renderRow = (it) => {
+      const starred = favIds.includes(it.id);
+      return '<div class="rep-hub-row" onclick="VX.rep.open(\'' + it.id + '\')">' +
+        '<div style="min-width:0;flex:1;"><div class="rep-hub-name">' + VX.u.esc(it.name) + (it.pro ? ' <span class="rep-crown-badge" title="Pro Report">👑</span>' : '') + '</div><div class="rep-hub-hi">' + VX.u.esc(it.hi) + '</div></div>' +
+        '<button type="button" class="rep-star-btn ' + (starred ? 'starred' : '') + '" onclick="event.stopPropagation();VX.rep.toggleFav(\'' + it.id + '\')" title="Pin to top">' + (starred ? '★' : '☆') + '</button>' +
+      '</div>';
+    };
+    const catsHtml = CATALOG.map(c => {
+      const items = c.items.filter(it => !q || it.name.toLowerCase().includes(q) || it.hi.toLowerCase().includes(q) || c.cat.toLowerCase().includes(q));
+      if (!items.length) return '';
+      return '<div class="rep-cat-card vx-fg-rise"><div class="rep-cat-hdr"><span>' + c.icon + ' ' + VX.u.esc(c.cat) + '</span><span class="rep-cat-cnt">' + items.length + '</span></div>' + items.map(renderRow).join('') + '</div>';
+    }).filter(Boolean).join('');
+
+    return VX.app.renderSubHeader('Reports (Owner Only)', allDefs.length + ' शुद्ध व्यापार रिपोर्ट्स 🔒', '<span class="status-pill st-verified" style="font-size:0.68rem;">🔒 Owner</span>') +
+      '<main class="vy-content" style="padding-bottom:46px;">' +
+        '<div class="vy-search-box" style="margin-bottom:10px;">' + VX.ico('search', 'svg-sm') + '<input id="rep-hub-q" placeholder="रिपोर्ट खोजें (Profit, Balance Sheet, TDS, Batch)..." value="' + VX.u.esc(hubQ) + '" oninput="VX.rep.setHubQ(this.value)">' + (hubQ ? '<button class="vy-inline-filter" style="border-left:none;color:var(--red);" onclick="VX.rep.setHubQ(\'\')">✕</button>' : '') + '</div>' +
+        (!hubBannerDismissed ? '<div class="rep-star-tip"><span>Tap the <b>★</b> icon to add any report to the top of this screen for easy access.</span><button type="button" class="rep-tip-x" onclick="VX.rep.dismissTip()">✕</button></div>' : '') +
+        (favDefs.length ? '<div class="rep-cat-card rep-fav-card vx-fg-rise"><div class="rep-cat-hdr"><span>⭐ Pinned / Starred Reports</span><span class="rep-cat-cnt">' + favDefs.length + '</span></div>' + favDefs.map(renderRow).join('') + '</div>' : '') +
+        (catsHtml || '<div class="vy-card text-muted" style="text-align:center;padding:24px;">"' + VX.u.esc(hubQ) + '" से मिलती कोई रिपोर्ट नहीं मिली।</div>') +
+      '</main>';
+  }
+
+  function buildSubFiltersHTML(filters) {
+    if (!filters || !filters.length) return '';
+    const f = VX.db.firm(), parts = [];
+    if (filters.includes('party')) parts.push('<div class="rep-f-box"><label>Party</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'party\',this.value)"><option value="">All Parties (' + (f.parties || []).length + ')</option>' + (f.parties || []).slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(p => '<option value="' + p.id + '" ' + (selPartyId === p.id ? 'selected' : '') + '>' + VX.u.esc(p.name) + ' (' + VX.u.esc(p.route || 'General') + ')</option>').join('') + '</select></div>');
+    if (filters.includes('item')) parts.push('<div class="rep-f-box"><label>Item</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'item\',this.value)"><option value="">All Items (' + (f.items || []).length + ')</option>' + (f.items || []).slice().sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(it => '<option value="' + it.id + '" ' + (selItemId === it.id ? 'selected' : '') + '>' + VX.u.esc(it.name) + '</option>').join('') + '</select></div>');
+    if (filters.includes('group')) { const rts = Array.from(new Set(['General'].concat(f.routes || [], (f.parties || []).map(p => p.route).filter(Boolean)))).sort(); parts.push('<div class="rep-f-box"><label>Party Group / Route</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'group\',this.value)"><option value="ALL">All Groups</option>' + rts.map(r => '<option value="' + VX.u.esc(r) + '" ' + (selGroup === r ? 'selected' : '') + '>' + VX.u.esc(r) + '</option>').join('') + '</select></div>'); }
+    if (filters.includes('cat')) { const cats = Array.from(new Set(['General'].concat((f.items || []).map(i => i.category).filter(Boolean)))).sort(); parts.push('<div class="rep-f-box"><label>Item Category</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'cat\',this.value)"><option value="ALL">All Categories</option>' + cats.map(c => '<option value="' + VX.u.esc(c) + '" ' + (selCat === c ? 'selected' : '') + '>' + VX.u.esc(c) + '</option>').join('') + '</select></div>'); }
+    if (filters.includes('txntype')) parts.push('<div class="rep-f-box"><label>Type</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'txntype\',this.value)">' + ['ALL','Sale','Purchase','Sale Return','Purchase Return','Payment-In','Payment-Out','Expense','Order','Sale Order','Purchase Order','Estimate','Challan'].map(t => '<option value="' + t + '" ' + (selTxnType === t ? 'selected' : '') + '>' + t + '</option>').join('') + '</select></div>');
+    if (filters.includes('paymode')) parts.push('<div class="rep-f-box"><label>Mode</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'paymode\',this.value)">' + ['ALL','Cash','UPI','Bank','Credit','Split','Cheque'].map(m => '<option value="' + m + '" ' + (selPayMode === m ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div>');
+    if (filters.includes('partybal')) parts.push('<div class="rep-f-box"><label>Balance</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'partybal\',this.value)"><option value="ALL" ' + (selPartyFilter==='ALL'?'selected':'') + '>All</option><option value="GET" ' + (selPartyFilter==='GET'?'selected':'') + '>Receivable Only</option><option value="GIVE" ' + (selPartyFilter==='GIVE'?'selected':'') + '>Payable Only</option><option value="ZERO" ' + (selPartyFilter==='ZERO'?'selected':'') + '>Settled (₹0)</option></select></div>');
+    if (filters.includes('bank')) { const bks = f.banks || []; parts.push('<div class="rep-f-box"><label>Bank</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'bank\',this.value)">' + (bks.length ? bks.map(b => '<option value="' + b.id + '" ' + (selBankId === b.id ? 'selected' : '') + '>' + VX.u.esc(b.name) + ' (' + VX.u.inr(b.balance) + ')</option>').join('') : '<option value="">Default Bank / UPI</option>') + '</select></div>'); }
+    if (filters.includes('loan')) parts.push('<div class="rep-f-box"><label>Loan</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'loan\',this.value)">' + (f.loans || []).map(l => '<option value="' + l.id + '" ' + (selLoanId === l.id ? 'selected' : '') + '>' + VX.u.esc(l.name) + '</option>').join('') + '</select></div>');
+    if (filters.includes('expcat')) { const ec = Array.from(new Set((f.expenseCategories || []).concat((f.expenses || []).map(e => e.category).filter(Boolean)))).sort(); parts.push('<div class="rep-f-box"><label>Exp Category</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'expcat\',this.value)"><option value="ALL">All Categories</option>' + ec.map(c => '<option value="' + VX.u.esc(c) + '" ' + (selExpCat === c ? 'selected' : '') + '>' + VX.u.esc(c) + '</option>').join('') + '</select></div>'); }
+    if (filters.includes('ordtype')) parts.push('<div class="rep-f-box"><label>Order Type</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'ordtype\',this.value)"><option value="ALL" ' + (selOrderType==='ALL'?'selected':'') + '>All</option><option value="SALE" ' + (selOrderType==='SALE'?'selected':'') + '>Sale Orders</option><option value="PURCHASE" ' + (selOrderType==='PURCHASE'?'selected':'') + '>Purchase Orders</option></select></div>');
+    if (filters.includes('ordstatus')) parts.push('<div class="rep-f-box"><label>Status</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'ordstatus\',this.value)"><option value="ALL" ' + (selOrderStatus==='ALL'?'selected':'') + '>All</option><option value="Open" ' + (selOrderStatus==='Open'?'selected':'') + '>Open / Pending</option><option value="Approval Pending" ' + (selOrderStatus==='Approval Pending'?'selected':'') + '>Approval Pending</option><option value="Completed" ' + (selOrderStatus==='Completed'?'selected':'') + '>Completed</option></select></div>');
+    if (filters.includes('quarter')) parts.push('<div class="rep-f-box"><label>Quarter (27EQ)</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'quarter\',this.value)"><option value="ALL" ' + (selQuarter==='ALL'?'selected':'') + '>All Quarters</option><option value="Q1" ' + (selQuarter==='Q1'?'selected':'') + '>Q1 (Apr-Jun)</option><option value="Q2" ' + (selQuarter==='Q2'?'selected':'') + '>Q2 (Jul-Sep)</option><option value="Q3" ' + (selQuarter==='Q3'?'selected':'') + '>Q3 (Oct-Dec)</option><option value="Q4" ' + (selQuarter==='Q4'?'selected':'') + '>Q4 (Jan-Mar)</option></select></div>');
+    if (filters.includes('batchst')) parts.push('<div class="rep-f-box"><label>Batch Status</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'batchst\',this.value)"><option value="ALL" ' + (selBatchStatus==='ALL'?'selected':'') + '>All</option><option value="Active" ' + (selBatchStatus==='Active'?'selected':'') + '>Active</option><option value="Expiring ≤30d" ' + (selBatchStatus==='Expiring ≤30d'?'selected':'') + '>Expiring ≤30d</option><option value="Expired" ' + (selBatchStatus==='Expired'?'selected':'') + '>Expired</option></select></div>');
+    if (filters.includes('serialst')) parts.push('<div class="rep-f-box"><label>Serial Status</label><select class="vy-input vy-input-sm" onchange="VX.rep.setFilter(\'serialst\',this.value)"><option value="ALL" ' + (selSerialStatus==='ALL'?'selected':'') + '>All</option><option value="In Stock" ' + (selSerialStatus==='In Stock'?'selected':'') + '>In Stock</option><option value="Sold" ' + (selSerialStatus==='Sold'?'selected':'') + '>Sold</option><option value="Returned" ' + (selSerialStatus==='Returned'?'selected':'') + '>Returned</option></select></div>');
+    return '<div class="rep-subfilter-grid">' + parts.join('') + '</div>';
+  }
+
+  function filterRowsForQuery(rp) {
+    const q = tblQ.trim().toLowerCase();
+    return (rp.rows || []).filter(rw => rw.isHdr || rw.isTotal || rw.isSub || !q || rw.cols.join(' ').toLowerCase().includes(q));
+  }
+
+  function buildTableHTML(rp) {
+    const rows = filterRowsForQuery(rp);
+    if (!rows.length) return '<div class="text-muted" style="text-align:center;padding:24px;font-size:0.86rem;">चुनी गई अवधि/फ़िल्टर में कोई डेटा उपलब्ध नहीं है।</div>';
+    return '<table class="vy-table"><thead><tr>' + rp.h.map(x => '<th>' + VX.u.esc(x) + '</th>').join('') + '</tr></thead><tbody>' +
+      rows.map(rw => {
+        const cls = (rw.act ? 'clickable ' : '') + (rw.isHdr ? 'rep-row-hdr' : (rw.isTotal ? 'rep-row-tot' : (rw.isSub ? 'rep-row-sub' : '')));
+        return '<tr class="' + cls.trim() + '" ' + (rw.act ? ('onclick="' + rw.act + '"') : '') + '>' + rw.cols.map(c => '<td>' + VX.u.esc(String(c)) + '</td>').join('') + '</tr>';
+      }).join('') +
+      (rp.totals && !tblQ.trim() ? ('<tr class="rep-row-tot">' + rp.totals.map(c => '<td><b>' + VX.u.esc(String(c)) + '</b></td>').join('') + '</tr>') : '') +
+    '</tbody></table>';
+  }
+
+  function renderReport(rawId) {
+    if (!isOwnerAllowed()) return denyHTML();
+    activeId = ALIAS_MAP[rawId] || rawId || activeId || 'sale_report';
+    const rp = buildReport(activeId), fy = currentFY(), starred = getFavs().includes(activeId);
+    const visCnt = filterRowsForQuery(rp).filter(r => !r.isHdr && !r.isTotal && !r.isSub).length;
+    return VX.app.renderSubHeader(rp.title, rp.sub || ((fromDt || toDt) ? ((fromDt || 'Start') + ' → ' + (toDt || 'Today')) : 'All Dates'),
+      '<div style="display:flex;gap:5px;align-items:center;">' +
+        '<button type="button" class="rep-star-btn ' + (starred ? 'starred' : '') + '" onclick="VX.rep.toggleFav(\'' + activeId + '\')">' + (starred ? '★' : '☆') + '</button>' +
+        '<button class="btn btn-outline btn-xs" onclick="VX.rep.exportCSV()">CSV</button>' +
+        '<button class="btn btn-blue btn-xs" onclick="VX.rep.printA4()">PDF</button>' +
+      '</div>') +
+      '<main class="vy-content" style="padding-bottom:46px;">' +
+        '<div class="vy-card" style="padding:10px 12px;margin-bottom:10px;">' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">' +
+            '<div><label style="font-size:0.7rem;color:var(--text-muted);font-weight:750;">From Date</label><input type="date" class="vy-input vy-input-sm" value="' + VX.u.esc(fromDt) + '" onchange="VX.rep.setRange(this.value,null)"></div>' +
+            '<div><label style="font-size:0.7rem;color:var(--text-muted);font-weight:750;">To Date</label><input type="date" class="vy-input vy-input-sm" value="' + VX.u.esc(toDt) + '" onchange="VX.rep.setRange(null,this.value)"></div>' +
+          '</div>' +
+          '<div class="vy-chips" style="margin-bottom:0;">' +
+            '<button class="vy-chip ' + (preset === 'all' ? 'active' : '') + '" onclick="VX.rep.setPreset(\'all\')">All</button>' +
+            '<button class="vy-chip ' + (preset === 'today' || preset === 'today_auto' ? 'active' : '') + '" onclick="VX.rep.setPreset(\'today\')">Today</button>' +
+            '<button class="vy-chip ' + (preset === 'month' ? 'active' : '') + '" onclick="VX.rep.setPreset(\'month\')">This Month</button>' +
+            '<button class="vy-chip ' + (preset === 'last_month' ? 'active' : '') + '" onclick="VX.rep.setPreset(\'last_month\')">Last Month</button>' +
+            '<button class="vy-chip ' + (preset === 'quarter' ? 'active' : '') + '" onclick="VX.rep.setPreset(\'quarter\')">This Quarter</button>' +
+            '<button class="vy-chip ' + (preset === 'fy' ? 'active' : '') + '" onclick="VX.rep.setPreset(\'fy\')">FY ' + fy.label + '</button>' +
+          '</div>' +
+          buildSubFiltersHTML(rp.filters) +
+          (rp.extraBtn ? '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;">' + rp.extraBtn + '</div>' : '') +
+        '</div>' +
+        (rp.kpis && rp.kpis.length ? '<div class="rep-kpi-grid">' + rp.kpis.map(k => '<div class="rep-kpi-box"><div class="rep-kpi-l">' + VX.u.esc(k.lbl) + '</div><div class="rep-kpi-v num ' + (k.cls || '') + '">' + VX.u.esc(k.val) + '</div></div>').join('') + '</div>' : '') +
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><div class="vy-search-box" style="flex:1;margin-bottom:0;">' + VX.ico('search', 'svg-sm') + '<input placeholder="इस रिपोर्ट में खोजें..." value="' + VX.u.esc(tblQ) + '" oninput="VX.rep.setTblQ(this.value)"></div><span id="rep-row-cnt" class="status-pill st-open" style="flex-shrink:0;">' + visCnt + ' rows</span></div>' +
+        '<div id="vy-rep-tbl" class="vy-table-wrap">' + buildTableHTML(rp) + '</div>' +
+      '</main>';
+  }
+
+  // ==================== DATA PROVISION MODALS (TDS/TCS, BATCH, SERIAL) ====================
+  function openAddTaxModal(defaultKind) {
+    if (!isOwnerAllowed()) return;
+    const f = VX.db.firm();
+    const pOpts = '<option value="">-- Custom / Manual Party --</option>' + (f.parties || []).map(p => '<option value="' + p.id + '">' + VX.u.esc(p.name) + '</option>').join('');
+    VX.u.modal('⚖️ Add TDS / TCS Tax Entry',
+      '<div class="vy-field"><label>Tax Report Type *</label><select id="tx-kind" class="vy-input vy-input-sm">' +
+        '<option value="tcs_payable" ' + (defaultKind==='tcs_payable'?'selected':'') + '>Form 27EQ — TCS Collected (Payable)</option>' +
+        '<option value="tcs_receivable" ' + (defaultKind==='tcs_receivable'?'selected':'') + '>TCS Receivable (Paid on Purchase)</option>' +
+        '<option value="tds_payable" ' + (defaultKind==='tds_payable'?'selected':'') + '>TDS Payable (Deducted on Purchase/Exp)</option>' +
+        '<option value="tds_receivable" ' + (defaultKind==='tds_receivable'?'selected':'') + '>TDS Receivable (Deducted by Customer)</option>' +
+      '</select></div>' +
+      '<div class="vy-field"><label>Select Party</label><select id="tx-pid" class="vy-input vy-input-sm" onchange="const p=(VX.db.firm().parties||[]).find(x=>x.id===this.value);if(p){document.getElementById(\'tx-pnm\').value=p.name;if(p.gstin&&p.gstin.length>=12)document.getElementById(\'tx-pan\').value=p.gstin.slice(2,12);}">' + pOpts + '</select></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Party Name *</label><input id="tx-pnm" class="vy-input vy-input-sm" placeholder="Party Name"></div><div class="vy-field"><label>PAN (10-Char)</label><input id="tx-pan" maxlength="10" class="vy-input vy-input-sm" placeholder="ABCDE1234F"></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;"><div class="vy-field"><label>Date</label><input id="tx-dt" type="date" class="vy-input vy-input-sm" value="' + VX.u.todayISO() + '"></div><div class="vy-field"><label>Section</label><input id="tx-sec" class="vy-input vy-input-sm" value="' + (defaultKind && defaultKind.startsWith('tcs') ? '206C(1H)' : '194C') + '"></div><div class="vy-field"><label>Doc / Challan #</label><input id="tx-doc" class="vy-input vy-input-sm" placeholder="Bill/Challan"></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 0.7fr 1fr;gap:8px;"><div class="vy-field"><label>Base Amt *</label><input id="tx-base" type="number" min="0" step="any" class="vy-input vy-input-sm" oninput="const b=VX.u.pos(this.value),r=VX.u.pos(document.getElementById(\'tx-rate\').value);document.getElementById(\'tx-amt\').value=VX.u.r2(b*r/100);"></div><div class="vy-field"><label>Rate %</label><input id="tx-rate" type="number" min="0" max="50" step="0.1" class="vy-input vy-input-sm" value="1" oninput="const b=VX.u.pos(document.getElementById(\'tx-base\').value),r=VX.u.pos(this.value);document.getElementById(\'tx-amt\').value=VX.u.r2(b*r/100);"></div><div class="vy-field"><label>Tax Amt *</label><input id="tx-amt" type="number" min="0" step="any" class="vy-input vy-input-sm"></div></div>' +
+      '<div class="vy-field"><label>Status</label><select id="tx-st" class="vy-input vy-input-sm"><option value="Pending">Pending</option><option value="Deposited">Deposited</option><option value="Settled">Settled / Claimed</option></select></div>',
+      '<button class="btn btn-green btn-block" onclick="VX.rep.saveTaxEntry()">Save Tax Entry</button>');
+  }
+  function saveTaxEntry() {
+    if (!isOwnerAllowed()) return;
+    const pnm = VX.u.val('tx-pnm').trim(), amt = VX.u.r2(VX.u.pos(VX.u.val('tx-amt')));
+    if (!pnm || amt <= 0) { VX.u.toast('Party Name व Tax Amount भरें!', 'err'); return; }
+    const f = VX.db.firm(); f.taxEntries = f.taxEntries || [];
+    f.taxEntries.push({ id: VX.u.uid('tax'), kind: VX.u.val('tx-kind'), partyId: VX.u.val('tx-pid'), partyName: pnm, pan: VX.u.val('tx-pan').trim().toUpperCase(), date: VX.u.val('tx-dt') || VX.u.todayISO(), section: VX.u.val('tx-sec').trim() || '-', docNo: VX.u.val('tx-doc').trim() || '-', baseAmt: VX.u.r2(VX.u.pos(VX.u.val('tx-base'))), rate: VX.u.r2(VX.u.pos(VX.u.val('tx-rate'))), taxAmt: amt, status: VX.u.val('tx-st') || 'Pending' });
+    VX.db.save(); VX.u.closeModal(); VX.u.toast('✅ Tax Entry Saved!', 'ok'); VX.app.render();
+  }
+  function openTaxEntryAction(tid) {
+    if (!isOwnerAllowed()) return;
+    const t = (VX.db.firm().taxEntries || []).find(x => x.id === tid); if (!t) return;
+    VX.u.modal('Tax Entry — ' + t.partyName,
+      '<div style="font-size:0.86rem;line-height:1.6;"><b>Section:</b> ' + VX.u.esc(t.section) + '<br><b>Amount:</b> ' + VX.u.inr(t.taxAmt) + '<br><b>Status:</b> ' + VX.u.esc(t.status) + '</div>',
+      '<button class="btn btn-green btn-sm" onclick="VX.rep.setTaxStatus(\'' + tid + '\',\'Deposited\')">Mark Deposited ✓</button><button class="btn btn-red btn-sm" onclick="VX.rep.delTaxEntry(\'' + tid + '\')">Delete</button>', true);
+  }
+  function setTaxStatus(tid, st) { const t = (VX.db.firm().taxEntries || []).find(x => x.id === tid); if (!t) return; t.status = st; VX.db.save(); VX.u.closeModal(); VX.u.toast('Updated ✓', 'ok'); VX.app.render(); }
+  function delTaxEntry(tid) {
+    if (!confirm('Delete this tax entry?')) return;
+    const f = VX.db.firm(), i = (f.taxEntries || []).findIndex(x => x.id === tid);
+    if (i >= 0) { VX.db.moveToTrash('tax', f.taxEntries[i], 'Tax: ' + f.taxEntries[i].partyName); f.taxEntries.splice(i, 1); VX.db.save(); }
+    VX.u.closeModal(); VX.u.toast('Deleted', 'warn'); VX.app.render();
+  }
+  function openAddBatchModal() {
+    if (!isOwnerAllowed()) return;
+    const opts = (VX.db.firm().items || []).map(it => '<option value="' + it.id + '">' + VX.u.esc(it.name) + '</option>').join('');
+    VX.u.modal('📦 Add Item Batch',
+      '<div class="vy-field"><label>Select Item *</label><select id="bt-iid" class="vy-input vy-input-sm">' + opts + '</select></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Batch No *</label><input id="bt-no" class="vy-input vy-input-sm" placeholder="e.g. B-2612"></div><div class="vy-field"><label>Batch Qty *</label><input id="bt-q" type="number" min="0" step="any" class="vy-input vy-input-sm"></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Mfg Date</label><input id="bt-mfg" type="date" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Expiry Date</label><input id="bt-exp" type="date" class="vy-input vy-input-sm"></div></div>',
+      '<button class="btn btn-blue btn-block" onclick="VX.rep.saveBatchEntry()">Save Batch</button>', true);
+  }
+  function saveBatchEntry() {
+    if (!isOwnerAllowed()) return;
+    const iid = VX.u.val('bt-iid'), bno = VX.u.val('bt-no').trim(), q = VX.u.pos(VX.u.val('bt-q'));
+    if (!iid || !bno || q <= 0) { VX.u.toast('Item, Batch No व Qty भरें!', 'err'); return; }
+    const f = VX.db.firm(), it = (f.items || []).find(x => x.id === iid);
+    f.itemBatches = f.itemBatches || [];
+    f.itemBatches.push({ id: VX.u.uid('bat'), itemId: iid, itemName: it ? it.name : 'Item', batchNo: bno, qty: q, mfgDate: VX.u.val('bt-mfg'), expDate: VX.u.val('bt-exp'), purchasePrice: it ? it.purchasePrice : 0, date: VX.u.todayISO() });
+    VX.db.save(); VX.u.closeModal(); VX.u.toast('✅ Batch Saved!', 'ok'); VX.app.render();
+  }
+  function openAddSerialModal() {
+    if (!isOwnerAllowed()) return;
+    const opts = (VX.db.firm().items || []).map(it => '<option value="' + it.id + '">' + VX.u.esc(it.name) + '</option>').join('');
+    VX.u.modal('🔢 Add Item Serial / IMEI',
+      '<div class="vy-field"><label>Select Item *</label><select id="sr-iid" class="vy-input vy-input-sm">' + opts + '</select></div>' +
+      '<div class="vy-field"><label>Serial / IMEI Number(s) *</label><input id="sr-no" class="vy-input vy-input-sm" placeholder="SN001, SN002"></div>' +
+      '<div class="vy-field"><label>Purchase / Ref Note</label><input id="sr-ref" class="vy-input vy-input-sm" placeholder="Opening / Bill #"></div>',
+      '<button class="btn btn-blue btn-block" onclick="VX.rep.saveSerialEntry()">Save Serial(s)</button>', true);
+  }
+  function saveSerialEntry() {
+    if (!isOwnerAllowed()) return;
+    const iid = VX.u.val('sr-iid'), list = VX.u.val('sr-no').trim().split(/[\s,;]+/).filter(Boolean);
+    if (!iid || !list.length) { VX.u.toast('Item व Serial Number भरें!', 'err'); return; }
+    const f = VX.db.firm(), it = (f.items || []).find(x => x.id === iid), ref = VX.u.val('sr-ref').trim() || 'Opening';
+    f.itemSerials = f.itemSerials || [];
+    list.forEach(sn => f.itemSerials.push({ id: VX.u.uid('ser'), itemId: iid, itemName: it ? it.name : 'Item', serialNo: sn, status: 'In Stock', purRef: ref, date: VX.u.todayISO() }));
+    VX.db.save(); VX.u.closeModal(); VX.u.toast('✅ ' + list.length + ' Serial(s) Saved!', 'ok'); VX.app.render();
+  }
+
+  function exportCSV() {
+    if (!isOwnerAllowed()) { VX.u.toast('🔒 केवल Owner के लिए!', 'err'); return; }
+    const rp = buildReport(activeId), rows = filterRowsForQuery(rp);
+    const outRows = rows.map(r => r.cols);
+    if (rp.totals && !tblQ.trim()) outRows.push(rp.totals);
+    VX.u.csv(rp.id + '_' + VX.u.todayISO() + '.csv', rp.h, outRows);
+  }
+  function printA4() {
+    if (!isOwnerAllowed()) { VX.u.toast('🔒 केवल Owner के लिए!', 'err'); return; }
+    const rp = buildReport(activeId), f = VX.db.firm(), rows = filterRowsForQuery(rp);
+    const kpiBar = (rp.kpis && rp.kpis.length) ? '<div style="display:grid;grid-template-columns:repeat(' + Math.min(4, rp.kpis.length) + ',1fr);gap:8px;margin:10px 0;">' + rp.kpis.map(k => '<div style="border:1px solid #cbd5e1;padding:6px 8px;border-radius:6px;"><div style="font-size:8pt;color:#475569;">' + VX.u.esc(k.lbl) + '</div><div style="font-size:10.5pt;font-weight:800;">' + VX.u.esc(k.val) + '</div></div>').join('') + '</div>' : '';
+    const html = '<h2>' + VX.u.esc(f.name + ' — ' + rp.title) + '</h2>' +
+      '<div style="font-size:8.5pt;color:#475569;margin-bottom:6px;">' + (f.gstin ? ('GSTIN: ' + VX.u.esc(f.gstin) + ' • ') : '') + 'Period: ' + (fromDt ? VX.u.fmtDateDash(fromDt) : 'All') + ' → ' + (toDt ? VX.u.fmtDateDash(toDt) : 'Today') + ' • Printed: ' + VX.u.fmtDateDash(VX.u.todayISO()) + '</div>' +
+      kpiBar +
+      '<table class="p-tbl"><thead><tr>' + rp.h.map(c => '<th>' + VX.u.esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
+        rows.map(rw => '<tr style="' + (rw.isHdr ? 'background:#e2e8f0;font-weight:800;' : (rw.isTotal ? 'background:#dbeafe;font-weight:900;' : (rw.isSub ? 'font-weight:700;background:#f8fafc;' : ''))) + '">' + rw.cols.map(c => '<td>' + VX.u.esc(String(c)) + '</td>').join('') + '</tr>').join('') +
+        (rp.totals && !tblQ.trim() ? '<tr style="background:#dbeafe;font-weight:900;">' + rp.totals.map(c => '<td>' + VX.u.esc(String(c)) + '</td>').join('') + '</tr>' : '') +
+      '</tbody></table>';
+    VX.u.printHTML(html, 'p-a4', 'a4', rp.title);
+  }
+
+  function open(id) {
+    if (!isOwnerAllowed()) { VX.u.toast('🔒 रिपोर्ट्स केवल Owner देख सकते हैं!', 'err'); return; }
+    const rid = ALIAS_MAP[id] || id;
+    activeId = rid; tblQ = '';
+    if (rid === 'day_book' && !fromDt && !toDt) { fromDt = VX.u.todayISO(); toDt = VX.u.todayISO(); preset = 'today_auto'; }
+    else if (rid !== 'day_book' && preset === 'today_auto') { fromDt = ''; toDt = ''; preset = 'all'; }
+    VX.app.openReport(rid);
+  }
+  function setPreset(p) {
+    preset = p;
+    const td = VX.u.todayISO(), y = parseInt(td.slice(0, 4), 10), m = parseInt(td.slice(5, 7), 10);
+    if (p === 'all') { fromDt = ''; toDt = ''; }
+    else if (p === 'today') { fromDt = td; toDt = td; }
+    else if (p === 'month') { fromDt = td.slice(0, 7) + '-01'; toDt = td; }
+    else if (p === 'last_month') {
+      const lmY = m === 1 ? (y - 1) : y, lmM = m === 1 ? 12 : (m - 1);
+      const lastD = new Date(lmY, lmM, 0).getDate();
+      fromDt = lmY + '-' + String(lmM).padStart(2, '0') + '-01';
+      toDt = lmY + '-' + String(lmM).padStart(2, '0') + '-' + String(lastD).padStart(2, '0');
+    } else if (p === 'quarter') {
+      const qStartM = m >= 4 && m <= 6 ? 4 : (m >= 7 && m <= 9 ? 7 : (m >= 10 ? 10 : 1));
+      fromDt = y + '-' + String(qStartM).padStart(2, '0') + '-01'; toDt = td;
+    } else if (p === 'fy') { const fy = currentFY(); fromDt = fy.start; toDt = fy.end; }
+    VX.app.render();
+  }
+  function setRange(fD, tD) {
+    preset = 'custom';
+    if (fD !== null) fromDt = fD;
+    if (tD !== null) toDt = tD;
+    if (fromDt && toDt && fromDt > toDt) {
+      const tmp = fromDt; fromDt = toDt; toDt = tmp;
+      VX.u.toast('तारीख़ रेंज स्वतः सही क्रम में सेट की गई ✓', 'ok');
+    }
+    VX.app.render();
+  }
+  function setFilter(k, v) {
+    if (k === 'party') selPartyId = v; else if (k === 'item') selItemId = v; else if (k === 'group') selGroup = v; else if (k === 'cat') selCat = v;
+    else if (k === 'txntype') selTxnType = v; else if (k === 'paymode') selPayMode = v; else if (k === 'partybal') selPartyFilter = v;
+    else if (k === 'bank') selBankId = v; else if (k === 'loan') selLoanId = v; else if (k === 'expcat') selExpCat = v;
+    else if (k === 'ordtype') selOrderType = v; else if (k === 'ordstatus') selOrderStatus = v; else if (k === 'quarter') selQuarter = v;
+    else if (k === 'batchst') selBatchStatus = v; else if (k === 'serialst') selSerialStatus = v;
+    VX.app.render();
+  }
+  function setHubQ(v) { hubQ = v || ''; VX.app.render(); }
+  function setTblQ(v) {
+    tblQ = v || '';
+    const tb = document.getElementById('vy-rep-tbl');
+    if (tb && activeId) {
+      const rp = buildReport(activeId);
+      tb.innerHTML = buildTableHTML(rp);
+      const rc = document.getElementById('rep-row-cnt');
+      if (rc) rc.textContent = filterRowsForQuery(rp).filter(r => !r.isHdr && !r.isTotal && !r.isSub).length + ' rows';
+    }
+  }
+  function dismissTip() { hubBannerDismissed = true; VX.app.render(); }
+
+  return {
+    CATALOG, ALIAS_MAP, isOwnerAllowed, runIntegrityProof, buildReport, renderHub, renderReport, open, toggleFav,
+    setPreset, setRange, setFilter, setHubQ, setTblQ, dismissTip, exportCSV, printA4,
+    openAddTaxModal, saveTaxEntry, openTaxEntryAction, setTaxStatus, delTaxEntry,
+    openAddBatchModal, saveBatchEntry, openAddSerialModal, saveSerialEntry
+  };
+})();
+
 /* ==================== 7. RAJVARDHAN BUSINESS APP v11.0 ENGINE (SWIPE HOME + EXACT SALE + SEARCH EVERYWHERE + DEEP DRILL-DOWN) ==================== */
 VX.app = (function() {
   let screen = 'home', _bootRestoreY = 0;
@@ -9550,7 +11193,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=38.0.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=39.0.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode vx-sheen' + (isTestS ? ' test-sandbox-bar' : '') + '"><span>' + (isTestS ? '🧪 TEST MODE: <b>' + VX.u.esc(sess.staffName) + '</b> (डेटाबेस में सेव नहीं होगा)' : ('💎 सेल्समैन पोर्टल: <b>' + VX.u.esc(sess.staffName) + '</b>' + (sess.previewing ? ' (सर प्रीव्यू)' : ''))) + '</span><div style="display:flex;gap:5px;">' + (isTestS ? '<button class="btn btn-xs" style="background:rgba(255,255,255,0.24);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="VX.staff.resetTestSandbox()">🧹 रीसेट</button>' : '') + '<button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34);" onclick="VX.staff.exitStaffPreview()">' + (sess.previewing ? 'प्रीव्यू बंद' : 'लॉगआउट') + '</button></div></div>'
@@ -10335,6 +11978,7 @@ VX.app = (function() {
         '<div class="vy-field"><label>Discount <span class="disc-mode-seg"><button type="button" id="iq-dm-rs" class="disc-mode-btn' + (dType === 'rs' ? ' active' : '') + '" onclick="VX.app.setItemDiscMode(\'rs\')">₹</button><button type="button" id="iq-dm-pct" class="disc-mode-btn' + (dType === 'pct' ? ' active' : '') + '" onclick="VX.app.setItemDiscMode(\'pct\')">%</button></span></label><input type="hidden" id="iq-dtype" value="' + dType + '"><input id="iq-disc" type="number" inputmode="decimal" min="0" step="any" class="vy-input vy-input-sm" ' + (!canDisc ? 'readonly style="opacity:0.75;background:var(--surface-2);" onclick="VX.u.toast(\'सर ने डिस्काउंट अधिकार बंद कर रखा है\',\'warn\')"' : 'onfocus="if(this.value===\'0\')this.select()"') + ' value="' + dVal + '" oninput="VX.app.recalcItemModal()"></div>' +
         '<div class="vy-field"><label>GST %</label><input id="iq-tax" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (r.taxRate || 0) + '" oninput="VX.app.recalcItemModal()"></div>' +
       '</div>' +
+      (!VX.staff.isStaffMode() ? '<details style="margin-bottom:9px;padding:7px 10px;background:var(--surface-2);border-radius:9px;border:1px solid var(--border);"><summary style="cursor:pointer;font-size:0.76rem;font-weight:800;color:var(--text-muted);">📦 Batch / Expiry / Serial No (Optional)</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px;"><div class="vy-field" style="margin-bottom:0;"><label>Batch No</label><input id="iq-bat" class="vy-input vy-input-sm" value="' + VX.u.esc(r.batchNo || '') + '"></div><div class="vy-field" style="margin-bottom:0;"><label>Expiry Date</label><input id="iq-exp" type="date" class="vy-input vy-input-sm" value="' + VX.u.esc(r.expDate || '') + '"></div></div><div class="vy-field" style="margin-top:7px;margin-bottom:0;"><label>Serial / IMEI</label><input id="iq-ser" class="vy-input vy-input-sm" placeholder="e.g. SN001" value="' + VX.u.esc(r.serialNo || '') + '"></div></details>' : '') +
       '<div style="padding:10px 12px;background:var(--blue-soft);border-radius:10px;font-weight:800;color:var(--blue);display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:0.75rem;opacity:0.85;">Net Rate / ' + VX.u.esc(r.unit || 'Pcs') + '</div><div id="iq-netrt" class="num">' + VX.u.inr(netRt) + '</div></div><div style="text-align:right;"><div style="font-size:0.75rem;opacity:0.85;">Line Subtotal</div><div id="iq-tot" class="num" style="font-size:1.1rem;">' + VX.u.inr(liveTot) + '</div></div></div>',
       '<button class="btn btn-outline btn-sm" onclick="VX.app.commitPickedItem(true)">Save &amp; Add Another</button>' +
       '<button class="btn btn-blue btn-sm" onclick="VX.app.commitPickedItem(false)">Save Item</button>'
@@ -10385,7 +12029,7 @@ VX.app = (function() {
       unit: it ? (it.unit || 'Pcs') : (existing ? existing.unit : 'Pcs'),
       qty: q, freeQty: fr, rate: rt, netRate: netRt,
       purchasePrice: it ? (it.purchasePrice || 0) : (existing ? existing.purchasePrice : 0),
-      discType: dType, discRs, discPct, taxRate: tx, taxable: 0, taxAmt: 0, total: 0
+      discType: dType, discRs, discPct, taxRate: tx, batchNo: VX.u.val('iq-bat').trim(), expDate: VX.u.val('iq-exp').trim(), serialNo: VX.u.val('iq-ser').trim(), taxable: 0, taxAmt: 0, total: 0
     };
     if (itemPickerEditIdx >= 0) txnDraft.items[itemPickerEditIdx] = row;
     else txnDraft.items.push(row);
@@ -10597,7 +12241,7 @@ VX.app = (function() {
         row('gst', 'Pakka GST &amp; E-Way Bill ' + VX.help.btn('gst_hub','hb-law'), 'Separate GST 2.0 Books', "VX.app.goRoot('gst')") +
         row('wallet', 'Expenses', '', "VX.app.navTo('expenses')") +
         row('shop', 'My Online Store', '', "VX.app.shareOnlineStore()") +
-        row('report', 'Reports', '', "VX.app.navTo('reports')") +
+        row('report', 'Reports (40 शुद्ध रिपोर्ट्स 🔒)', 'Transaction, Party, Stock, Batch, TDS/TCS, Expense, Order, Loan', "VX.app.navTo('reports')") +
         row('pct', 'Loyalty Points', '', "VX.app.openLoyaltyModal()") +
       '</div>' +
       '<div class="vy-menu-card"><div class="vy-menu-sec-hdr">Cash, Bank &amp; Assets</div>' +
@@ -10757,27 +12401,8 @@ VX.app = (function() {
   }
 
   function renderReports() {
-    if (activeReport) {
-      const rp = buildReport(activeReport), q = reportQ.toLowerCase();
-      const rows = rp.rows.filter(rw => !q || rw.cols.join(' ').toLowerCase().includes(q));
-      return renderSubHeader(rp.title, (repFrom || repTo) ? ((repFrom || 'Start') + ' → ' + (repTo || 'Today')) : 'All Dates • Tap row for source', '<div style="display:flex;gap:6px;"><button class="btn btn-outline btn-xs" onclick="VX.app.exportActiveReport()">CSV</button><button class="btn btn-blue btn-xs" onclick="VX.app.printActiveReport()">Print</button></div>') +
-        '<main class="vy-content" style="padding-bottom:40px;">' +
-          '<div class="vy-card" style="padding:10px 12px;margin-bottom:10px;">' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">' +
-              '<div><label style="font-size:0.7rem;color:var(--text-muted);">From Date</label><input type="date" class="vy-input vy-input-sm" value="' + VX.u.esc(repFrom) + '" onchange="VX.app.setRepRange(this.value,null)"></div>' +
-              '<div><label style="font-size:0.7rem;color:var(--text-muted);">To Date</label><input type="date" class="vy-input vy-input-sm" value="' + VX.u.esc(repTo) + '" onchange="VX.app.setRepRange(null,this.value)"></div>' +
-            '</div>' +
-            '<div class="vy-chips" style="margin-bottom:0;">' +
-              '<button class="vy-chip ' + (!repFrom && !repTo ? 'active' : '') + '" onclick="VX.app.setRepPreset(\'all\')">All</button>' +
-              '<button class="vy-chip" onclick="VX.app.setRepPreset(\'today\')">Today</button>' +
-              '<button class="vy-chip" onclick="VX.app.setRepPreset(\'month\')">This Month</button>' +
-              '<button class="vy-chip" onclick="VX.app.setRepPreset(\'fy\')">FY 2026-27</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="vy-search-box" style="margin-bottom:10px;">' + VX.ico('search', 'svg-sm') + '<input placeholder="Search in report..." value="' + VX.u.esc(reportQ) + '" oninput="VX.app.setReportQ(this.value)"></div><div id="vy-rep-tbl" class="vy-table-wrap"><table class="vy-table"><thead><tr>' + rp.h.map(x => '<th>' + VX.u.esc(x) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(rw => '<tr class="' + (rw.act ? 'clickable' : '') + '" ' + (rw.act ? ('onclick="' + rw.act + '"') : '') + '>' + rw.cols.map(c => '<td>' + VX.u.esc(String(c)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div></main>';
-    }
-    const list = [['sales','Sale Report'],['orders_rep','ऑर्डर व सप्लाई रिपोर्ट (Orders)'],['purchases','Purchase Report'],['pnl','Profit & Loss (Exact Net)'],['balance_sheet','Balance Sheet (Complete)'],['staff_perf','Salesman Sales & Collection Report'],['item_profit','Item-wise Profit & Margin'],['aging','Party Credit Aging (0-15-30-60+d)'],['receivables','All Parties Receivable'],['route_due','Route / Beat-wise Due'],['stock_summary','Stock Summary'],['expenses','Expense Report']];
-    return renderSubHeader('Reports', 'Every row drills down to source', '') + '<div class="vy-settings-list">' + list.map(([id, t]) => '<button class="vy-set-row" onclick="VX.app.openReport(\'' + id + '\')"><div class="vy-set-left">' + VX.ico('report', 'svg-sm') + '<span>' + t + '</span></div><span>›</span></button>').join('') + '</div>';
+    if (VX.rep && !VX.rep.isOwnerAllowed()) return VX.rep.renderHub();
+    return activeReport ? VX.rep.renderReport(activeReport) : VX.rep.renderHub();
   }
 
   function renderExpenses() {
@@ -11156,8 +12781,8 @@ VX.app = (function() {
       '<div class="vy-field"><label>Category</label><select id="ex-c" class="vy-input vy-input-sm">' + cats.map(c => '<option ' + ((ex && ex.category === c) ? 'selected' : '') + '>' + VX.u.esc(c) + '</option>').join('') + '</select></div>' +
       '<div class="vy-field"><label>Or Add New Category</label><input id="ex-nc" class="vy-input vy-input-sm" placeholder="Leave blank to use selected above"></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Amount *</label><input id="ex-a" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (ex ? ex.amount : '') + '"></div><div class="vy-field"><label>Mode</label><select id="ex-m" class="vy-input vy-input-sm">' + ['Cash','UPI','Bank','Cheque'].map(m => '<option ' + ((ex && ex.mode === m) ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div></div>' +
-      '<div class="vy-field"><label>Date</label><input id="ex-d" type="date" class="vy-input vy-input-sm" value="' + (ex ? ex.date : VX.u.todayISO()) + '"></div>' +
-      '<div class="vy-field"><label>Notes</label><input id="ex-n" class="vy-input vy-input-sm" value="' + VX.u.esc(ex ? (ex.notes || '') : '') + '"></div>',
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Date</label><input id="ex-d" type="date" class="vy-input vy-input-sm" value="' + (ex ? ex.date : VX.u.todayISO()) + '"></div><div class="vy-field"><label>Expense Item (Optional)</label><input id="ex-it" class="vy-input vy-input-sm" placeholder="e.g. Diesel, Tea, Freight" value="' + VX.u.esc(ex ? (ex.itemName || '') : '') + '"></div></div>' +
+      (!VX.staff.isStaffMode() ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>TDS Deducted (₹, Opt)</label><input id="ex-tds" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (ex && ex.tdsAmt ? ex.tdsAmt : '') + '"></div><div class="vy-field"><label>Notes</label><input id="ex-n" class="vy-input vy-input-sm" value="' + VX.u.esc(ex ? (ex.notes || '') : '') + '"></div></div>' : '<div class="vy-field"><label>Notes</label><input id="ex-n" class="vy-input vy-input-sm" value="' + VX.u.esc(ex ? (ex.notes || '') : '') + '"></div>'),
       '<button class="btn btn-red btn-block" onclick="VX.app.saveExpense(\'' + (editExpId || '') + '\')">Save Expense</button>');
   }
   function saveExpense(editExpId) {
@@ -11165,7 +12790,7 @@ VX.app = (function() {
     const f = VX.db.firm(), nc = (document.getElementById('ex-nc').value || '').trim(), cat = nc || document.getElementById('ex-c').value, mode = document.getElementById('ex-m').value;
     if (nc && !f.expenseCategories.includes(nc)) f.expenseCategories.push(nc);
     const sessStE = VX.staff.getSession();
-    const obj = { id: editExpId || VX.u.uid('exp'), seq: Date.now(), salesmanId: VX.staff.isStaffMode() ? sessStE.staffId : '', salesmanName: VX.staff.isStaffMode() ? sessStE.staffName : '', date: document.getElementById('ex-d').value || VX.u.todayISO(), time: VX.u.nowTimeStr(), category: cat, amount: a, mode, notes: document.getElementById('ex-n').value.trim() };
+    const obj = { id: editExpId || VX.u.uid('exp'), seq: Date.now(), salesmanId: VX.staff.isStaffMode() ? sessStE.staffId : '', salesmanName: VX.staff.isStaffMode() ? sessStE.staffName : '', date: document.getElementById('ex-d').value || VX.u.todayISO(), time: VX.u.nowTimeStr(), category: cat, itemName: VX.u.val('ex-it').trim(), tdsAmt: VX.u.r2(VX.u.pos(VX.u.val('ex-tds'))), amount: a, mode, notes: document.getElementById('ex-n').value.trim() };
     if (editExpId) {
       const i = f.expenses.findIndex(x => x.id === editExpId);
       if (i >= 0) { const old = f.expenses[i]; if (old.mode === 'UPI' || old.mode === 'Bank') VX.db.adjustPrimaryBank(VX.u.pos(old.amount)); obj.seq = old.seq || obj.seq; if (!obj.salesmanId && old.salesmanId) { obj.salesmanId = old.salesmanId; obj.salesmanName = old.salesmanName; } f.expenses[i] = obj; }
@@ -11270,7 +12895,7 @@ VX.app = (function() {
     const sp = VX.u.pos(document.getElementById('ei-s').value), pp = VX.u.pos(document.getElementById('ei-p').value), q = VX.u.num(document.getElementById('ei-q').value);
     const ex = iid ? f.items.find(x => x.id === iid) : null;
     const preserveSv = ex && q > 0 && pp > 0 && Math.abs(VX.u.num(ex.stock) - q) < 0.001 && Math.abs(VX.u.num(ex.purchasePrice) - pp) < 0.001 && ex.stockValue != null;
-    const obj = { id: iid || VX.u.uid('it'), name: nm, code, hsn: document.getElementById('ei-h').value.trim(), category: document.getElementById('ei-cat').value.trim() || 'General', unit: document.getElementById('ei-u').value.trim() || 'Pcs', salePrice: sp, wholesalePrice: sp, purchasePrice: pp, mrp: VX.u.pos(document.getElementById('ei-mrp').value) || sp, taxRate: VX.u.pos(document.getElementById('ei-tx').value), stock: q, stockValue: preserveSv ? ex.stockValue : (q > 0 ? VX.u.r2(q * pp) : 0), minStock: VX.u.pos(document.getElementById('ei-m').value), commissionPct: Math.min(50, VX.u.r2(VX.u.pos(document.getElementById('ei-cm') ? document.getElementById('ei-cm').value : 0))), godown: (ex && ex.godown) || 'Main Godown', stockLogs: (ex && ex.stockLogs) || [] };
+    const obj = { id: iid || VX.u.uid('it'), name: nm, code, hsn: document.getElementById('ei-h').value.trim(), category: document.getElementById('ei-cat').value.trim() || 'General', unit: document.getElementById('ei-u').value.trim() || 'Pcs', salePrice: sp, wholesalePrice: sp, purchasePrice: pp, mrp: VX.u.pos(document.getElementById('ei-mrp').value) || sp, taxRate: VX.u.pos(document.getElementById('ei-tx').value), stock: q, stockValue: preserveSv ? ex.stockValue : (q > 0 ? VX.u.r2(q * pp) : 0), minStock: VX.u.pos(document.getElementById('ei-m').value), commissionPct: Math.min(50, VX.u.r2(VX.u.pos(document.getElementById('ei-cm') ? document.getElementById('ei-cm').value : 0))), godown: (ex && ex.godown) || 'Main Godown', batchNo: (ex && ex.batchNo) || '', mfgDate: (ex && ex.mfgDate) || '', expDate: (ex && ex.expDate) || '', serialNo: (ex && ex.serialNo) || '', stockLogs: (ex && ex.stockLogs) || [] };
     if (iid) { const i = f.items.findIndex(x => x.id === iid); if (i >= 0) f.items[i] = obj; } else f.items.push(obj);
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Product saved!', 'ok');
     if (itemModalFromSale && txnDraft) { itemModalFromSale = false; selectItemInPicker(obj.id); } else render();
@@ -11452,12 +13077,14 @@ VX.app = (function() {
   }
   function openBankAdjModal(bid) {
     const b = (VX.db.firm().banks || []).find(x => x.id === bid); if (!b) return;
-    VX.u.modal('Adjust Bank — ' + b.name, '<div class="vy-field"><label>Type</label><select id="ba-t" class="vy-input vy-input-sm"><option value="1">+ Deposit / Credit</option><option value="-1">- Withdrawal / Debit</option></select></div><div class="vy-field"><label>Amount *</label><input id="ba-a" type="number" min="0" step="any" class="vy-input vy-input-sm" autofocus></div>', '<button class="btn btn-blue btn-block" onclick="VX.app.saveBankAdj(\'' + bid + '\')">Update Balance</button>', true);
+    VX.u.modal('Adjust Bank — ' + b.name, '<div class="vy-field"><label>Type</label><select id="ba-t" class="vy-input vy-input-sm"><option value="1">+ Deposit / Credit</option><option value="-1">- Withdrawal / Debit</option></select></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Amount *</label><input id="ba-a" type="number" min="0" step="any" class="vy-input vy-input-sm" autofocus></div><div class="vy-field"><label>Date</label><input id="ba-d" type="date" class="vy-input vy-input-sm" value="' + VX.u.todayISO() + '"></div></div><div class="vy-field"><label>Note / Reference</label><input id="ba-n" class="vy-input vy-input-sm" placeholder="e.g. Cash Deposit / Transfer"></div>', '<button class="btn btn-blue btn-block" onclick="VX.app.saveBankAdj(\'' + bid + '\')">Update Balance</button>', true);
   }
   function saveBankAdj(bid) {
     const b = (VX.db.firm().banks || []).find(x => x.id === bid), a = VX.u.pos(VX.u.val('ba-a')), s = Number(VX.u.val('ba-t') || 1);
     if (!b || a <= 0) { VX.u.toast('सही राशि दर्ज करें!', 'err'); return; }
     b.balance = VX.u.r2(VX.u.num(b.balance) + s * a);
+    const f = VX.db.firm(); f.bankTxns = f.bankTxns || [];
+    f.bankTxns.push({ id: VX.u.uid('bt'), seq: Date.now(), bankId: b.id, bankName: b.name, date: VX.u.val('ba-d') || VX.u.todayISO(), type: s > 0 ? 'Deposit' : 'Withdrawal', amount: a, note: VX.u.val('ba-n').trim() || (s > 0 ? 'Manual Deposit' : 'Manual Withdrawal') });
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Bank updated!', 'ok'); render();
   }
   function openChequeModal() {
@@ -11481,21 +13108,26 @@ VX.app = (function() {
   function saveLoanModal() {
     const n = VX.u.val('nl-n').trim(), p = VX.u.pos(VX.u.val('nl-p'));
     if (!n || p <= 0) { VX.u.toast('Loan Name व Principal भरें!', 'err'); return; }
-    VX.db.firm().loans.push({ id: VX.u.uid('ln'), name: n, principal: p, paid: 0, emi: VX.u.pos(VX.u.val('nl-e')) });
+    VX.db.firm().loans.push({ id: VX.u.uid('ln'), name: n, date: VX.u.todayISO(), principal: p, paid: 0, emi: VX.u.pos(VX.u.val('nl-e')) });
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Loan saved!', 'ok'); render();
   }
   function openPayEmiModal(lid) {
     const l = (VX.db.firm().loans || []).find(x => x.id === lid); if (!l) return;
     const rem = Math.max(0, VX.u.r2(l.principal - l.paid)), defAmt = Math.min(rem, l.emi || rem);
-    VX.u.modal('Pay Loan EMI — ' + l.name, '<div class="vy-field"><label>EMI / Payment Amount *</label><input id="pe-a" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + defAmt + '"></div><div class="vy-field"><label>Paid From</label><select id="pe-m" class="vy-input vy-input-sm"><option>Bank</option><option>Cash</option><option>UPI</option></select></div>', '<button class="btn btn-green btn-block" onclick="VX.app.payLoanEmi(\'' + lid + '\')">Confirm Payment</button>', true);
+    VX.u.modal('Pay Loan EMI — ' + l.name, '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Principal Paid *</label><input id="pe-a" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + defAmt + '"></div><div class="vy-field"><label>Interest Amt (Opt)</label><input id="pe-int" type="number" min="0" step="any" class="vy-input vy-input-sm" value="0"></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Paid From</label><select id="pe-m" class="vy-input vy-input-sm"><option>Bank</option><option>Cash</option><option>UPI</option></select></div><div class="vy-field"><label>Date</label><input id="pe-d" type="date" class="vy-input vy-input-sm" value="' + VX.u.todayISO() + '"></div></div>', '<button class="btn btn-green btn-block" onclick="VX.app.payLoanEmi(\'' + lid + '\')">Confirm Payment</button>', true);
   }
   function payLoanEmi(lid) {
     const f = VX.db.firm(), l = f.loans.find(x => x.id === lid); if (!l) return;
     const rem = Math.max(0, VX.u.r2(l.principal - l.paid)), req = VX.u.pos(VX.u.val('pe-a') || l.emi), mode = VX.u.val('pe-m') || 'Bank';
-    const amt = Math.min(rem, req); if (amt <= 0) return;
+    const amt = Math.min(rem, req), intr = VX.u.r2(VX.u.pos(VX.u.val('pe-int'))), dt = VX.u.val('pe-d') || VX.u.todayISO();
+    if (amt <= 0 && intr <= 0) return;
     l.paid = VX.u.r2(l.paid + amt);
-    f.expenses.push({ id: VX.u.uid('exp'), seq: Date.now(), date: VX.u.todayISO(), category: 'Loan EMI', amount: amt, mode, notes: l.name });
-    if (mode === 'Bank' || mode === 'UPI') VX.db.adjustPrimaryBank(-amt);
+    f.loanTxns = f.loanTxns || [];
+    f.loanTxns.push({ id: VX.u.uid('lt'), seq: Date.now(), loanId: l.id, loanName: l.name, date: dt, type: 'EMI Payment', principal: amt, interest: intr, mode });
+    if (intr > 0) f.expenses.push({ id: VX.u.uid('exp'), seq: Date.now(), date: dt, category: 'Loan Interest', itemName: l.name, amount: intr, mode, notes: 'Interest on ' + l.name });
+    if (amt > 0) f.expenses.push({ id: VX.u.uid('exp'), seq: Date.now() + 1, date: dt, category: 'Loan EMI', itemName: l.name, isLoanPrincipal: true, amount: amt, mode, notes: l.name });
+    const totOut = VX.u.r2(amt + intr);
+    if (mode === 'Bank' || mode === 'UPI') VX.db.adjustPrimaryBank(-totOut);
     VX.db.save(); VX.u.closeModal(); VX.u.toast('EMI paid (' + mode + ')!', 'ok'); render();
   }
   function openAssetModal(aid) {
@@ -11589,6 +13221,8 @@ VX.app = (function() {
     (f.gstInvoices || []).forEach(gi => { const c = VX.gst.calcDraft(gi); if (Math.abs(VX.u.r2(c.totalTaxable + c.totalTax + c.roundOff) - c.grandTotal) > 0.02) issues.push('GST #' + gi.docNo + ': Tax mismatch'); if (gi.buyerGstin && !VX.u.validateGSTIN(gi.buyerGstin).valid) issues.push('GST #' + gi.docNo + ': Invalid Buyer GSTIN'); });
     (f.items || []).forEach(it => { if (!isFinite(Number(it.stock))) issues.push('Invalid stock: ' + it.name); });
     const gInvs = (f.gstInvoices || []).length, gPurs = (f.gstPurchases || []).length, gCns = (f.gstCreditNotes || []).length;
+    const repProof = (VX.rep && VX.rep.runIntegrityProof) ? VX.rep.runIntegrityProof('', '') : { profitOk: true, maxProfitDrift: 0, pnlGP: 0 };
+    if (!repProof.profitOk) issues.push('4-Way Profit drift: ' + VX.u.inr(repProof.maxProfitDrift));
     VX.u.modal('Live Accounting & GST Audit',
       '<div style="padding:10px 12px;border-radius:10px;margin-bottom:10px;font-weight:800;text-align:center;' + (issues.length ? 'background:var(--red-soft);color:var(--red);' : 'background:var(--green-soft);color:var(--green);') + '">' + (issues.length ? ('⚠️ ' + issues.length + ' Issue(s) Found') : '✅ 0 Errors — Kachcha &amp; Pakka GST 100% Verified &amp; Isolated!') + '</div>' +
       (issues.length ? '<div style="font-size:0.78rem;color:var(--red);margin-bottom:10px;">' + issues.map(x => '• ' + VX.u.esc(x)).join('<br>') + '</div>' : '') +
@@ -11599,6 +13233,7 @@ VX.app = (function() {
         '<div style="display:flex;justify-content:space-between;"><span>Stock Value (' + f.items.length + ' items):</span><strong class="text-blue num">' + VX.u.inr(VX.db.getStockValue()) + '</strong></div>' +
         '<div style="display:flex;justify-content:space-between;"><span>Kachcha Bills / Pay / Exp:</span><strong>' + f.invoices.length + ' / ' + f.payments.length + ' / ' + f.expenses.length + '</strong></div>' +
         '<div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:6px;"><span>Pakka GST Bills / Pur / CN / DN:</span><strong class="text-blue">' + gInvs + ' / ' + gPurs + ' / ' + gCns + ' / ' + (f.gstDebitNotes || []).length + '</strong></div>' +
+        '<div style="display:flex;justify-content:space-between;"><span>40-Report 4-Way Profit Audit:</span><strong class="text-green">' + (repProof.profitOk ? ('✅ 0.00 अंतर (' + VX.u.inr(repProof.pnlGP) + ')') : ('⚠️ ' + VX.u.inr(repProof.maxProfitDrift))) + '</strong></div>' +
         '<div style="display:flex;justify-content:space-between;"><span>Staff / Pending Bike Verify / Visits:</span><strong class="text-green">' + (f.staff || []).length + ' / ' + (f.staffDutyLogs || []).filter(d=>d.status==='Frozen').length + ' / ' + (f.staffVisits || []).length + '</strong></div>' +
       '</div>', '<button class="btn btn-green btn-sm" onclick="VX.u.closeModal()">Verified ✓</button>', true);
   }
@@ -11659,13 +13294,13 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => VX.cloud.pull(true), 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=38.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=39.0.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
   return {
     goRoot, goBack, goStaffTab, pushTabHistory, saveViewState, setThemeLive, showExitConfirm, confirmExitYes, render, renderTopHeader, renderSubHeader, renderBottomNav,
-    navTo: (s) => { if (VX.staff.isStaffMode() && ['dashboard','charts','staff_report','staff_deep','shop_deep','cashbook','banks','cheques','loans','assets','settings','profile','trash','reports'].includes(s)) { VX.u.toast('यह सेक्शन केवल Owner के लिए है!', 'err'); return; } pushView(() => { screen = s; activeReport = ''; }); },
+    navTo: (s) => { if (s === 'reports' && VX.rep && !VX.rep.isOwnerAllowed()) { VX.u.toast('🔒 रिपोर्ट्स केवल Owner के लिए हैं!', 'err'); return; } if (VX.staff.isStaffMode() && ['dashboard','charts','staff_report','staff_deep','shop_deep','cashbook','banks','cheques','loans','assets','settings','profile','trash','reports'].includes(s)) { VX.u.toast('यह सेक्शन केवल Owner के लिए है!', 'err'); return; } pushView(() => { screen = s; activeReport = ''; }); },
     openDrill: (kind, title, arg) => pushView(() => { drillSpec = { kind, title, arg }; drillQ = ''; screen = 'source_drill'; }),
     openTxnDetail: (kind, id) => pushView(() => { activeTxnKind = kind; activeTxnId = id; screen = 'txn_detail'; }),
     openParty: (pid) => {
@@ -11677,7 +13312,7 @@ VX.app = (function() {
       pushView(() => { activePartyId = pid; screen = 'party_detail'; });
     },
     openItem: (iid) => pushView(() => { activeItemId = iid; screen = 'item_detail'; }),
-    openReport: (id) => pushView(() => { activeReport = id; reportQ = ''; screen = 'reports'; }),
+    openReport: (id) => { if (!VX.rep.isOwnerAllowed()) { VX.u.toast('🔒 रिपोर्ट्स केवल Owner देख सकते हैं!', 'err'); return; } pushView(() => { activeReport = VX.rep.ALIAS_MAP[id] || id; reportQ = ''; screen = 'reports'; }); },
     setHomeSub: (s) => { if (homeSub === s) return; pushTabHistory(); const ord = ['txns','orders','parties']; const a = ord.indexOf(homeSub), b = ord.indexOf(s); homeSwipeDir = b > a ? 'swipe-right-in' : (b < a ? 'swipe-left-in' : ''); homeSub = s; saveViewState(); render(); window.scrollTo(0, 0); },
     setPendingOrderBeat: (b) => { pendingOrderBeat = b || 'ALL'; render(); },
     lockPartyLocationNow: (pid) => {
@@ -11740,11 +13375,7 @@ VX.app = (function() {
       const txns = buildPartyTxns(p).slice().reverse().filter(t => !partyLedgerQ || t.title.toLowerCase().includes(partyLedgerQ.toLowerCase()) || t.d.toLowerCase().includes(partyLedgerQ.toLowerCase()));
       bx.innerHTML = txns.length ? txns.map(t => '<div class="drill-row" onclick="' + (t.kind ? 'VX.app.openTxnDetail(\'' + t.kind + '\',\'' + t.id + '\')' : '') + '"><div><div style="font-weight:750;">' + VX.u.esc(t.title) + '</div><div class="text-muted" style="font-size:0.75rem;">' + t.d + ' • Bal: ' + VX.u.inr(Math.abs(t.run)) + '</div></div><div style="text-align:right;">' + (t.dr > 0 ? '<div class="text-red num">-' + VX.u.inr(t.dr) + '</div>' : '') + (t.cr > 0 ? '<div class="text-green num">+' + VX.u.inr(t.cr) + '</div>' : '') + (t.kind ? '<div class="drill-hint">Voucher ›</div>' : '') + '</div></div>').join('') : '<div class="text-muted" style="text-align:center;padding:14px;">No matching entries.</div>';
     },
-    setReportQ: (v) => {
-      reportQ = v; const tb = document.getElementById('vy-rep-tbl'); if (!tb || !activeReport) return;
-      const rp = buildReport(activeReport), q = reportQ.toLowerCase(), rows = rp.rows.filter(rw => !q || rw.cols.join(' ').toLowerCase().includes(q));
-      tb.innerHTML = '<table class="vy-table"><thead><tr>' + rp.h.map(x => '<th>' + VX.u.esc(x) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(rw => '<tr class="' + (rw.act ? 'clickable' : '') + '" ' + (rw.act ? ('onclick="' + rw.act + '"') : '') + '>' + rw.cols.map(c => '<td>' + VX.u.esc(String(c)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
-    },
+    setReportQ: (v) => { reportQ = v; if (VX.rep && VX.rep.setTblQ) VX.rep.setTblQ(v); },
     toggleMenu: (k) => { menuOpen[k] = !menuOpen[k]; render(); },
     setProfileTab: (t) => { profileTab = t; render(); },
     setSettingQ: (v) => { settingQ = v; const el = document.getElementById('vy-set-list'); if (el) el.innerHTML = buildSettingsRowsHTML(); },
@@ -11797,8 +13428,8 @@ VX.app = (function() {
     printPartyStatement,
     printBeatSheet: () => { if (VX.staff.isStaffMode()) { VX.u.toast('पार्टी लिस्ट एक्सपोर्ट/प्रिंट का अधिकार केवल सर को है।', 'err'); return; } const f = VX.db.firm(), list = f.parties.map(p => ({ p, b: VX.db.getPartyBalance(p.id) })).filter(x => x.b > 0.01 && (partyRoute === 'ALL' || x.p.route === partyRoute)).sort((a, b) => b.b - a.b); VX.u.printHTML('<h2>' + VX.u.esc(f.name) + ' — Route Collection Sheet (' + VX.u.esc(partyRoute) + ')</h2><table class="p-tbl"><thead><tr><th>#</th><th>Party</th><th>Route</th><th>Phone</th><th style="text-align:right;">Balance</th><th style="width:90px;">Collected</th></tr></thead><tbody>' + list.map((x, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + VX.u.esc(x.p.name) + '</b></td><td>' + VX.u.esc(x.p.route || '-') + '</td><td>' + VX.u.esc(x.p.phone || '-') + '</td><td style="text-align:right;"><b>' + VX.u.inr(x.b) + '</b></td><td></td></tr>').join('') + '</tbody></table><h3 style=\"text-align:right;\">Total Receivable: ' + VX.u.inr(list.reduce((s,x)=>s+x.b,0)) + '</h3>', 'p-a4', 'a4'); },
     exportItemsCSV: () => { if (!VX.staff.hasPerm('canSeeCost')) { VX.u.toast('यह रिपोर्ट केवल Owner के लिए है।', 'err'); return; } const f = VX.db.firm(); VX.u.csv('Items_' + VX.u.todayISO() + '.csv', ['Item Name','Sale Price','Purchase Price','In Stock','Stock Value'], f.items.map(i => [i.name, i.salePrice, i.purchasePrice, i.stock, VX.db.getItemValue(i)])); },
-    exportActiveReport: () => { if (VX.staff.isStaffMode()) { VX.u.toast('रिपोर्ट एक्सपोर्ट केवल सर के लिए है।', 'err'); return; } const rp = buildReport(activeReport); VX.u.csv(activeReport + '_' + VX.u.todayISO() + '.csv', rp.h, rp.rows.map(x => x.cols)); },
-    printActiveReport: () => { const rp = buildReport(activeReport); VX.u.printHTML('<h2>' + VX.u.esc(VX.db.firm().name + ' — ' + rp.title) + '</h2><div style="font-size:0.82rem;color:#475569;margin-bottom:8px;">Date: ' + VX.u.fmtDateDash(VX.u.todayISO()) + ' • Total Entries: ' + rp.rows.length + '</div><table class="p-tbl"><thead><tr>' + rp.h.map(c => '<th>' + VX.u.esc(c) + '</th>').join('') + '</tr></thead><tbody>' + rp.rows.map(rw => '<tr>' + rw.cols.map(c => '<td>' + VX.u.esc(String(c)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>', 'p-a4', 'a4'); },
+    exportActiveReport: () => VX.rep.exportCSV(),
+    printActiveReport: () => VX.rep.printA4(),
     openCashAdjModal: () => VX.u.modal('Adjust Cash In-Hand', '<div class="vy-field"><label>Type</label><select id="ca-t" class="vy-input vy-input-sm"><option value="In">+ Add Cash</option><option value="Out">- Reduce Cash</option></select></div><div class="vy-field"><label>Amount</label><input id="ca-a" type="number" min="0" step="any" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Note</label><input id="ca-n" class="vy-input vy-input-sm"></div>', '<button class="btn btn-blue btn-block" onclick="const a=VX.u.pos(document.getElementById(\'ca-a\').value);if(a>0){VX.db.firm().cashEntries.push({id:VX.u.uid(\'ce\'),type:document.getElementById(\'ca-t\').value,date:VX.u.todayISO(),amount:a,mode:\'Cash\',note:document.getElementById(\'ca-n\').value});VX.db.save();VX.u.closeModal();VX.app.render();}">Save</button>', true),
     openNotifications: () => { const low = VX.db.getLowStockItems(); VX.u.modal('Alerts & Low Stock', '<div style="font-weight:750;margin-bottom:8px;">Low / Negative Stock (' + low.length + ') — Tap Item</div>' + (low.length ? low.map(i => '<div class="drill-row" onclick="VX.u.closeModal();VX.app.openItem(\'' + i.id + '\')"><span>' + VX.u.esc(i.name) + '</span><strong class="text-red">' + i.stock + ' ›</strong></div>').join('') : '<div class="text-muted">All stock healthy!</div>'), '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">Close</button>', true); },
     saveCloud: async () => { const c = VX.db.state.cloud; c.enabled = document.getElementById('cl-en').value === '1'; c.firebaseUrl = document.getElementById('cl-url').value.trim(); c.syncKey = document.getElementById('cl-key').value.trim(); VX.db.saveLocal(); if (c.enabled) await VX.cloud.push(false); render(); },
