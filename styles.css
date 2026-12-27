@@ -4239,6 +4239,30 @@ body { background: var(--bg-grad) !important; color: var(--text) !important; }
   background: var(--red-soft); border: 1.3px solid var(--red-border); color: var(--red);
 }
 
+
+/* ==================== v38.0 — COLLAPSIBLE LEDGER, PROMINENT EVENING BANNER & Abc TEST SANDBOX ==================== */
+.s3-ledger-toggle {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 12px 14px; margin-bottom: 11px; border-radius: 15px; cursor: pointer;
+  background: var(--surface-card); border: 1.6px solid var(--blue-border); color: var(--text);
+  font-size: 0.90rem; font-weight: 900;
+  box-shadow: 0 3px 0 0 rgba(11, 116, 222, 0.20), 0 8px 18px -10px rgba(15, 23, 42, 0.14);
+}
+.s3-ledger-toggle:active { transform: translateY(1.5px); }
+.s3-lt-pill {
+  padding: 4px 10px; border-radius: 99px; background: var(--blue-soft); color: var(--blue);
+  font-size: 0.76rem; font-weight: 900; white-space: nowrap;
+}
+.ev-hero-banner {
+  border-radius: 18px; padding: 14px 15px; margin-bottom: 12px; color: #ffffff;
+  background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 48%, #be123c 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.30);
+  box-shadow: 0 4px 0 0 rgba(30, 27, 75, 0.65), 0 12px 26px -10px rgba(190, 18, 60, 0.42);
+}
+.staff-banner-mode.test-sandbox-bar {
+  background: linear-gradient(90deg, #4338ca 0%, #7c3aed 55%, #0284c7 100%) !important;
+}
+
 #print-root { display: none; }
 @media print {
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
