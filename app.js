@@ -1302,7 +1302,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '37.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '37.1.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -1643,6 +1643,7 @@ VX.db = (function() {
       setTimeout(() => URL.revokeObjectURL(url), 1800);
     };
     markTodayBackupDone();
+    document.querySelectorAll('.bk-soft-banner').forEach(el => el.remove());
     try {
       triggerBlob(JSON.stringify({ app: 'RajvardhanBusinessApp', enc: 'PLAIN', data: state }));
       VX.u.closeModal();
@@ -2279,7 +2280,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=37.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=37.1.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -2314,7 +2315,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v37.0.0';
+  const VERSION = 'v37.1.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -2335,7 +2336,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=37.0.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=37.1.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -3426,7 +3427,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=37.0.0', badge: './icon-192.png?v=37.0.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=37.1.0', badge: './icon-192.png?v=37.1.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -4254,6 +4255,24 @@ VX.staff = (function() {
     const prog = (pct, msg) => { try { if (typeof onProg === 'function') onProg(pct, msg); } catch (e) {} };
     prog(18, 'फोटो पढ़ी जा रही है...');
 
+    const fallbackFileReader = () => {
+      try {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          prog(75, 'फोटो तैयार हो रही है...');
+          cb(ev.target.result || '');
+        };
+        reader.onerror = () => {
+          VX.u.toast('फोटो पढ़ने में दिक्कत आई — कृपया दोबारा फोटो खींचें!', 'err');
+          cb('');
+        };
+        reader.readAsDataURL(file);
+      } catch (e) {
+        VX.u.toast('फोटो अपलोड विफल — दोबारा प्रयास करें।', 'err');
+        cb('');
+      }
+    };
+
     const processImageSrc = (srcUrl, revokeLater) => {
       prog(45, 'फोटो साफ व हल्की की जा रही है...');
       const img = new Image();
@@ -4287,24 +4306,6 @@ VX.staff = (function() {
       };
       img.onerror = () => { fallbackFileReader(); };
       img.src = srcUrl;
-    };
-
-    const fallbackFileReader = () => {
-      try {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          prog(75, 'फोटो तैयार हो रही है...');
-          cb(ev.target.result || '');
-        };
-        reader.onerror = () => {
-          VX.u.toast('फोटो पढ़ने में दिक्कत आई — कृपया दोबारा फोटो खींचें!', 'err');
-          cb('');
-        };
-        reader.readAsDataURL(file);
-      } catch (e) {
-        VX.u.toast('फोटो अपलोड विफल — दोबारा प्रयास करें।', 'err');
-        cb('');
-      }
     };
 
     try {
@@ -4448,6 +4449,7 @@ VX.staff = (function() {
       const qs = new URLSearchParams(location.search);
       const sPair = qs.get('s') || '', sDot = sPair.lastIndexOf('.');
       const stId = qs.get('staff') || (sDot > 0 ? sPair.slice(0, sDot) : sPair) || '', stTok = qs.get('tok') || (sDot > 0 ? sPair.slice(sDot + 1) : '') || '', cComp = qs.get('c') || '', fbB64 = qs.get('fb'), sKey = qs.get('key');
+      if (qs.get('install') === '1' || stId) { try { sessionStorage.setItem('RBA_AUTO_INSTALL', '1'); } catch (e) {} }
       if (stId) {
         localStorage.setItem('RBA_DEVICE_ROLE', 'staff');
         const prevDev = localStorage.getItem('RBA_STAFF_DEVICE_ID');
@@ -4495,12 +4497,13 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=37.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=37.1.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:14px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें</div>' +
         '<input type="hidden" id="stl-id" value="' + VX.u.esc(st ? st.id : devId) + '">' +
         (!st ? '<div style="padding:8px 10px;background:var(--blue-soft);border-radius:10px;font-size:0.8rem;color:var(--blue);font-weight:750;margin-bottom:10px;">पहली बार खोल रहे हैं? नीचे <b>"🔄 Sync Team"</b> दबाएँ।</div>' : '') +
+        (!VX.pwa.isInstalled() ? '<div class="qr-install-banner vx-fg-rise"><div style="font-size:0.84rem;font-weight:900;color:#065f46;margin-bottom:6px;">📲 QR स्कैन सफल! पहले अपने फ़ोन में ऐप इंस्टॉल करें:</div><button type="button" class="btn btn-blue btn-block vx-breathe-glow" style="min-height:48px;font-size:0.98rem;" onclick="VX.pwa.triggerInstall()">⬇️ अभी ऐप डाउनलोड / इंस्टॉल करें</button></div>' : '') +
         '<input id="stl-pin" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.55rem;letter-spacing:10px;font-weight:900;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.staff.loginWithPin()" autofocus>' +
         '<button class="btn btn-green btn-block vx-emboss-btn" onclick="VX.staff.loginWithPin()">🔓 Login to Duty</button>' +
         '<div style="margin-top:10px;">' +
@@ -4587,7 +4590,27 @@ VX.staff = (function() {
       const cc = VX.cloud.encodeCompactCloud(cl.firebaseUrl, cl.syncKey);
       if (cc) url += '&c=' + encodeURIComponent(cc);
     }
+    url += '&install=1';
     return url;
+  }
+  function staffQrImgUrl(targetUrl, sizePx) {
+    const sz = sizePx || 240;
+    return 'https://api.qrserver.com/v1/create-qr-code/?size=' + sz + 'x' + sz + '&margin=8&ecc=M&data=' + encodeURIComponent(targetUrl);
+  }
+  function staffQrFallbackUrl(targetUrl, sizePx) {
+    const sz = sizePx || 240;
+    return 'https://quickchart.io/qr?size=' + sz + '&margin=2&text=' + encodeURIComponent(targetUrl);
+  }
+  function openStaffQrFullscreen(sid) {
+    const f = VX.db.firm(), st = (f.staff || []).find(x => x.id === sid); if (!st) return;
+    const box = document.getElementById('st-url-box');
+    const url = (box && box.value.trim()) || buildStaffInstallLink(st);
+    VX.u.openPhotoZoom(
+      staffQrImgUrl(url, 360),
+      '📱 QR स्कैन करें — ' + st.name,
+      st.name + ' (' + (st.role || 'Field Salesman') + ') • PIN: ' + (st.pin || '1111'),
+      'सेल्समैन के फ़ोन कैमरे / Google Lens से स्कैन करें → सीधे ऐप डाउनलोड व लॉगिन खुलेगा!'
+    );
   }
   function sendStaffLinkWA(sid) {
     const f = VX.db.firm(), st = (f.staff || []).find(x => x.id === sid); if (!st) return;
@@ -4599,16 +4622,34 @@ VX.staff = (function() {
   function shareStaffLink(sid) {
     const f = VX.db.firm(), st = (f.staff || []).find(x => x.id === sid); if (!st) return;
     const url = buildStaffInstallLink(st), cl = VX.db.state.cloud || {};
-    VX.u.modal('📲 छोटा स्टाफ लिंक — ' + st.name,
-      (!cl.enabled ? '<div class="ewb-alert-box" style="margin-bottom:10px;"><span><b>ध्यान दें:</b> लाइव डेटा सिंक के लिए पहले BACKUP टैब में मुफ़्त Firebase Sync ON करें!</span></div>' : '<div style="padding:8px 10px;background:var(--green-soft);color:var(--green);border-radius:9px;font-size:0.82rem;font-weight:750;margin-bottom:10px;">✅ सुरक्षित टोकन व लाइव सिंक लिंक में ऑटो-अटैच है!</div>') +
-      '<div class="vy-field">' +
+    const qrPrimary = staffQrImgUrl(url, 240);
+    const qrBackup = staffQrFallbackUrl(url, 240);
+    VX.u.modal('📲 QR स्कैन व इंस्टॉल लिंक — ' + st.name,
+      (!cl.enabled ? '<div class="ewb-alert-box" style="margin-bottom:10px;"><span><b>ध्यान दें:</b> लाइव डेटा सिंक के लिए पहले BACKUP टैब में मुफ़्त Firebase Sync ON करें!</span></div>' : '<div style="padding:7px 10px;background:var(--green-soft);color:var(--green);border-radius:10px;font-size:0.80rem;font-weight:800;margin-bottom:10px;">✅ इस QR को सेल्समैन के फ़ोन से स्कैन करते ही ऐप डाउनलोड / इंस्टॉल खुल जाएगा!</div>') +
+      '<div class="staff-qr-card vx-fg-rise">' +
+        '<div style="font-weight:950;font-size:1rem;color:#0f2557;margin-bottom:2px;">👤 ' + VX.u.esc(st.name) + '</div>' +
+        '<div style="font-size:0.78rem;color:#475569;font-weight:750;margin-bottom:8px;">' + VX.u.esc(st.role || 'Field Salesman') + ' • 4-अंक PIN: <b style="color:#0b74de;font-size:0.95rem;">' + VX.u.esc(st.pin || '1111') + '</b></div>' +
+        '<div class="staff-qr-frame" onclick="VX.staff.openStaffQrFullscreen(\'' + st.id + '\')">' +
+          '<img id="st-qr-img" src="' + qrPrimary + '" alt="Salesman Install QR" onerror="if(!this.dataset.fb){this.dataset.fb=\'1\';this.src=\'' + VX.u.jsStr(qrBackup) + '\';}">' +
+        '</div>' +
+        '<div style="font-size:0.74rem;color:#047857;font-weight:850;margin-top:7px;">📸 सेल्समैन के फ़ोन कैमरे से स्कैन करें (बड़ा देखने के लिए QR पर टैप करें)</div>' +
+      '</div>' +
+      '<div class="vy-field" style="margin-top:10px;margin-bottom:4px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><label style="margin:0;">छोटा इंस्टॉल लिंक</label><button type="button" class="btn btn-outline btn-xs" style="padding:2px 8px;min-height:26px;" onclick="VX.ops.shortenUrlLive(VX.staff.getStaffUrl(\'' + st.id + '\'),\'st-url-box\',false)">✂️ Tiny Link</button></div>' +
         '<input id="st-url-box" class="vy-input vy-input-sm" style="font-weight:750;color:var(--blue);" value="' + VX.u.esc(url) + '" readonly>' +
-      '</div>' +
-      '<div style="font-size:0.86rem;margin-bottom:8px;"><b>PIN:</b> ' + VX.u.esc(st.pin || '1111') + ' • <b>पद:</b> ' + VX.u.esc(st.role || 'Field Salesman') + '</div>',
-      '<button class="btn btn-outline btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById(\'st-url-box\').value).then(()=>VX.u.toast(\'छोटा लिंक कॉपी हो गया ✓\',\'ok\'))">📋 कॉपी करें</button>' +
-      '<button class="btn btn-wa btn-sm" onclick="VX.staff.sendStaffLinkWA(\'' + st.id + '\')">📲 WhatsApp भेजें</button>', true);
-    setTimeout(() => VX.ops.shortenUrlLive(url, 'st-url-box', true), 150);
+      '</div>',
+      '<button class="btn btn-blue btn-sm" onclick="VX.staff.openStaffQrFullscreen(\'' + st.id + '\')">🔍 बड़ा QR</button>' +
+      '<button class="btn btn-outline btn-sm" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById(\'st-url-box\').value).then(()=>VX.u.toast(\'छोटा लिंक कॉपी हो गया ✓\',\'ok\'))">📋 कॉपी</button>' +
+      '<button class="btn btn-wa btn-sm" onclick="VX.staff.sendStaffLinkWA(\'' + st.id + '\')">📲 WhatsApp</button>', true);
+    setTimeout(() => {
+      VX.ops.shortenUrlLive(url, 'st-url-box', true).then(shortU => {
+        const img = document.getElementById('st-qr-img');
+        if (img && shortU && shortU !== url) {
+          img.removeAttribute('data-fb');
+          img.src = staffQrImgUrl(shortU, 240);
+        }
+      });
+    }, 180);
   }
 
   // ==================== CREATE / EDIT STAFF WITH ROLE DROPDOWN + 16 GRANULAR PERMISSIONS ====================
@@ -4657,7 +4698,8 @@ VX.staff = (function() {
     };
     if (sid) { const i = f.staff.findIndex(x => x.id === sid); if (i >= 0) f.staff[i] = Object.assign(f.staff[i], obj); }
     else f.staff.push(obj);
-    VX.db.save(); VX.u.closeModal(); VX.u.toast(nm + ' saved ✓', 'ok'); VX.app.render();
+    VX.db.save(); VX.u.closeModal(); VX.u.toast(nm + ' जुड़ गए ✓ — अब QR स्कैन करवाएँ!', 'ok'); VX.app.render();
+    if (!sid) setTimeout(() => shareStaffLink(newId), 160);
   }
 
   function openGiveAdvanceModal(sid) {
@@ -6643,10 +6685,6 @@ VX.staff = (function() {
       }
     }
 
-    return '<div class="staff-pill-bar">' +
-      staffList.map(x => {
-        const cnt = (f.staffActivityLogs || []).filter(l => l.staffId === x.id).length;
-    
     let liveTodayDigestHtml = '';
     if (selSt) {
       const tdSm2 = computeDailyStaffSummary(selSt, td);
@@ -6668,7 +6706,10 @@ VX.staff = (function() {
           '</div>' +
         '</div>';
     }
-    return '<button class="staff-sel-pill ' + (statsStaffId === x.id ? 'active' : '') + '" onclick="VX.staff.setStatsFilter(\'' + x.id + '\',null)">👤 ' + VX.u.esc(x.name) + ' (' + cnt + ')</button>';
+    return '<div class="staff-pill-bar">' +
+      staffList.map(x => {
+        const cnt = (f.staffActivityLogs || []).filter(l => l.staffId === x.id).length;
+        return '<button class="staff-sel-pill ' + (statsStaffId === x.id ? 'active' : '') + '" onclick="VX.staff.setStatsFilter(\'' + x.id + '\',null)">👤 ' + VX.u.esc(x.name) + ' (' + cnt + ')</button>';
       }).join('') +
       '<button class="staff-sel-pill ' + (statsStaffId === 'ALL' ? 'active' : '') + '" onclick="VX.staff.setStatsFilter(\'ALL\',null)">सभी स्टाफ</button>' +
     '</div>' +
@@ -7980,7 +8021,7 @@ VX.staff = (function() {
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;"><div><div style="font-weight:850;font-size:1.02rem;">' + VX.u.esc(st.name) + ' ' + (st.active === false ? '<span class="status-pill st-rejected">Suspended</span>' : '<span class="status-pill st-verified">Active</span>') + '</div><div class="text-muted" style="font-size:0.8rem;"><b>' + VX.u.esc(st.role) + '</b> • Ph: ' + VX.u.esc(st.phone || '-') + ' • PIN: <b>' + VX.u.esc(st.pin || '1111') + '</b></div></div><div style="text-align:right;"><strong class="num text-blue">' + VX.u.inr(st.baseSalary) + '/mo</strong><div class="text-muted" style="font-size:0.75rem;">₹' + (st.petrolRate || 2) + '/km • ' + permCnt + '/16 Rights</div></div></div>' +
           '<div style="display:flex;justify-content:space-between;padding:9px 10px;background:var(--surface-2);border-radius:10px;font-size:0.8rem;margin-bottom:9px;cursor:pointer;border:1px solid var(--border);" onclick="VX.report.openDeep(\'' + st.id + '\',\'dossier\')"><span>बिक्री: <b>' + VX.u.inr(pr.netStaffSales) + '</b></span><span>उगाही: <b class="text-green">' + VX.u.inr(pr.collected) + '</b></span><span>वेरी. KM: <b>' + pr.verifiedKm + ' ›</b></span></div>' +
           '<div class="vx-grid-3" style="margin-top:6px;">' +
-            '<button class="btn btn-wa btn-xs" onclick="VX.staff.shareStaffLink(\'' + st.id + '\')">📲 नया लिंक</button>' +
+            '<button class="btn btn-wa btn-xs" onclick="VX.staff.shareStaffLink(\'' + st.id + '\')">📱 QR / लिंक</button>' +
             '<button class="btn btn-blue btn-xs" onclick="VX.staff.previewAsStaff(\'' + st.id + '\')">👁️ टेस्ट</button>' +
             '<button class="btn btn-outline btn-xs" onclick="VX.staff.openStaffModal(\'' + st.id + '\')">✏️ अधिकार</button>' +
             '<button class="btn btn-outline btn-xs" onclick="VX.staff.openGiveAdvanceModal(\'' + st.id + '\')">💵 एडवांस</button>' +
@@ -8059,7 +8100,7 @@ VX.staff = (function() {
       VX.app.renderBottomNav();
   }
 
-  return { enterShopFlow, openShopCheckInScreen, renderShopCheckInScreen, focusCheckInPhone, onStep2PhoneInput, setBeatShopQ, setBeatShopFilter, setInsideLedgerQ, getDutyPage: () => dutyPage, setDutyPageSilent: (p) => { dutyPage = p || 'auto'; }, setDutyPage, goEveningClose, openActivityLogItem, openPostCheckoutGuideModal, getShopVisitWork,
+  return { openStaffQrFullscreen, enterShopFlow, openShopCheckInScreen, renderShopCheckInScreen, focusCheckInPhone, onStep2PhoneInput, setBeatShopQ, setBeatShopFilter, setInsideLedgerQ, getDutyPage: () => dutyPage, setDutyPageSilent: (p) => { dutyPage = p || 'auto'; }, setDutyPage, goEveningClose, openActivityLogItem, openPostCheckoutGuideModal, getShopVisitWork,
     DEFAULT_PERMS, ROLE_PRESETS, PERM_LABELS, roundKmExact, daysInMonth, dayColorClass, getSession, isDeviceStaffBound, forceLockSession, isStaffMode, currentStaff, hasPerm, getActiveVisit, checkFieldGate,
     logActivity, recordLocationPing, captureLocationResilient,
     checkUrlStaffBoot, restoreStaffSession, isStaffLockedOut, startLiveClockTick, fmtClockLive, fmtSecHindi, renderJourneyTimerCard, renderSalesmanMissionCard, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA, getStaffUrl: (sid) => { const st = (VX.db.firm().staff || []).find(x => x.id === sid); return st ? buildStaffInstallLink(st) : ''; },
@@ -8976,7 +9017,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=37.0.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=37.1.0" alt="" class="vx-diamond-crest">';
     const staffBar = inStaff ? '<div class="staff-banner-mode vx-sheen"><span>💎 सेल्समैन पोर्टल: <b>' + VX.u.esc(sess.staffName) + '</b>' + (sess.previewing ? ' (सर प्रीव्यू)' : '') + '</span><button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34);" onclick="VX.staff.exitStaffPreview()">' + (sess.previewing ? 'प्रीव्यू बंद' : 'लॉगआउट') + '</button></div>' : '';
     const gstRemHtml = (!inStaff && VX.ops && !VX.ops.isSupervisorMode()) ? (VX.ops.renderGstReminderBanners() + VX.ops.renderBackupReminderBanner()) : '';
     const staffWm = inStaff ? '<div class="staff-wm-overlay">' + Array(8).fill('<div class="staff-wm-txt">' + VX.u.esc(sess.staffName + ' • ' + VX.u.fmtDateDash(VX.u.todayISO())) + '</div>').join('') + '</div>' : '';
@@ -11055,7 +11096,7 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => VX.cloud.pull(true), 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=37.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=37.1.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
