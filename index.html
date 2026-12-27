@@ -2,16 +2,19 @@
 <html lang="en" data-theme="vyapar_exact" data-font="large">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Rajvardhan Business App — Billing, Pakka GST, Field Team &amp; Payroll</title>
   <meta name="theme-color" content="#ffffff">
-  <link rel="manifest" href="./manifest.json?v=32.0.0">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=32.0.0">
-  <link rel="apple-touch-icon" href="./icon-192.png?v=32.0.0">
+  <link rel="manifest" href="./manifest.json?v=33.0.0">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=33.0.0">
+  <link rel="apple-touch-icon" href="./icon-192.png?v=33.0.0">
     <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;600;700;800&family=Noto+Serif+Devanagari:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=32.0.0">
+  <link rel="stylesheet" href="./styles.css?v=33.0.0">
   <style id="vx-print-page-style"></style>
   <script>
     window._vxDeferredPrompt = null;
@@ -20,11 +23,11 @@
     window.addEventListener('error', function(e) { if (!window._vxBooted) window._vxBootErr = (e && e.message) || 'Script error'; });
     window.addEventListener('beforeinstallprompt', function(e) { e.preventDefault(); window._vxDeferredPrompt = e; });
     (function() {
-      var CUR = '32.0.0';
+      var CUR = '33.0.0';
       try {
         if (localStorage.getItem('VX_EXACT_VER') !== CUR) {
           localStorage.setItem('VX_EXACT_VER', CUR);
-          if ('caches' in window) caches.keys().then(function(ks) { ks.forEach(function(k) { if (k !== 'rajvardhan-biz-v32.0.0') caches.delete(k); }); });
+          if ('caches' in window) caches.keys().then(function(ks) { ks.forEach(function(k) { if (k !== 'rajvardhan-biz-v33.0.0') caches.delete(k); }); });
           if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function(rs) { rs.forEach(function(r) { r.unregister(); }); });
         }
       } catch (e) {}
@@ -36,7 +39,7 @@
         r.innerHTML = '<div style="padding:24px;max-width:420px;margin:40px auto;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,0.1);font-family:sans-serif;text-align:center;">' +
           '<h3 style="margin:0 0 8px;color:#b91c1c;">App Loading Issue</h3>' +
           '<p style="font-size:14px;color:#475569;margin:0 0 12px;">' + (window._vxBootErr || 'पुराना कैश या नेटवर्क समस्या — नीचे बटन दबाकर ताज़ा वर्ज़न लोड करें। आपका डेटा 100% सुरक्षित है।') + '</p>' +
-          '<button onclick="if(\'caches\' in window)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x);});});location.replace(location.href.split(\'?\')[0]+\'?v=32.0.0&t=\'+Date.now());" style="background:#0b74de;color:#fff;border:none;padding:12px 22px;border-radius:10px;font-weight:700;cursor:pointer;font-size:15px;">🔄 Clear Cache &amp; Reload</button>' +
+          '<button onclick="if(\'caches\' in window)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x);});});location.replace(location.href.split(\'?\')[0]+\'?v=33.0.0&t=\'+Date.now());" style="background:#0b74de;color:#fff;border:none;padding:12px 22px;border-radius:10px;font-weight:700;cursor:pointer;font-size:15px;">🔄 Clear Cache &amp; Reload</button>' +
         '</div>';
       }
     }, 3200);
@@ -103,6 +106,6 @@
 
   <div id="vy-toast-wrap" class="vy-toast-wrap"></div>
   <div id="print-root"></div>
-  <script src="./app.js?v=32.0.0"></script>
+  <script src="./app.js?v=33.0.0"></script>
 </body>
 </html>
