@@ -3697,6 +3697,144 @@ body { background: var(--bg-grad) !important; color: var(--text) !important; }
   font-size: 0.72rem; font-weight: 850;
 }
 
+
+/* ==================== v35.0 — ENTERPRISE 3-PAGE SALESMAN WORKFLOW & ZERO-OVERFLOW ALIGNMENT ==================== */
+.staff-portal-hero {
+  padding: 13px 14px !important;
+  border-radius: 20px !important;
+  margin-bottom: 11px !important;
+}
+.sph-top-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  margin-bottom: 8px;
+}
+.sph-greet {
+  font-size: 1.08rem; font-weight: 900; color: #ffffff;
+  min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sph-date-pill {
+  flex-shrink: 0; padding: 3px 9px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 0.72rem; font-weight: 800; color: #f8fafc; white-space: nowrap;
+}
+.sph-status-row {
+  display: flex; align-items: center; gap: 7px; width: 100%;
+  padding: 6px 10px; border-radius: 11px; margin-bottom: 9px;
+  background: rgba(9, 16, 31, 0.24); border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.sph-status-txt {
+  min-width: 0; flex: 1; font-size: 0.78rem; font-weight: 800; color: #ffffff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sph-mini-grid { gap: 7px !important; margin-top: 0 !important; }
+.sph-mini { padding: 7px 4px !important; min-width: 0; }
+.sph-mv { font-size: clamp(0.82rem, 3.3vw, 0.98rem) !important; overflow: hidden; text-overflow: ellipsis; }
+.sph-ml { font-size: 0.68rem !important; white-space: nowrap; }
+
+/* CLEAN 3-PHASE PROFESSIONAL STEP SWITCHER */
+.st-phase-bar {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px;
+  margin-bottom: 12px;
+}
+.st-ph-pill {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 9px 6px; border-radius: 13px; cursor: pointer;
+  border: 1.4px solid var(--border-strong); background: var(--surface-card); color: var(--text-muted);
+  font-size: 0.78rem; font-weight: 850;
+  box-shadow: 0 2.5px 0 0 rgba(148, 163, 184, 0.38);
+  transition: transform 0.14s ease;
+}
+.vx-dark .st-ph-pill { box-shadow: 0 2.5px 0 0 rgba(0, 0, 0, 0.42); }
+.st-ph-pill:active { transform: translateY(1.5px); }
+.st-ph-pill.active {
+  background: linear-gradient(135deg, #0b74de 0%, #0d9488 100%) !important;
+  color: #ffffff !important; border-color: rgba(255, 255, 255, 0.45) !important;
+  box-shadow: 0 3px 0 0 rgba(11, 74, 143, 0.48), 0 8px 18px -6px rgba(11, 116, 222, 0.42) !important;
+}
+.st-ph-pill.done {
+  background: var(--green-soft) !important; color: var(--green) !important;
+  border-color: var(--green-border) !important;
+}
+.st-ph-pill.locked { opacity: 0.55; }
+.st-ph-num {
+  width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 0.72rem; font-weight: 900; font-family: "Plus Jakarta Sans", sans-serif;
+  background: rgba(148, 163, 184, 0.25);
+}
+.st-ph-pill.active .st-ph-num { background: rgba(255, 255, 255, 0.26); color: #ffffff; }
+.st-ph-pill.done .st-ph-num { background: var(--green); color: #ffffff; }
+.st-ph-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ULTRA-CLEAN ACTIVE SHOP WORKSPACE (ZERO HORIZONTAL CLIPPING ON LONG NAMES!) */
+.asc-top-bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  margin-bottom: 9px;
+}
+.asc-shop-row {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  margin-bottom: 11px;
+}
+.asc-shop-name {
+  font-size: 1.15rem !important; font-weight: 950 !important; line-height: 1.24 !important;
+  word-break: break-word; color: #ffffff;
+}
+.asc-done-strip {
+  padding: 8px 10px; border-radius: 12px; margin-bottom: 11px;
+  background: rgba(9, 16, 31, 0.24); border: 1px solid rgba(167, 243, 208, 0.36);
+}
+.asc-done-tag {
+  display: inline-block; padding: 3px 8px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.32);
+  font-size: 0.72rem; font-weight: 850; color: #ffffff;
+}
+.asc-co-zone {
+  padding: 11px 10px; border-radius: 15px;
+  background: rgba(9, 16, 31, 0.24); border: 1.4px solid rgba(255, 255, 255, 0.28);
+}
+.asc-co-btn {
+  width: 100% !important; min-height: 56px !important; padding: 9px 14px !important;
+  border-radius: 14px !important; flex-direction: column !important; gap: 2px !important;
+  white-space: normal !important; text-align: center !important; line-height: 1.25 !important;
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%) !important;
+  color: #ffffff !important; border: 1.6px solid rgba(255, 255, 255, 0.55) !important;
+  box-shadow: 0 4px 0 0 rgba(136, 19, 55, 0.65), 0 10px 22px -6px rgba(225, 29, 72, 0.55) !important;
+}
+.asc-co-btn:active { transform: translateY(2px) scale(0.98) !important; }
+.asc-co-main { font-size: 1.02rem; font-weight: 950; display: block; }
+.asc-co-sub {
+  font-size: 0.76rem; font-weight: 750; opacity: 0.94; display: block;
+  max-width: 100%; word-break: break-word;
+}
+
+/* ENSURE ALL GIANT CTA BUTTONS WRAP GRACEFULLY AND NEVER CLIP! */
+.sm-giant-btn, .sm-launch-field-btn, .dfc-btn, .co-giant-next-btn {
+  white-space: normal !important; text-align: center !important;
+  line-height: 1.28 !important; padding: 11px 14px !important;
+}
+.sm-launch-field-btn { min-height: 52px !important; font-size: 0.98rem !important; font-weight: 950 !important; border-radius: 14px !important; }
+
+/* DEDICATED BOTTOM-OF-PAGE-2 DAY-FINISH CARD */
+.day-finish-card {
+  margin-top: 18px; padding: 14px 14px; border-radius: 18px;
+  background: var(--surface-card);
+  border: 1.8px solid var(--border-strong);
+  border-top: 4px solid #1e40af;
+  box-shadow: 0 8px 22px -10px rgba(15, 23, 42, 0.16);
+}
+.dfc-ico {
+  width: 44px; height: 44px; border-radius: 13px; flex-shrink: 0;
+  background: var(--blue-soft); border: 1px solid var(--blue-border);
+  display: flex; align-items: center; justify-content: center; font-size: 1.35rem;
+}
+.dfc-btn {
+  min-height: 50px !important; border-radius: 13px !important;
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important; font-size: 0.96rem !important; font-weight: 900 !important;
+  box-shadow: 0 3.5px 0 0 rgba(15, 23, 42, 0.42), 0 8px 18px -6px rgba(29, 78, 216, 0.42) !important;
+}
+.dfc-btn:active { transform: translateY(2px) !important; }
+
 #print-root { display: none; }
 @media print {
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
