@@ -3835,6 +3835,14 @@ body { background: var(--bg-grad) !important; color: var(--text) !important; }
 }
 .dfc-btn:active { transform: translateY(2px) !important; }
 
+
+/* ==================== v36.0 — NON-BLOCKING SOFT BACKUP REMINDER BANNER ==================== */
+.bk-soft-banner {
+  margin: 8px 10px 2px; padding: 9px 11px; border-radius: 13px;
+  background: var(--blue-soft); border: 1.5px solid var(--blue-border);
+  color: var(--text); display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+
 #print-root { display: none; }
 @media print {
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
