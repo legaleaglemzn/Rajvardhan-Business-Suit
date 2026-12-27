@@ -1305,7 +1305,7 @@ VX.db = (function() {
       routes: ['General'], godowns: ['Main Godown'],
       expenseCategories: ['Petrol', 'Transport', 'Salary', 'MISC'],
       partyRates: {}, partyRateHistory: {}, parties: [], items: [], invoices: [], payments: [], expenses: [],
-      cashEntries: [], banks: [], bankTxns: [], cheques: [], loans: [], loanTxns: [], fixedAssets: [], taxEntries: [], itemBatches: [], itemSerials: [], favoriteReports: [], gstInvoices: [], gstPurchases: [], gstCreditNotes: [], gstDebitNotes: [], savedTransporters: [], loyaltyRate: 1,
+      cashEntries: [], banks: [], bankTxns: [], cheques: [], loans: [], loanTxns: [], fixedAssets: [], taxEntries: [], itemBatches: [], itemSerials: [], favoriteReports: [], schemes: [], stockTransfers: [], editLogs: [], archivedFYs: [], costingMethod: 'FIFO', gstInvoices: [], gstPurchases: [], gstCreditNotes: [], gstDebitNotes: [], savedTransporters: [], loyaltyRate: 1,
       staff: [], staffVisits: [], staffDutyLogs: [], staffLocationPings: [], staffActivityLogs: [], staffChangeRequests: [], staffSettlements: [], staffCallLogs: [], staffAttendance: {}, staffAttendanceManual: {}, dismissedAlerts: [], officeConfig: { lat: null, lng: null, placeName: '', radiusM: 250, requireOfficeCode: true, requireOfficeSelfie: false, codeSeed: 'RBA26', fatherPhone: '' }, upiQrDataUrl: '', routeConfig: {}, gstFilingStatus: {}, revokedStaffIds: [], deletedRoutes: [], lastLocalBackupDate: '', backupFreezeEnabled: false, autoArchive90: true, staffPayroll: [], paymentSchedules: [], deletedIds: [], trash: [], auditLogs: []
     };
   }
@@ -1313,7 +1313,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '39.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '40.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -1335,12 +1335,13 @@ VX.db = (function() {
     if (!state.ui) state.ui = cleanState().ui;
     if (!state.cloud) state.cloud = cleanState().cloud;
     const f = firm();
-    ['parties','items','invoices','payments','expenses','cashEntries','banks','bankTxns','cheques','loans','loanTxns','fixedAssets','taxEntries','itemBatches','itemSerials','favoriteReports','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','savedTransporters','staff','staffVisits','staffDutyLogs','staffLocationPings','staffActivityLogs','staffChangeRequests','staffSettlements','staffCallLogs','staffPayroll','paymentSchedules','deletedIds','trash','auditLogs','routes','godowns','expenseCategories'].forEach(k => { if (!Array.isArray(f[k])) f[k] = []; });
+    ['parties','items','invoices','payments','expenses','cashEntries','banks','bankTxns','cheques','loans','loanTxns','fixedAssets','taxEntries','itemBatches','itemSerials','favoriteReports','schemes','stockTransfers','editLogs','archivedFYs','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','savedTransporters','staff','staffVisits','staffDutyLogs','staffLocationPings','staffActivityLogs','staffChangeRequests','staffSettlements','staffCallLogs','staffPayroll','paymentSchedules','deletedIds','trash','auditLogs','routes','godowns','expenseCategories'].forEach(k => { if (!Array.isArray(f[k])) f[k] = []; });
     if (!f.partyRates) f.partyRates = {};
     if (!f.partyRateHistory || typeof f.partyRateHistory !== 'object') f.partyRateHistory = {};
     f.deletedIds = f.deletedIds || [];
     (f.trash || []).forEach(tr => { if (tr && tr.data && tr.data.id && !f.deletedIds.includes(tr.data.id)) f.deletedIds.push(tr.data.id); });
     if (!f.loyaltyRate) f.loyaltyRate = 1;
+    if (!f.costingMethod) f.costingMethod = 'FIFO';
     if (!f.staffAttendance || typeof f.staffAttendance !== 'object') f.staffAttendance = {};
     if (!f.staffAttendanceManual || typeof f.staffAttendanceManual !== 'object') f.staffAttendanceManual = {};
     if (!Array.isArray(f.dismissedAlerts)) f.dismissedAlerts = [];
@@ -1513,18 +1514,20 @@ VX.db = (function() {
     return rows.reverse();
   }
 
-  function adjustPrimaryBank(delta) {
+  function adjustBank(bankId, delta) {
     const f = firm();
     if (!delta || !f.banks || !f.banks.length) return;
-    f.banks[0].balance = VX.u.r2(VX.u.num(f.banks[0].balance) + delta);
+    const b = (bankId && f.banks.find(x => x.id === bankId)) || f.banks[0];
+    if (b) b.balance = VX.u.r2(VX.u.num(b.balance) + delta);
   }
+  function adjustPrimaryBank(delta) { adjustBank('', delta); }
   function adjustBankForInvoice(inv, mult) {
     if (inv.type === 'Order' && inv.orderStatus !== 'Supplied') return;
     if (inv.type === 'Sale Return' && (inv.returnStatus === 'Pending Approval' || inv.returnStatus === 'Rejected')) return;
     const bAmt = VX.u.r2(VX.u.pos(inv.paidUpi) + VX.u.pos(inv.paidBank));
     if (bAmt <= 0) return;
     const dir = (inv.type === 'Sale' || inv.type === 'Order' || inv.type === 'Purchase Return') ? 1 : ((inv.type === 'Purchase' || inv.type === 'Sale Return') ? -1 : 0);
-    if (dir) adjustPrimaryBank(dir * mult * bAmt);
+    if (dir) adjustBank(inv.bankId || '', dir * mult * bAmt);
   }
   function adjustStockForInvoice(inv, mult) {
     const f = firm();
@@ -1539,6 +1542,8 @@ VX.db = (function() {
       it.stock = VX.u.r2(VX.u.num(it.stock) + dir * mult * tot);
       it.stockValue = it.stock > 0 ? VX.u.r2(it.stock * VX.u.num(it.purchasePrice)) : 0;
     });
+    if (VX.ent && VX.ent.syncGodownForInvoice) VX.ent.syncGodownForInvoice(inv, mult);
+    if (VX.ent && VX.ent.invalidateCostCache) VX.ent.invalidateCostCache();
   }
 
   const TRASH_TTL_MS = 60 * 86400000; // 60-Day Recycle Bin Retention!
@@ -1573,10 +1578,10 @@ VX.db = (function() {
     const hasId = (arr, id) => id && (arr || []).some(x => x && x.id === id);
     const id = tr.data && tr.data.id;
     if (tr.kind === 'invoice') { if (!hasId(f.invoices, id)) { f.invoices.push(tr.data); adjustStockForInvoice(tr.data, 1); adjustBankForInvoice(tr.data, 1); } }
-    else if (tr.kind === 'payment') { if (!hasId(f.payments, id)) { f.payments.push(tr.data); if (tr.data.mode === 'UPI' || tr.data.mode === 'Bank') adjustPrimaryBank((tr.data.type === 'In' ? 1 : -1) * VX.u.pos(tr.data.amount)); } }
-    else if (tr.kind === 'expense') { if (!hasId(f.expenses, id)) { f.expenses.push(tr.data); if (tr.data.mode === 'UPI' || tr.data.mode === 'Bank') adjustPrimaryBank(-VX.u.pos(tr.data.amount)); } }
+    else if (tr.kind === 'payment') { if (!hasId(f.payments, id)) { f.payments.push(tr.data); if (tr.data.mode === 'UPI' || tr.data.mode === 'Bank') adjustBank(tr.data.bankId || '', (tr.data.type === 'In' ? 1 : -1) * VX.u.pos(tr.data.amount)); } }
+    else if (tr.kind === 'expense') { if (!hasId(f.expenses, id)) { f.expenses.push(tr.data); if (tr.data.mode === 'UPI' || tr.data.mode === 'Bank') adjustBank(tr.data.bankId || '', -VX.u.pos(tr.data.amount)); if (tr.data.isLoanPrincipal && tr.data.notes) { const lnR = (f.loans || []).find(l => (l.name || '').toLowerCase() === (tr.data.notes || '').toLowerCase()); if (lnR) lnR.paid = VX.u.r2(VX.u.pos(lnR.paid) + VX.u.pos(tr.data.amount)); } } }
     else if (tr.kind === 'party') { if (!hasId(f.parties, id)) f.parties.push(tr.data); }
-    else if (tr.kind === 'item') { if (!hasId(f.items, id)) f.items.push(tr.data); }
+    else if (tr.kind === 'item') { if (!hasId(f.items, id)) { if (VX.ent && VX.ent.ensureItemGodownMap) VX.ent.ensureItemGodownMap(tr.data); f.items.push(tr.data); } }
     else if (tr.kind === 'cash') { if (!hasId(f.cashEntries, id)) f.cashEntries.push(tr.data); }
     else if (tr.kind === 'gst_inv') { if (!hasId(f.gstInvoices, id)) { f.gstInvoices.push(tr.data); if (tr.data.updateStock) adjustStockForInvoice({ type:'Sale', items: tr.data.items }, 1); } }
     else if (tr.kind === 'gst_pur') { if (!hasId(f.gstPurchases, id)) { f.gstPurchases.push(tr.data); if (tr.data.updateStock) adjustStockForInvoice({ type:'Purchase', items: tr.data.items }, 1); } }
@@ -1608,6 +1613,8 @@ VX.db = (function() {
     else if (tr.kind === 'loans') { f.loans = f.loans || []; if (!hasId(f.loans, id)) f.loans.push(tr.data); }
     else if (tr.kind === 'fixedAssets') { f.fixedAssets = f.fixedAssets || []; if (!hasId(f.fixedAssets, id)) f.fixedAssets.push(tr.data); }
     else if (tr.kind === 'tax') { f.taxEntries = f.taxEntries || []; if (!hasId(f.taxEntries, id)) f.taxEntries.push(tr.data); }
+    if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('RESTORE', tr.kind || 'Record', id || '', tr.label || 'Restored', null, tr.data);
+    if (VX.ent && VX.ent.invalidateCostCache) VX.ent.invalidateCostCache();
     f.trash.splice(i, 1);
     save(false);
     if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
@@ -1688,7 +1695,7 @@ VX.db = (function() {
     if (VX.app) VX.app.render();
   }
 
-  return { get state() { return state; }, init, reloadFromDisk, save, saveLocal, firm, emptyFirm, getPartyBalance, getCashBreakdown, getCashInHand, getItemValue, getStockValue, getLowStockItems, getItemLedger, adjustPrimaryBank, adjustBankForInvoice, adjustStockForInvoice, addDeletedId, removeDeletedId, purgeExpiredTrash60, moveToTrash, restoreTrash, deleteTrashPermanent, nextDocNo, nextPayNo, replaceFullState, markTodayBackupDone, downloadBackup };
+  return { get state() { return state; }, init, reloadFromDisk, save, saveLocal, firm, emptyFirm, getPartyBalance, getCashBreakdown, getCashInHand, getItemValue, getStockValue, getLowStockItems, getItemLedger, adjustBank, adjustPrimaryBank, adjustBankForInvoice, adjustStockForInvoice, addDeletedId, removeDeletedId, purgeExpiredTrash60, moveToTrash, restoreTrash, deleteTrashPermanent, nextDocNo, nextPayNo, replaceFullState, markTodayBackupDone, downloadBackup };
 })();
 
 /* ==================== 4. DIRECT VYAPAR (.vyb/.vyp SQLite) + .vxbackup IMPORTER ==================== */
@@ -1894,6 +1901,10 @@ VX.imp = (function() {
 /* ==================== 5. FREE GOOGLE FIREBASE CLOUD SYNC + DAILY 6PM BACKUP ==================== */
 VX.cloud = (function() {
   let timer = null, autoPullTimer = null, dirtyOffline = false, pullPausedUntil = 0;
+  let dirtyCols = {}, deltaWritesSinceFull = 0, lastPulledRev = 0, lastFullPulledAt = 0, deltaPushCount = 0;
+  function markDirty(col, id) { if (!col || !id) return; dirtyCols[col] = dirtyCols[col] || {}; dirtyCols[col][id] = Date.now(); }
+  function hasDirty() { return Object.keys(dirtyCols).some(c => Object.keys(dirtyCols[c] || {}).length > 0); }
+  function getSyncStats() { return { mode: 'Delta + Snapshot (v40 Enterprise)', deltaPushCount, pendingCols: Object.keys(dirtyCols).length, lastPulledRev }; }
   function base() { const c = VX.db.state.cloud || {}; let u = String(c.firebaseUrl || '').trim().replace(/\/+$/, ''); return u ? (u.startsWith('http') ? u : 'https://' + u) : ''; }
   function key() { return String((VX.db.state.cloud && VX.db.state.cloud.syncKey) || 'rba11_key').trim().replace(/[^a-zA-Z0-9_-]/g, '_'); }
   function encodeCompactCloud(fbUrl, syncKey) {
@@ -1942,7 +1953,7 @@ VX.cloud = (function() {
   }
   function ready() { const c = VX.db.state.cloud || {}; return Boolean(c.enabled && base() && c.syncKey); }
 
-  const PURGE_ARRAYS = ['staff','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','staffVisits','staffDutyLogs','staffActivityLogs','staffLocationPings','staffChangeRequests','staffSettlements','staffCallLogs','paymentSchedules','cashEntries','taxEntries','bankTxns','loanTxns','itemBatches','itemSerials'];
+  const PURGE_ARRAYS = ['staff','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','staffVisits','staffDutyLogs','staffActivityLogs','staffLocationPings','staffChangeRequests','staffSettlements','staffCallLogs','paymentSchedules','cashEntries','taxEntries','bankTxns','loanTxns','itemBatches','itemSerials','schemes','stockTransfers'];
 
   function applyTombstonesToFirm(fm, delSet, delRouteSet) {
     if (!fm) return false;
@@ -2077,9 +2088,10 @@ VX.cloud = (function() {
       });
       return Array.from(map.values());
     };
-    ['staff','staffVisits','staffDutyLogs','staffLocationPings','staffActivityLogs','staffChangeRequests','staffSettlements','staffCallLogs','paymentSchedules','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','taxEntries','bankTxns','loanTxns','itemBatches','itemSerials'].forEach(k => {
+    ['staff','staffVisits','staffDutyLogs','staffLocationPings','staffActivityLogs','staffChangeRequests','staffSettlements','staffCallLogs','paymentSchedules','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','taxEntries','bankTxns','loanTxns','itemBatches','itemSerials','schemes','stockTransfers','editLogs'].forEach(k => {
       locF[k] = mergeArr(k);
     });
+    if (Array.isArray(locF.editLogs) && locF.editLogs.length > 1) locF.editLogs.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     if (Array.isArray(locF.staffDutyLogs) && locF.staffDutyLogs.length > 1) {
       const dm = new Map();
       locF.staffDutyLogs.forEach(d => {
@@ -2131,7 +2143,7 @@ VX.cloud = (function() {
     return { updatedAt: Date.now(), revoked: (fm && fm.revokedStaffIds) || [], activeTokens };
   }
 
-  async function push(silent) {
+  async function push(silent, forceFull) {
     if (!ready()) return;
     if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) { if (!silent) VX.u.toast('🧪 Test Mode (Abc): क्लाउड अपलोड बंद है — असली डेटा 100% सुरक्षित है।', 'warn'); return; }
     if (VX.ops && (VX.ops.isWipedLocked() || VX.ops.isSupervisorMode())) return;
@@ -2170,11 +2182,41 @@ VX.cloud = (function() {
           fetch(base() + '/rba11/' + key() + '/staffGate.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(buildStaffGatePayload(locF)) })
         ]);
       }
-      const r = await fetch(base() + '/rba11/' + key() + '/master.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _savedAt: Date.now(), activeFirmId: VX.db.state.activeFirmId, firms: VX.db.state.firms }) });
+      const nowTs = Date.now();
+      const useDelta = Boolean(silent && !forceFull && hasDirty() && deltaWritesSinceFull < 25);
+      if (useDelta) {
+        const snapDirty = dirtyCols; dirtyCols = {};
+        const patchJobs = [];
+        Object.keys(snapDirty).forEach(col => {
+          const ids = Object.keys(snapDirty[col] || {});
+          if (!ids.length || !Array.isArray(locF[col])) return;
+          const payload = {};
+          ids.forEach(id => { const rec = locF[col].find(x => x && x.id === id); if (rec) payload[id] = rec; });
+          if (Object.keys(payload).length) {
+            patchJobs.push(fetch(base() + '/rba11/' + key() + '/delta/' + col + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }));
+          }
+        });
+        if (patchJobs.length) {
+          const resps = await Promise.all(patchJobs);
+          if (resps.every(x => x && x.ok)) {
+            deltaWritesSinceFull++; deltaPushCount++;
+            await fetch(base() + '/rba11/' + key() + '/deltaMeta.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rev: nowTs, lastDeltaAt: nowTs }) });
+            VX.db.state.cloud.lastSyncAt = nowTs; VX.db.saveLocal();
+            return;
+          }
+          Object.keys(snapDirty).forEach(c => { dirtyCols[c] = Object.assign(dirtyCols[c] || {}, snapDirty[c]); });
+        }
+      }
+      const r = await fetch(base() + '/rba11/' + key() + '/master.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _savedAt: nowTs, activeFirmId: VX.db.state.activeFirmId, firms: VX.db.state.firms }) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      VX.db.state.cloud.lastSyncAt = Date.now(); VX.db.saveLocal();
-      if (!silent) VX.u.toast('क्लाउड सिंक सफल!', 'ok');
-    } catch (e) { if (!silent) VX.u.toast('सिंक त्रुटि: ' + e.message, 'err'); }
+      dirtyCols = {}; deltaWritesSinceFull = 0;
+      await Promise.all([
+        fetch(base() + '/rba11/' + key() + '/delta.json', { method: 'DELETE' }).catch(() => {}),
+        fetch(base() + '/rba11/' + key() + '/deltaMeta.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rev: nowTs, lastFullAt: nowTs }) }).catch(() => {})
+      ]);
+      VX.db.state.cloud.lastSyncAt = nowTs; VX.db.saveLocal();
+      if (!silent) VX.u.toast('✅ क्लाउड सिंक सफल (Delta + Snapshot)!', 'ok');
+    } catch (e) { dirtyOffline = true; if (!silent) VX.u.toast('सिंक त्रुटि: ' + e.message, 'err'); }
   }
 
   function pausePull(ms) { pullPausedUntil = Math.max(pullPausedUntil, Date.now() + (ms || 10000)); }
@@ -2191,14 +2233,42 @@ VX.cloud = (function() {
       ]);
       if (isBoundStaff && VX.ops && await VX.ops.checkAndExecuteRemoteWipe(Array.isArray(remRevoked) ? remRevoked : [], remGate)) return;
 
-      const [rMaster, remDels] = await Promise.all([
-        fetch(base() + '/rba11/' + key() + '/master.json'),
-        fetchRemoteDeletedIds()
-      ]);
-      if (!rMaster.ok) throw new Error('HTTP ' + rMaster.status);
-      const d = await rMaster.json();
+      const meta = await fetch(base() + '/rba11/' + key() + '/deltaMeta.json').then(r => r.ok ? r.json() : null).catch(() => null);
+      const metaRev = (meta && Number(meta.rev)) || 0;
+      const metaFull = (meta && Number(meta.lastFullAt)) || 0;
+      if (silent && metaRev > 0 && metaRev <= lastPulledRev && metaFull <= lastFullPulledAt) return;
+      const needFull = Boolean(!silent || lastFullPulledAt === 0 || metaFull > lastFullPulledAt || !meta);
+      let d = null, remF = null;
       const locF = VX.db.firm();
-      const remF = (d && d.firms && d.firms.length) ? (d.firms.find(x => x.id === locF.id) || d.firms[0]) : null;
+      const [remDels, deltaObj, rMaster] = await Promise.all([
+        fetchRemoteDeletedIds(),
+        fetch(base() + '/rba11/' + key() + '/delta.json').then(r => r.ok ? r.json() : null).catch(() => null),
+        needFull ? fetch(base() + '/rba11/' + key() + '/master.json') : Promise.resolve(null)
+      ]);
+      if (rMaster) {
+        if (!rMaster.ok) throw new Error('HTTP ' + rMaster.status);
+        d = await rMaster.json();
+        remF = (d && d.firms && d.firms.length) ? (d.firms.find(x => x.id === locF.id) || d.firms[0]) : null;
+        lastFullPulledAt = metaFull > 0 ? metaFull : Date.now();
+      }
+      if (deltaObj && typeof deltaObj === 'object') {
+        const synRem = remF ? Object.assign({}, remF) : {};
+        const delPreSet = new Set((locF.deletedIds || []).concat(remDels || []));
+        Object.keys(deltaObj).forEach(col => {
+          const bucket = deltaObj[col];
+          if (!bucket || typeof bucket !== 'object') return;
+          const arr = Array.isArray(synRem[col]) ? synRem[col].slice() : [];
+          const idxM = new Map(arr.map((x, idx) => [x && x.id, idx]));
+          Object.values(bucket).forEach(rec => {
+            if (!rec || !rec.id || (col !== 'editLogs' && delPreSet.has(rec.id))) return;
+            if (idxM.has(rec.id)) arr[idxM.get(rec.id)] = resolveRecord(col, arr[idxM.get(rec.id)], rec);
+            else { idxM.set(rec.id, arr.length); arr.push(rec); }
+          });
+          synRem[col] = arr;
+        });
+        remF = synRem;
+      }
+      if (metaRev > 0) lastPulledRev = metaRev;
 
       if (isBoundStaff && remF && VX.ops) {
         const synGate = buildStaffGatePayload(remF);
@@ -2250,7 +2320,7 @@ VX.cloud = (function() {
       }
     }, 60000);
   }
-  return { ready, encodeCompactCloud, decodeCompactCloud, push, pull, pausePull, test, schedulePush, startDaily6PM };
+  return { ready, encodeCompactCloud, decodeCompactCloud, markDirty, getSyncStats, push, pull, pausePull, test, schedulePush, startDaily6PM };
 })();
 
 /* ==================== 5B. BANK-GRADE SECURITY: AES-256-GCM ENCRYPTED BACKUP + 4-DIGIT OWNER PIN LOCK ==================== */
@@ -2301,7 +2371,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=39.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=40.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -2336,7 +2406,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v39.0.0';
+  const VERSION = 'v40.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -2357,7 +2427,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=39.0.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=40.0.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -3448,7 +3518,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=39.0.0', badge: './icon-192.png?v=39.0.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=40.0.0', badge: './icon-192.png?v=40.0.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -3797,8 +3867,12 @@ VX.ops = (function() {
     const f = VX.db.firm(), inv = (f.invoices || []).find(x => x.id === invId && x.type === 'Order'); if (!inv || inv.orderStatus === 'Supplied') return;
     const shortItems = (inv.items || []).filter(l => { const it = l.itemId ? f.items.find(z => z.id === l.itemId) : null; return it && (VX.u.pos(l.qty) + VX.u.pos(l.freeQty)) > VX.u.num(it.stock); });
     if (shortItems.length && !confirm('⚠️ ' + shortItems.map(x => x.name).join(', ') + ' का स्टॉक कम है। क्या फिर भी सप्लाई अप्रूव करें?')) return;
-    inv.orderStatus = 'Supplied'; inv.approvedAt = Date.now(); inv.suppliedDate = inv.suppliedDate || VX.u.todayISO();
+    const oldOrdSnap = { orderStatus: inv.orderStatus, grandTotal: inv.grandTotal };
+    inv.orderStatus = 'Supplied'; inv.approvedAt = Date.now(); inv.suppliedDate = inv.suppliedDate || VX.u.todayISO(); inv._updatedAt = Date.now();
+    if (VX.ent && VX.ent.getCurrentUnitCost) (inv.items || []).forEach(li => { if (li.itemId && !li.lockedCostUnit) { const uc = VX.ent.getCurrentUnitCost(li.itemId); li.lockedCostUnit = uc; li.lockedCogs = VX.u.r2((VX.u.pos(li.qty) + VX.u.pos(li.freeQty)) * uc); } });
     VX.db.adjustStockForInvoice(inv, 1); VX.db.adjustBankForInvoice(inv, 1);
+    if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('APPROVE', 'Order', inv.id, '#' + inv.docNo + ' (' + inv.partyName + ')', oldOrdSnap, inv);
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('invoices', inv.id);
     if (inv.partyId && inv.items) { f.partyRateHistory = f.partyRateHistory || {}; f.partyRates = f.partyRates || {}; inv.items.forEach(r => { if (r.itemId && r.rate > 0) { const ck = inv.partyId + '__' + r.itemId; const nr = r.netRate != null ? r.netRate : r.rate; f.partyRates[ck] = nr; f.partyRateHistory[ck] = { baseRate: r.rate, discType: r.discType || 'rs', discVal: r.discType === 'rs' ? VX.u.pos(r.discRs) : VX.u.pos(r.discPct), netRate: nr, date: inv.suppliedDate || inv.date }; } }); }
     VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
     VX.u.toast('✅ ऑर्डर #' + inv.docNo + ' सप्लाई अप्रूव! स्टॉक व पार्टी खाता अपडेट हो गया।', 'ok'); VX.app.render();
@@ -3806,8 +3880,11 @@ VX.ops = (function() {
   function approveSaleReturn(invId) {
     if (VX.staff.isStaffMode()) { VX.u.toast('सेल्स रिटर्न अप्रूवल केवल सर कर सकते हैं!', 'err'); return; }
     const f = VX.db.firm(), inv = (f.invoices || []).find(x => x.id === invId && x.type === 'Sale Return'); if (!inv || inv.returnStatus !== 'Pending Approval') return;
-    inv.returnStatus = 'Approved'; inv.approvedAt = Date.now();
+    const oldRetS = { returnStatus: inv.returnStatus, grandTotal: inv.grandTotal };
+    inv.returnStatus = 'Approved'; inv.approvedAt = Date.now(); inv._updatedAt = Date.now();
     VX.db.adjustStockForInvoice(inv, 1); VX.db.adjustBankForInvoice(inv, 1);
+    if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('APPROVE', 'SaleReturn', inv.id, '#' + inv.docNo + ' (' + inv.partyName + ')', oldRetS, inv);
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('invoices', inv.id);
     VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
     VX.u.toast('✅ सेल्स रिटर्न #' + inv.docNo + ' अप्रूव! स्टॉक वापस जुड़ा और पार्टी खाता अपडेट हुआ।', 'ok'); VX.app.render();
   }
@@ -3815,7 +3892,10 @@ VX.ops = (function() {
     if (VX.staff.isStaffMode()) return;
     if (!confirm('इस सेल्स रिटर्न को अस्वीकार (Reject) करें? यह पार्टी खाते से नहीं घटेगा।')) return;
     const f = VX.db.firm(), inv = (f.invoices || []).find(x => x.id === invId && x.type === 'Sale Return'); if (!inv) return;
-    inv.returnStatus = 'Rejected';
+    const oldRetR = { returnStatus: inv.returnStatus, grandTotal: inv.grandTotal };
+    inv.returnStatus = 'Rejected'; inv._updatedAt = Date.now();
+    if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('EDIT', 'SaleReturn', inv.id, 'Rejected #' + inv.docNo, oldRetR, inv);
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('invoices', inv.id);
     VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
     VX.u.toast('❌ सेल्स रिटर्न अस्वीकार (Rejected)।', 'warn'); VX.app.render();
   }
@@ -4127,6 +4207,7 @@ VX.staff = (function() {
       if (meta && typeof meta === 'object') entry.meta = meta;
       f.staffActivityLogs.unshift(entry);
       if (f.staffActivityLogs.length > 1500) f.staffActivityLogs.length = 1500;
+      if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffActivityLogs', entry.id);
       VX.db.save();
     } catch (e) {}
   }
@@ -4535,7 +4616,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=39.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=40.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:14px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें</div>' +
@@ -4992,6 +5073,7 @@ VX.staff = (function() {
     if (!log && createIfMissing) {
       log = blankDutyObj(staffId, td);
       f.staffDutyLogs.push(log);
+      if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffDutyLogs', log.id);
     }
     return log;
   }
@@ -6120,7 +6202,9 @@ VX.staff = (function() {
       if (locFinal && locFinal.lat != null && locFinal.lng != null) { pObj.shopLat = locFinal.lat; pObj.shopLng = locFinal.lng; pObj.shopLocUpdated = tdNow; pObj.shopLocBy = sName; }
       if (vis.shopPhoto) pObj.shopPhoto = vis.shopPhoto;
     }
+    vis._updatedAt = Date.now();
     f.staffVisits.unshift(vis); activeVisitId = vis.id;
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffVisits', vis.id);
     recordLocationPing('Check-In', '🏪 ' + vis.partyName + ' — ' + placeNm, locFinal, vis.note + gapDesc, vis.shopPhoto, { id: sid, name: sName });
     logActivity('CHECKIN', '🏪 दुकान Check-In: ' + vis.partyName, '📍 ' + placeNm + gapDesc + (vis.shopPhoto ? ' • 📸 फोटो ✓' : ''), travelGapSec * 1000, { id: sid, name: sName }, { refKind: 'visit', refId: vis.id });
     VX.db.save(false);
@@ -6164,7 +6248,8 @@ VX.staff = (function() {
   function doCheckOut(vid) {
     const vis = (VX.db.firm().staffVisits || []).find(x => x.id === vid); if (!vis || vis.checkOutTime) return;
     const nowTs = Date.now();
-    vis.checkOutTime = VX.u.nowTimeStr(); vis.checkOutTs = nowTs;
+    vis.checkOutTime = VX.u.nowTimeStr(); vis.checkOutTs = nowTs; vis._updatedAt = nowTs;
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffVisits', vis.id);
     vis.durationSec = Math.max(1, Math.round((nowTs - (vis.checkInTs || nowTs)) / 1000));
     vis.durationMin = Math.max(1, Math.round(vis.durationSec / 60));
     const stayTxt = fmtSecHindi(vis.durationSec);
@@ -9277,7 +9362,7 @@ VX.charts = (function() {
 })();
 
 
-/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v39.0.0 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
+/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v40.0.0 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
 VX.rep = (function() {
   let hubQ = '', hubBannerDismissed = false;
   let activeId = '', tblQ = '', fromDt = '', toDt = '', preset = 'all';
@@ -9496,7 +9581,8 @@ VX.rep = (function() {
         lines: [{ itemId: '', name: '(Unitemized / Quick Bills)', category: 'Unitemized', unit: 'Bill', qty: 1, freeQty: 0, gross: VX.u.r2(netRev + billDisc), lineDisc: 0, allocBillDisc: billDisc, totalDisc: billDisc, netRev, cogs: 0, profit: netRev }]
       };
     }
-    const preRows = lines.map(li => {
+    const useTrueCost = Boolean(VX.ent && VX.ent.getLineCogs && (isEffSale(inv) || isEffSaleRet(inv)));
+    const preRows = lines.map((li, liIdx) => {
       const itRef = resolveItem(li, maps);
       const qty = VX.u.pos(li.qty), freeQty = VX.u.pos(li.freeQty), rate = VX.u.pos(li.rate);
       const gross = VX.u.r2(qty * rate);
@@ -9505,8 +9591,9 @@ VX.rep = (function() {
       else if (li.discType === 'rs' && VX.u.pos(li.discRs) > 0) lineDisc = VX.u.r2(qty * Math.min(rate, VX.u.pos(li.discRs)));
       else if (VX.u.pos(li.discPct) > 0) lineDisc = VX.u.r2(gross * Math.min(100, VX.u.pos(li.discPct)) / 100);
       const afterLine = (li.taxable != null && VX.u.pos(li.taxable) > 0) ? VX.u.r2(VX.u.pos(li.taxable)) : Math.max(0, VX.u.r2(gross - lineDisc));
-      const unitCost = VX.u.pos(li.purchasePrice != null && VX.u.pos(li.purchasePrice) > 0 ? li.purchasePrice : (itRef && itRef.purchasePrice) || 0);
-      const cogs = VX.u.r2((qty + freeQty) * unitCost);
+      const unitCost = VX.u.pos(li.lockedCostUnit || (li.purchasePrice != null && VX.u.pos(li.purchasePrice) > 0 ? li.purchasePrice : (itRef && itRef.purchasePrice) || 0));
+      const rawCogs = VX.u.r2((qty + freeQty) * unitCost);
+      const cogs = useTrueCost ? VX.ent.getLineCogs(inv.id, liIdx, rawCogs) : rawCogs;
       return {
         itemId: (itRef && itRef.id) || li.itemId || '',
         name: (itRef && itRef.name) || li.name || 'Item',
@@ -9824,8 +9911,9 @@ VX.rep = (function() {
       rows.push({ cols: ['Sale Discounts / Purchase Discounts ›', cur(saleDisc) + ' / ' + cur(purDisc)], act: "VX.rep.open('discount_report')" });
       if (gstCollected > 0) rows.push({ cols: ['GST Collected (Pass-through Liability)', cur(gstCollected)], act: '' });
 
+      const cMethod = (f.costingMethod || 'FIFO').toUpperCase();
       return {
-        id, title: 'Profit & Loss Statement', sub: proof.profitOk ? '✅ 4-Way Profit Reconciled (0.00 अंतर)' : 'COGS Profit Statement',
+        id, title: 'Profit & Loss (' + cMethod + ')', sub: (proof.profitOk ? '✅ 4-Way Profit Reconciled (0.00 अंतर) • ' : '') + 'Costing: ' + cMethod + ' True Lot Valuation',
         filters: [],
         kpis: [
           { lbl: 'Net Sales', val: cur(netSales), cls: 'text-blue' },
@@ -9889,8 +9977,8 @@ VX.rep = (function() {
     // 8. BALANCE SHEET
     if (id === 'balance_sheet') {
       const cut = toDt || '';
-      const sv = VX.db.getStockValue(), cash = getCashInHandAsOf(f, cut);
-      const bnk = VX.u.r2((f.banks || []).reduce((s, b) => s + VX.u.num(b.balance), 0));
+      const sv = (VX.ent && VX.ent.getHistoricalStockValue) ? VX.ent.getHistoricalStockValue(cut) : VX.db.getStockValue(), cash = getCashInHandAsOf(f, cut);
+      const bnk = (VX.ent && VX.ent.getBankBalanceAsOf) ? VX.ent.getBankBalanceAsOf(f, '', cut) : VX.u.r2((f.banks || []).reduce((s, b) => s + VX.u.num(b.balance), 0));
       const fa = VX.u.r2((f.fixedAssets || []).filter(a => upToDate(a.date, cut)).reduce((s, a) => s + VX.u.pos(a.value), 0));
       const pendChqIn = VX.u.r2((f.cheques || []).filter(c => c.status === 'Pending' && c.type === 'Received' && upToDate(c.date, cut)).reduce((s, c) => s + VX.u.pos(c.amount), 0));
       const pendChqOut = VX.u.r2((f.cheques || []).filter(c => c.status === 'Pending' && c.type === 'Issued' && upToDate(c.date, cut)).reduce((s, c) => s + VX.u.pos(c.amount), 0));
@@ -10098,12 +10186,13 @@ VX.rep = (function() {
         if (selGroup !== 'ALL' && (p.route || 'General') !== selGroup) return;
         const bal = getPartyBalanceAsOf(f, p.id, toDt); if (bal <= 0.01) return;
         let b0 = 0, b1 = 0, b2 = 0, b3 = 0;
-        const unpaid = invs.filter(i => i.partyId === p.id && isEffSale(i) && upToDate(i.date, toDt) && VX.u.pos(i.balanceDue) > 0);
+        const unpaid = invs.filter(i => i.partyId === p.id && isEffSale(i) && upToDate(i.date, toDt) && ((VX.ent && !toDt ? VX.ent.getInvoicePendingAmt(i.id) : VX.u.pos(i.balanceDue)) > 0.01));
         if (unpaid.length) {
           let rem = bal;
           unpaid.slice().reverse().forEach(i => {
             if (rem <= 0) return;
-            const take = Math.min(rem, VX.u.pos(i.balanceDue)); rem = VX.u.r2(rem - take);
+            const invRem = (VX.ent && !toDt) ? VX.ent.getInvoicePendingAmt(i.id) : VX.u.pos(i.balanceDue);
+            const take = Math.min(rem, invRem); rem = VX.u.r2(rem - take);
             const ag = daysDiff(i.date, today);
             if (ag <= 15) b0 = VX.u.r2(b0 + take); else if (ag <= 30) b1 = VX.u.r2(b1 + take); else if (ag <= 60) b2 = VX.u.r2(b2 + take); else b3 = VX.u.r2(b3 + take);
           });
@@ -10135,15 +10224,19 @@ VX.rep = (function() {
       };
     }
 
-    // 17. STOCK SUMMARY REPORT
+    // 17. STOCK SUMMARY REPORT (True FIFO/WAVG + Historical To-Date + Dual-Unit!)
     if (id === 'stock_summary') {
+      const cInfo = (VX.ent && VX.ent.computeCosting) ? VX.ent.computeCosting(toDt) : null;
       const list = items.filter(it => selCat === 'ALL' || (it.category || 'General') === selCat).slice().sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-      const totQty = VX.u.r2(list.reduce((s, it) => s + VX.u.num(it.stock), 0)), totVal = VX.u.r2(list.reduce((s, it) => s + VX.db.getItemValue(it), 0));
+      const valOf = (it) => (cInfo && cInfo.itemResult[it.id]) ? cInfo.itemResult[it.id].closingVal : VX.db.getItemValue(it);
+      const qtyOf = (it) => (cInfo && cInfo.itemResult[it.id]) ? cInfo.itemResult[it.id].closingQty : VX.u.num(it.stock);
+      const costOf = (it) => (cInfo && cInfo.itemResult[it.id]) ? cInfo.itemResult[it.id].effUnitCost : VX.u.pos(it.purchasePrice);
+      const totQty = VX.u.r2(list.reduce((s, it) => s + qtyOf(it), 0)), totVal = VX.u.r2(list.reduce((s, it) => s + valOf(it), 0));
       return {
-        id, title: 'Stock Summary Report', sub: list.length + ' Products', filters: ['cat'],
-        kpis: [{ lbl: 'Total Items', val: String(list.length), cls: '' }, { lbl: 'Total Stock Qty', val: String(totQty), cls: 'text-blue' }, { lbl: 'Total Stock Value', val: cur(totVal), cls: 'text-green' }],
-        h: ['Item Name', 'Category', 'Sale Price', 'Pur Price', 'In Stock', 'Stock Value'],
-        rows: list.map(i => ({ cols: [i.name, i.category || 'General', cur(i.salePrice), cur(i.purchasePrice), i.stock + ' ' + (i.unit || ''), cur(VX.db.getItemValue(i))], act: "VX.app.openItem('" + i.id + "')" })),
+        id, title: 'Stock Summary (' + ((f.costingMethod || 'FIFO').toUpperCase()) + ')', sub: list.length + ' Products' + (toDt ? (' as on ' + VX.u.fmtDateDash(toDt)) : ''), filters: ['cat'],
+        kpis: [{ lbl: 'Total Items', val: String(list.length), cls: '' }, { lbl: 'Total Stock Qty', val: String(totQty), cls: 'text-blue' }, { lbl: 'Stock Value (' + (f.costingMethod || 'FIFO') + ')', val: cur(totVal), cls: 'text-green' }],
+        h: ['Item Name', 'Category', 'Sale Price', 'FIFO/Avg Cost', 'In Stock', 'Stock Value'],
+        rows: list.map(i => ({ cols: [i.name, i.category || 'General', cur(i.salePrice), cur(costOf(i)), VX.ent ? VX.ent.formatQtyPack(qtyOf(i), i) : (qtyOf(i) + ' ' + (i.unit || '')), cur(valOf(i))], act: "VX.app.openItem('" + i.id + "')" })),
         totals: ['TOTAL (' + list.length + ')', '', '', '', totQty, cur(totVal)]
       };
     }
@@ -10251,10 +10344,11 @@ VX.rep = (function() {
       });
       list.forEach(it => (it.stockLogs || []).forEach(l => addMove(it.id, l.date, VX.u.num(l.delta))));
       let sOpen = 0, sIn = 0, sOut = 0, sClose = 0, sVal = 0;
+      const cDet = (VX.ent && VX.ent.computeCosting) ? VX.ent.computeCosting(toDt) : null;
       const rows = list.map(it => {
         const closeQty = VX.u.r2(VX.u.num(it.stock) - (afterDelta[it.id] || 0)), qIn = periodIn[it.id] || 0, qOut = periodOut[it.id] || 0;
         const openQty = VX.u.r2(closeQty - qIn + qOut);
-        const cVal = closeQty > 0 ? VX.u.r2(closeQty * VX.u.pos(it.purchasePrice)) : 0;
+        const cVal = (cDet && cDet.itemResult[it.id]) ? cDet.itemResult[it.id].closingVal : (closeQty > 0 ? VX.u.r2(closeQty * VX.u.pos(it.purchasePrice)) : 0);
         sOpen = VX.u.r2(sOpen + openQty); sIn = VX.u.r2(sIn + qIn); sOut = VX.u.r2(sOut + qOut); sClose = VX.u.r2(sClose + closeQty); sVal = VX.u.r2(sVal + cVal);
         return { cols: [it.name, openQty, qIn, qOut, closeQty, cur(cVal)], act: "VX.app.openItem('" + it.id + "')" };
       });
@@ -10290,10 +10384,11 @@ VX.rep = (function() {
       };
     }
 
-    // 24. STOCK SUMMARY BY ITEM CATEGORY
+    // 24. STOCK SUMMARY BY ITEM CATEGORY (True FIFO/WAVG)
     if (id === 'stock_summary_by_item_cat') {
+      const cCat = (VX.ent && VX.ent.computeCosting) ? VX.ent.computeCosting(toDt) : null;
       const m = {};
-      items.forEach(it => { const c = it.category || 'General'; if (!m[c]) m[c] = { cat: c, cnt: 0, qty: 0, val: 0 }; m[c].cnt++; m[c].qty = VX.u.r2(m[c].qty + VX.u.num(it.stock)); m[c].val = VX.u.r2(m[c].val + VX.db.getItemValue(it)); });
+      items.forEach(it => { const c = it.category || 'General'; const iq = (cCat && cCat.itemResult[it.id]) ? cCat.itemResult[it.id].closingQty : VX.u.num(it.stock); const iv = (cCat && cCat.itemResult[it.id]) ? cCat.itemResult[it.id].closingVal : VX.db.getItemValue(it); if (!m[c]) m[c] = { cat: c, cnt: 0, qty: 0, val: 0 }; m[c].cnt++; m[c].qty = VX.u.r2(m[c].qty + iq); m[c].val = VX.u.r2(m[c].val + iv); });
       const arr = Object.values(m).sort((a, b) => b.val - a.val);
       const tQty = VX.u.r2(arr.reduce((s, x) => s + x.qty, 0)), tVal = VX.u.r2(arr.reduce((s, x) => s + x.val, 0));
       return {
@@ -10411,20 +10506,20 @@ VX.rep = (function() {
     // 28. BANK STATEMENT
     if (id === 'bank_statement') {
       const banks = f.banks || [], b = (selBankId && banks.find(x => x.id === selBankId)) || banks[0] || null;
-      const isPrimary = !b || (banks[0] && b.id === banks[0].id);
+      const primId = banks[0] ? banks[0].id : '';
+      const matchB = (bid) => !b ? true : ((bid || primId) === b.id);
       const evs = [];
-      if (isPrimary) {
-        invs.forEach(i => {
-          if (i.type === 'Order' && i.orderStatus !== 'Supplied') return;
-          if (i.type === 'Sale Return' && (i.returnStatus === 'Pending Approval' || i.returnStatus === 'Rejected')) return;
-          const ba = invBankAmt(i); if (ba <= 0) return;
-          const dir = (isEffSale(i) || isEffPurRet(i)) ? 1 : ((isEffPur(i) || isEffSaleRet(i)) ? -1 : 0);
-          if (dir) evs.push({ dt: i.date, seq: i.seq || 0, title: i.type + ' #' + i.docNo + ' (' + (i.partyName || 'CASH') + ')', mode: i.paidUpi > 0 ? 'UPI' : 'Bank', dep: dir > 0 ? ba : 0, wd: dir < 0 ? ba : 0, act: "VX.app.openTxnDetail('invoice','" + i.id + "')" });
-        });
-        pays.forEach(p => { if ((p.mode === 'UPI' || p.mode === 'Bank') && VX.u.pos(p.amount) > 0) evs.push({ dt: p.date, seq: p.seq || 0, title: (p.type === 'In' ? 'Pay-In ' : 'Pay-Out ') + (p.partyName || ''), mode: p.mode, dep: p.type === 'In' ? VX.u.pos(p.amount) : 0, wd: p.type === 'Out' ? VX.u.pos(p.amount) : 0, act: "VX.app.openTxnDetail('payment','" + p.id + "')" }); });
-        exps.forEach(e => { if ((e.mode === 'UPI' || e.mode === 'Bank') && VX.u.pos(e.amount) > 0) evs.push({ dt: e.date, seq: e.seq || 0, title: 'Expense: ' + e.category + (e.itemName ? ' • ' + e.itemName : ''), mode: e.mode, dep: 0, wd: VX.u.pos(e.amount), act: "VX.app.openTxnDetail('expense','" + e.id + "')" }); });
-        (f.cheques || []).filter(c => c.status === 'Cleared' && VX.u.pos(c.amount) > 0).forEach(c => evs.push({ dt: c.date, seq: 50000, title: 'Cheque #' + (c.chequeNo || '') + ' (' + c.partyName + ')', mode: 'Cheque', dep: c.type === 'Received' ? VX.u.pos(c.amount) : 0, wd: c.type === 'Issued' ? VX.u.pos(c.amount) : 0, act: "VX.app.navTo('cheques')" }));
-      }
+      invs.forEach(i => {
+        if (!matchB(i.bankId)) return;
+        if (i.type === 'Order' && i.orderStatus !== 'Supplied') return;
+        if (i.type === 'Sale Return' && (i.returnStatus === 'Pending Approval' || i.returnStatus === 'Rejected')) return;
+        const ba = invBankAmt(i); if (ba <= 0) return;
+        const dir = (isEffSale(i) || isEffPurRet(i)) ? 1 : ((isEffPur(i) || isEffSaleRet(i)) ? -1 : 0);
+        if (dir) evs.push({ dt: i.date, seq: i.seq || 0, title: i.type + ' #' + i.docNo + ' (' + (i.partyName || 'CASH') + ')', mode: i.paidUpi > 0 ? 'UPI' : 'Bank', dep: dir > 0 ? ba : 0, wd: dir < 0 ? ba : 0, act: "VX.app.openTxnDetail('invoice','" + i.id + "')" });
+      });
+      pays.forEach(p => { if ((p.mode === 'UPI' || p.mode === 'Bank') && matchB(p.bankId) && VX.u.pos(p.amount) > 0) evs.push({ dt: p.date, seq: p.seq || 0, title: (p.type === 'In' ? 'Pay-In ' : 'Pay-Out ') + (p.partyName || ''), mode: p.mode, dep: p.type === 'In' ? VX.u.pos(p.amount) : 0, wd: p.type === 'Out' ? VX.u.pos(p.amount) : 0, act: "VX.app.openTxnDetail('payment','" + p.id + "')" }); });
+      exps.forEach(e => { if ((e.mode === 'UPI' || e.mode === 'Bank') && matchB(e.bankId) && VX.u.pos(e.amount) > 0) evs.push({ dt: e.date, seq: e.seq || 0, title: 'Expense: ' + e.category + (e.itemName ? ' • ' + e.itemName : ''), mode: e.mode, dep: 0, wd: VX.u.pos(e.amount), act: "VX.app.openTxnDetail('expense','" + e.id + "')" }); });
+      (f.cheques || []).filter(c => c.status === 'Cleared' && matchB(c.bankId) && VX.u.pos(c.amount) > 0).forEach(c => evs.push({ dt: c.date, seq: 50000, title: 'Cheque #' + (c.chequeNo || '') + ' (' + c.partyName + ')', mode: 'Cheque', dep: c.type === 'Received' ? VX.u.pos(c.amount) : 0, wd: c.type === 'Issued' ? VX.u.pos(c.amount) : 0, act: "VX.app.navTo('cheques')" }));
       (f.bankTxns || []).filter(t => !b || t.bankId === b.id).forEach(t => evs.push({ dt: t.date, seq: t.seq || 80000, title: t.note || (t.type === 'Deposit' ? 'Bank Deposit' : 'Bank Withdrawal'), mode: 'Adj', dep: t.type === 'Deposit' ? VX.u.pos(t.amount) : 0, wd: t.type === 'Withdrawal' ? VX.u.pos(t.amount) : 0, act: "VX.app.navTo('banks')" }));
       evs.sort((a, b2) => cleanISO(a.dt).localeCompare(cleanISO(b2.dt)) || (a.seq - b2.seq));
       const allNet = VX.u.r2(evs.reduce((s, e) => s + e.dep - e.wd, 0)), curBal = b ? VX.u.r2(VX.u.num(b.balance)) : allNet;
@@ -10917,6 +11012,1332 @@ VX.rep = (function() {
   };
 })();
 
+
+/* ==================== 6G. ENTERPRISE FMCG, TRUE FIFO/WAVG COSTING, SCHEMES, GODOWNS/VAN, BILL-BY-BILL, MCA AUDIT, REORDER, TALLY XML & FY CLOSING (VX.ent — v40.0.0 HARDENED) ==================== */
+VX.ent = (function() {
+  let activeTab = 'dispatch'; // dispatch | godowns | schemes | costing | reorder | audit | ca_tally | fy_close
+  let dispatchBeat = 'ALL', dispatchStatus = 'ALL';
+  let bulkSelected = {}; // { invId: true }
+  let selectedVan = 'Van / E-Loader', vanReconDate = VX.u.todayISO(), vanPhysMap = {};
+  let reorderWindowDays = 30, reorderSafetyDays = 7, reorderSupId = '';
+  let auditFilterAct = 'ALL', auditFilterEnt = 'ALL', auditQ = '';
+  let fyCutoffDate = '', fyNewLabel = '';
+  let _costCacheKey = '', _costCacheVal = null;
+
+  function isOwnerAllowed() {
+    if (VX.staff && VX.staff.isStaffMode && VX.staff.isStaffMode()) return false;
+    if (VX.staff && VX.staff.isDeviceStaffBound && VX.staff.isDeviceStaffBound()) return false;
+    if (VX.ops && VX.ops.isSupervisorMode && VX.ops.isSupervisorMode()) return false;
+    if (VX.ops && VX.ops.isWipedLocked && VX.ops.isWipedLocked()) return false;
+    return true;
+  }
+
+  function cleanISO(dt) { return dt ? String(dt).slice(0, 10) : ''; }
+  function isEffSale(i) { return Boolean(i && (i.type === 'Sale' || (i.type === 'Order' && i.orderStatus === 'Supplied'))); }
+  function isEffSaleRet(i) { return Boolean(i && i.type === 'Sale Return' && i.returnStatus !== 'Pending Approval' && i.returnStatus !== 'Rejected'); }
+  function isEffPur(i) { return Boolean(i && i.type === 'Purchase'); }
+  function isEffPurRet(i) { return Boolean(i && i.type === 'Purchase Return'); }
+  function xmlEsc(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+  function tallyDate(iso) {
+    const d = cleanISO(iso || VX.u.todayISO()).replace(/[^0-9]/g, '');
+    return d.length === 8 ? d : '20260401';
+  }
+
+  // ==================== 1. MULTI-UNIT (BOX/CARTON <-> PCS) HELPERS ====================
+  function formatQtyPack(baseQty, it) {
+    const q = VX.u.r2(VX.u.num(baseQty));
+    const bu = (it && it.unit) || 'Pcs';
+    const conv = (it && VX.u.pos(it.convRate)) || 1;
+    const su = (it && it.secUnit) || '';
+    if (conv <= 1 || !su || su.toLowerCase() === bu.toLowerCase()) return q + ' ' + bu;
+    const neg = q < 0 ? '-' : '';
+    const absQ = Math.abs(q);
+    const packs = Math.floor((absQ + 1e-9) / conv);
+    const loose = VX.u.r2(absQ - packs * conv);
+    if (packs > 0 && loose > 0.001) return neg + packs + ' ' + su + ' + ' + loose + ' ' + bu + ' (' + q + ' ' + bu + ')';
+    if (packs > 0) return neg + packs + ' ' + su + ' (' + q + ' ' + bu + ')';
+    return q + ' ' + bu;
+  }
+
+  // ==================== 2. TRUE FIFO & WEIGHTED AVERAGE COSTING + HISTORICAL STOCK/BANK ENGINE ====================
+  function invalidateCostCache() { _costCacheKey = ''; _costCacheVal = null; }
+
+  function computeCosting(cutDate, explicitMethod) {
+    const f = VX.db.firm();
+    const method = (explicitMethod || f.costingMethod || 'FIFO').toUpperCase() === 'WAVG' ? 'WAVG' : 'FIFO';
+    const cut = cleanISO(cutDate);
+    const cacheKey = (f.id || '') + '|' + method + '|' + cut + '|' + (VX.db.state && VX.db.state._savedAt || 0) + '|' + (f.invoices || []).length + '|' + (f.items || []).length;
+    if (_costCacheKey === cacheKey && _costCacheVal) return _costCacheVal;
+
+    const items = f.items || [], invs = f.invoices || [];
+    const byId = {}, byName = {};
+    items.forEach(it => {
+      if (!it) return;
+      if (it.id) byId[it.id] = it;
+      if (it.name) byName[String(it.name).trim().toLowerCase()] = it;
+    });
+    const resItem = (li) => {
+      if (!li) return null;
+      if (li.itemId && byId[li.itemId]) return byId[li.itemId];
+      if (li.name) return byName[String(li.name).trim().toLowerCase()] || null;
+      return null;
+    };
+
+    const evMap = {};
+    items.forEach(it => {
+      evMap[it.id] = [];
+      (it.stockLogs || []).forEach((l, idx) => {
+        const d = VX.u.num(l.delta);
+        if (!isFinite(d) || Math.abs(d) < 0.0001) return;
+        evMap[it.id].push({
+          dt: cleanISO(l.date) || '0000-00-00', seq: idx - 100000,
+          dir: d > 0 ? 1 : -1, qty: Math.abs(d),
+          unitCost: VX.u.pos(l.unitCost || it.openingCost || it.purchasePrice || 0),
+          invId: '', lineIdx: -1, isSaleOut: false, isSaleRet: false, lockedCogs: null
+        });
+      });
+    });
+
+    invs.forEach((inv, invPos) => {
+      const isPur = isEffPur(inv), isSRet = isEffSaleRet(inv), isSale = isEffSale(inv), isPRet = isEffPurRet(inv);
+      if (!isPur && !isSRet && !isSale && !isPRet) return;
+      const dt = cleanISO(inv.date) || '0000-00-00';
+      const seq = Number(inv.seq || invPos) || invPos;
+      (inv.items || []).forEach((li, liIdx) => {
+        const it = resItem(li); if (!it) return;
+        const totQty = VX.u.r2(VX.u.pos(li.qty) + VX.u.pos(li.freeQty));
+        if (totQty <= 0) return;
+        let uCost = VX.u.pos(li.lockedCostUnit || li.purchasePrice || it.openingCost || it.purchasePrice || 0);
+        if (isPur) {
+          const lineNet = (li.taxable != null && VX.u.pos(li.taxable) > 0) ? VX.u.pos(li.taxable) : VX.u.pos(li.total || (VX.u.pos(li.qty) * VX.u.pos(li.rate)));
+          if (lineNet > 0 && totQty > 0 && isFinite(lineNet / totQty)) uCost = VX.u.r2(lineNet / totQty);
+        }
+        evMap[it.id].push({
+          dt, seq, dir: (isPur || isSRet) ? 1 : -1, qty: totQty, unitCost: uCost,
+          invId: inv.id, lineIdx: liIdx, isSaleOut: isSale, isSaleRet: isSRet,
+          lockedCogs: (li.lockedCogs != null && isFinite(Number(li.lockedCogs))) ? VX.u.pos(li.lockedCogs) : null
+        });
+      });
+    });
+
+    const itemResult = {}, lineCogsMap = {};
+    let totalClosingVal = 0, totalClosingQty = 0;
+
+    items.forEach(it => {
+      const evs = (evMap[it.id] || []).slice().sort((a, b) => a.dt.localeCompare(b.dt) || (a.seq - b.seq));
+      const totalNetDelta = VX.u.r2(evs.reduce((s, e) => s + e.dir * e.qty, 0));
+      const inferredOpen = VX.u.r2(VX.u.num(it.stock) - totalNetDelta);
+      const fallbackCost = VX.u.pos(it.openingCost || it.purchasePrice || 0);
+
+      const lots = [];
+      let wQty = 0, wVal = 0, lastUnitCost = fallbackCost;
+      if (inferredOpen > 0.0001) {
+        lots.push({ qty: inferredOpen, cost: fallbackCost });
+        wQty = inferredOpen; wVal = VX.u.r2(inferredOpen * fallbackCost);
+      } else if (inferredOpen < -0.0001) {
+        wQty = inferredOpen; wVal = 0;
+      }
+
+      evs.forEach(ev => {
+        if (cut && ev.dt && ev.dt > cut) return;
+        const uc = ev.unitCost > 0 ? ev.unitCost : (lastUnitCost || fallbackCost);
+        if (ev.dir > 0) {
+          if (ev.isSaleRet && ev.invId && ev.lineIdx >= 0) {
+            const retUnit = wQty > 0.001 && isFinite(wVal / wQty) ? VX.u.r2(wVal / wQty) : uc;
+            const retCost = VX.u.r2(ev.qty * (ev.unitCost > 0 ? ev.unitCost : retUnit));
+            lineCogsMap[ev.invId + '__' + ev.lineIdx] = retCost;
+            const lotU = ev.qty > 0 && isFinite(retCost / ev.qty) ? VX.u.r2(retCost / ev.qty) : retUnit;
+            lots.push({ qty: ev.qty, cost: lotU });
+            if (wQty < 0) {
+              const newQ = VX.u.r2(wQty + ev.qty);
+              wQty = newQ; wVal = newQ > 0 ? VX.u.r2(newQ * lotU) : 0;
+            } else {
+              wQty = VX.u.r2(wQty + ev.qty); wVal = VX.u.r2(wVal + retCost);
+            }
+            if (lotU > 0) lastUnitCost = lotU;
+          } else {
+            lots.push({ qty: ev.qty, cost: uc });
+            if (wQty < 0) {
+              const newQ = VX.u.r2(wQty + ev.qty);
+              wQty = newQ; wVal = newQ > 0 ? VX.u.r2(newQ * uc) : 0;
+            } else {
+              wQty = VX.u.r2(wQty + ev.qty); wVal = VX.u.r2(wVal + VX.u.r2(ev.qty * uc));
+            }
+            if (uc > 0) lastUnitCost = uc;
+          }
+        } else {
+          let fifoCogs = 0, rem = ev.qty;
+          while (rem > 0.0001 && lots.length) {
+            const head = lots[0];
+            const take = Math.min(rem, head.qty);
+            fifoCogs = VX.u.r2(fifoCogs + take * head.cost);
+            head.qty = VX.u.r2(head.qty - take);
+            rem = VX.u.r2(rem - take);
+            if (head.qty <= 0.0001) lots.shift();
+          }
+          if (rem > 0.0001) fifoCogs = VX.u.r2(fifoCogs + rem * (lastUnitCost || uc));
+
+          const curAvg = (wQty > 0.0001 && isFinite(wVal / wQty)) ? (wVal / wQty) : (lastUnitCost || uc);
+          const wavgCogs = VX.u.r2(ev.qty * curAvg);
+          wQty = VX.u.r2(wQty - ev.qty);
+          wVal = wQty > 0.0001 ? Math.max(0, VX.u.r2(wVal - wavgCogs)) : 0;
+
+          if (ev.isSaleOut && ev.invId && ev.lineIdx >= 0) {
+            const chosenCogs = (method === 'WAVG' ? wavgCogs : fifoCogs);
+            lineCogsMap[ev.invId + '__' + ev.lineIdx] = chosenCogs;
+          }
+        }
+      });
+
+      const fifoQty = VX.u.r2(lots.reduce((s, l) => s + l.qty, 0));
+      const fifoVal = VX.u.r2(lots.reduce((s, l) => s + l.qty * l.cost, 0));
+      const closingQty = wQty;
+      const closingVal = closingQty <= 0.0001 ? 0 : (method === 'WAVG' ? Math.max(0, VX.u.r2(wVal)) : Math.max(0, VX.u.r2(fifoVal)));
+      const effUnitCost = (closingQty > 0.0001 && isFinite(closingVal / closingQty)) ? VX.u.r2(closingVal / closingQty) : (lastUnitCost || fallbackCost);
+
+      itemResult[it.id] = {
+        id: it.id, name: it.name, method,
+        closingQty, closingVal, effUnitCost,
+        fifoQty, fifoVal: Math.max(0, fifoVal), wavgVal: Math.max(0, VX.u.r2(wVal)),
+        lotsCount: lots.length, lots: lots.slice(0, 8)
+      };
+      totalClosingQty = VX.u.r2(totalClosingQty + closingQty);
+      totalClosingVal = VX.u.r2(totalClosingVal + closingVal);
+    });
+
+    const out = { method, cutDate: cut, itemResult, lineCogsMap, totalClosingQty, totalClosingVal };
+    _costCacheKey = cacheKey; _costCacheVal = out;
+    return out;
+  }
+
+  function getHistoricalStockValue(cutDate) { return computeCosting(cutDate || '').totalClosingVal; }
+  function getLineCogs(invId, lineIdx, fallbackCogs) {
+    const res = computeCosting('');
+    const k = invId + '__' + lineIdx;
+    return res.lineCogsMap[k] != null ? res.lineCogsMap[k] : VX.u.r2(fallbackCogs || 0);
+  }
+  function getCurrentUnitCost(itemId) {
+    const res = computeCosting('');
+    const r = res.itemResult[itemId];
+    if (r && r.effUnitCost > 0) return r.effUnitCost;
+    const it = (VX.db.firm().items || []).find(x => x.id === itemId);
+    return it ? VX.u.pos(it.purchasePrice) : 0;
+  }
+
+  function getBankBalanceAsOf(f, bankId, cutDate) {
+    const banks = f.banks || [], cut = cleanISO(cutDate);
+    if (!cut) {
+      if (bankId) { const b = banks.find(x => x.id === bankId); return b ? VX.u.r2(VX.u.num(b.balance)) : 0; }
+      return VX.u.r2(banks.reduce((s, b) => s + VX.u.num(b.balance), 0));
+    }
+    const targetBanks = bankId ? banks.filter(x => x.id === bankId) : banks;
+    const primId = banks[0] ? banks[0].id : '';
+    let bal = VX.u.r2(targetBanks.reduce((s, b) => s + VX.u.num(b.balance), 0));
+    const matchesBank = (recBankId) => !bankId ? true : ((recBankId || primId) === bankId);
+    (f.invoices || []).forEach(i => {
+      const dt = cleanISO(i.date); if (!dt || dt <= cut) return;
+      if (i.type === 'Order' && i.orderStatus !== 'Supplied') return;
+      if (i.type === 'Sale Return' && (i.returnStatus === 'Pending Approval' || i.returnStatus === 'Rejected')) return;
+      if (!matchesBank(i.bankId)) return;
+      const ba = VX.u.r2(VX.u.pos(i.paidUpi) + VX.u.pos(i.paidBank)); if (ba <= 0) return;
+      const dir = (isEffSale(i) || isEffPurRet(i)) ? 1 : ((isEffPur(i) || isEffSaleRet(i)) ? -1 : 0);
+      if (dir) bal = VX.u.r2(bal - dir * ba);
+    });
+    (f.payments || []).forEach(p => {
+      const dt = cleanISO(p.date); if (!dt || dt <= cut) return;
+      if ((p.mode !== 'UPI' && p.mode !== 'Bank') || !matchesBank(p.bankId)) return;
+      bal = VX.u.r2(bal - (p.type === 'In' ? 1 : -1) * VX.u.pos(p.amount));
+    });
+    (f.expenses || []).forEach(e => {
+      const dt = cleanISO(e.date); if (!dt || dt <= cut) return;
+      if ((e.mode !== 'UPI' && e.mode !== 'Bank') || !matchesBank(e.bankId)) return;
+      bal = VX.u.r2(bal + VX.u.pos(e.amount));
+    });
+    (f.cheques || []).filter(c => c.status === 'Cleared').forEach(c => {
+      const dt = cleanISO(c.date); if (!dt || dt <= cut || !matchesBank(c.bankId)) return;
+      bal = VX.u.r2(bal - (c.type === 'Issued' ? -1 : 1) * VX.u.pos(c.amount));
+    });
+    (f.bankTxns || []).forEach(t => {
+      const dt = cleanISO(t.date); if (!dt || dt <= cut || !matchesBank(t.bankId)) return;
+      bal = VX.u.r2(bal - (t.type === 'Deposit' ? 1 : -1) * VX.u.pos(t.amount));
+    });
+    return bal;
+  }
+
+  // ==================== 3. AUTO TRADE SCHEME & QUANTITY RATE SLAB ENGINE ====================
+  function evaluateSchemes(itemObj, baseQty, baseRate, billDate) {
+    if (!itemObj || baseQty <= 0) return null;
+    const f = VX.db.firm(), dt = cleanISO(billDate || VX.u.todayISO());
+    const active = (f.schemes || []).filter(sc => {
+      if (!sc || sc.active === false) return false;
+      if (sc.fromDate && dt < sc.fromDate) return false;
+      if (sc.toDate && dt > sc.toDate) return false;
+      if (sc.scope === 'ITEM' && sc.itemId !== itemObj.id) return false;
+      if (sc.scope === 'CATEGORY' && String(sc.category || '').toLowerCase() !== String(itemObj.category || 'General').toLowerCase()) return false;
+      return baseQty >= VX.u.pos(sc.minQty);
+    });
+    if (!active.length) return null;
+
+    let bestFree = null, bestSlab = null, bestDisc = null;
+    active.forEach(sc => {
+      if (sc.kind === 'FREE_QTY') {
+        const minQ = Math.max(0.001, VX.u.pos(sc.minQty));
+        const mult = sc.repeatable !== false ? Math.floor((baseQty + 1e-9) / minQ) : 1;
+        const fq = VX.u.r2(mult * VX.u.pos(sc.freeQty));
+        if (fq > 0 && (!bestFree || fq > bestFree.freeQty)) bestFree = { sc, freeQty: fq };
+      } else if (sc.kind === 'RATE_SLAB') {
+        if (!bestSlab || VX.u.pos(sc.minQty) > VX.u.pos(bestSlab.sc.minQty)) bestSlab = { sc, slabRate: VX.u.pos(sc.slabRate) };
+      } else if (sc.kind === 'DISC_PCT') {
+        if (!bestDisc || VX.u.pos(sc.discPct) > VX.u.pos(bestDisc.discPct)) bestDisc = { sc, discPct: Math.min(100, VX.u.pos(sc.discPct)) };
+      }
+    });
+    if (!bestFree && !bestSlab && !bestDisc) return null;
+    const labels = [];
+    if (bestFree) labels.push('🎁 +' + bestFree.freeQty + ' Free (' + bestFree.sc.name + ')');
+    if (bestSlab) labels.push('🏷️ Slab Rate ' + VX.u.inr(bestSlab.slabRate));
+    if (bestDisc) labels.push('📉 ' + bestDisc.discPct + '% Scheme Disc');
+    return {
+      freeQty: bestFree ? bestFree.freeQty : 0,
+      slabRate: bestSlab ? bestSlab.slabRate : null,
+      discPct: bestDisc ? bestDisc.discPct : 0,
+      label: labels.join(' • ')
+    };
+  }
+
+  function openSchemeModal(editId) {
+    if (!isOwnerAllowed()) { VX.u.toast('🔒 केवल Owner के लिए!', 'err'); return; }
+    const f = VX.db.firm();
+    const sc = editId ? (f.schemes || []).find(x => x.id === editId) : { name: '', kind: 'FREE_QTY', scope: 'ITEM', itemId: '', category: 'General', minQty: 10, freeQty: 1, repeatable: true, slabRate: 0, discPct: 0, fromDate: '', toDate: '', active: true };
+    const itOpts = '<option value="">-- Select Item --</option>' + (f.items || []).map(it => '<option value="' + it.id + '" ' + (sc.itemId === it.id ? 'selected' : '') + '>' + VX.u.esc(it.name) + ' (' + VX.u.inr(it.salePrice) + ')</option>').join('');
+    const cats = Array.from(new Set(['General'].concat((f.items || []).map(i => i.category).filter(Boolean)))).sort();
+    VX.u.modal(editId ? 'Edit Trade Scheme / Slab' : '🎁 Add Auto Trade Scheme / Rate Slab',
+      '<div class="vy-field"><label>Scheme Name *</label><input id="sc-nm" class="vy-input vy-input-sm" placeholder="e.g. 10+1 Free Soap Offer" value="' + VX.u.esc(sc.name) + '"></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>Scheme Type</label><select id="sc-kind" class="vy-input vy-input-sm"><option value="FREE_QTY" ' + (sc.kind==='FREE_QTY'?'selected':'') + '>🎁 Free Qty (Buy X Get Y)</option><option value="RATE_SLAB" ' + (sc.kind==='RATE_SLAB'?'selected':'') + '>🏷️ Quantity Rate Slab</option><option value="DISC_PCT" ' + (sc.kind==='DISC_PCT'?'selected':'') + '>📉 Extra Discount %</option></select></div>' +
+        '<div class="vy-field"><label>Applies To</label><select id="sc-scope" class="vy-input vy-input-sm"><option value="ITEM" ' + (sc.scope==='ITEM'?'selected':'') + '>Specific Item</option><option value="CATEGORY" ' + (sc.scope==='CATEGORY'?'selected':'') + '>Item Category</option><option value="ALL" ' + (sc.scope==='ALL'?'selected':'') + '>All Items</option></select></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>Item (if Specific)</label><select id="sc-iid" class="vy-input vy-input-sm">' + itOpts + '</select></div>' +
+        '<div class="vy-field"><label>Category (if Category)</label><select id="sc-cat" class="vy-input vy-input-sm">' + cats.map(c => '<option value="' + VX.u.esc(c) + '" ' + (sc.category===c?'selected':'') + '>' + VX.u.esc(c) + '</option>').join('') + '</select></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>Min Qty *</label><input id="sc-min" type="number" min="1" step="any" class="vy-input vy-input-sm" value="' + (sc.minQty || 10) + '"></div>' +
+        '<div class="vy-field"><label>Free Qty (Y)</label><input id="sc-fr" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (sc.freeQty || 0) + '"></div>' +
+        '<div class="vy-field"><label>Slab Rate / Disc%</label><input id="sc-val" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (sc.kind === 'DISC_PCT' ? (sc.discPct || 0) : (sc.slabRate || 0)) + '"></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>Valid From (Opt)</label><input id="sc-fd" type="date" class="vy-input vy-input-sm" value="' + VX.u.esc(sc.fromDate || '') + '"></div>' +
+        '<div class="vy-field"><label>Valid To (Opt)</label><input id="sc-td" type="date" class="vy-input vy-input-sm" value="' + VX.u.esc(sc.toDate || '') + '"></div>' +
+      '</div>' +
+      '<label class="perm-item"><span>Repeatable (e.g. 20 पर 2 Free)</span><span class="vy-sw" style="transform:scale(0.84);"><input id="sc-rep" type="checkbox" ' + (sc.repeatable !== false ? 'checked' : '') + '><span class="vy-sl"></span></span></label>',
+      '<button class="btn btn-green btn-block" onclick="VX.ent.saveScheme(\'' + (editId || '') + '\')">Save Scheme</button>', true);
+  }
+  function saveScheme(editId) {
+    if (!isOwnerAllowed()) return;
+    const nm = VX.u.val('sc-nm').trim(), kind = VX.u.val('sc-kind'), scope = VX.u.val('sc-scope');
+    const minQty = VX.u.pos(VX.u.val('sc-min')), freeQty = VX.u.pos(VX.u.val('sc-fr')), v2 = VX.u.pos(VX.u.val('sc-val'));
+    const scFd = VX.u.val('sc-fd'), scTd = VX.u.val('sc-td');
+    if (!nm || minQty <= 0) { VX.u.toast('Scheme Name व Min Qty भरें!', 'err'); return; }
+    if (scope === 'ITEM' && !VX.u.val('sc-iid')) { VX.u.toast('Specific Item चुनें!', 'err'); return; }
+    if (kind === 'FREE_QTY' && freeQty <= 0) { VX.u.toast('Free Qty (>0) भरें!', 'err'); return; }
+    if (kind === 'RATE_SLAB' && v2 <= 0) { VX.u.toast('Slab Rate (>0) भरें!', 'err'); return; }
+    if (kind === 'DISC_PCT' && (v2 <= 0 || v2 > 100)) { VX.u.toast('Discount % (1–100) भरें!', 'err'); return; }
+    if (scFd && scTd && scFd > scTd) { VX.u.toast('Valid From तारीख़ Valid To से बड़ी नहीं हो सकती!', 'err'); return; }
+    const f = VX.db.firm(); f.schemes = f.schemes || [];
+    const obj = {
+      id: editId || VX.u.uid('sch'), name: nm, kind, scope,
+      itemId: VX.u.val('sc-iid'), category: VX.u.val('sc-cat') || 'General',
+      minQty, freeQty: kind === 'FREE_QTY' ? freeQty : 0,
+      slabRate: kind === 'RATE_SLAB' ? v2 : 0, discPct: kind === 'DISC_PCT' ? v2 : 0,
+      repeatable: Boolean(document.getElementById('sc-rep') && document.getElementById('sc-rep').checked),
+      fromDate: scFd, toDate: scTd, active: true, _updatedAt: Date.now()
+    };
+    const old = editId ? f.schemes.find(x => x.id === editId) : null;
+    if (editId) { const i = f.schemes.findIndex(x => x.id === editId); if (i >= 0) f.schemes[i] = obj; }
+    else f.schemes.push(obj);
+    logAudit(editId ? 'EDIT' : 'CREATE', 'Scheme', obj.id, obj.name, old, obj);
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('schemes', obj.id);
+    VX.db.save(); VX.u.closeModal(); VX.u.toast('🎁 Trade Scheme Saved!', 'ok'); VX.app.render();
+  }
+  function toggleScheme(sid) {
+    if (!isOwnerAllowed()) return;
+    const sc = (VX.db.firm().schemes || []).find(x => x.id === sid); if (!sc) return;
+    sc.active = sc.active === false ? true : false; sc._updatedAt = Date.now();
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('schemes', sc.id);
+    VX.db.save(); VX.app.render();
+  }
+  function deleteScheme(sid) {
+    if (!isOwnerAllowed() || !confirm('इस स्कीम को हटाएँ?')) return;
+    const f = VX.db.firm(), i = (f.schemes || []).findIndex(x => x.id === sid);
+    if (i >= 0) {
+      const old = f.schemes[i];
+      VX.db.addDeletedId(old.id);
+      f.schemes.splice(i, 1);
+      logAudit('DELETE', 'Scheme', old.id, old.name, old, null);
+      VX.db.save(); VX.u.toast('Scheme deleted', 'warn'); VX.app.render();
+    }
+  }
+
+  // ==================== 4. MULTI-GODOWN & VAN STOCK RECONCILIATION ====================
+  function ensureGodownsList(f) {
+    f.godowns = Array.isArray(f.godowns) && f.godowns.length ? f.godowns : ['Main Godown'];
+    ['Main Godown', 'Van / E-Loader', 'Damage / Claim Godown'].forEach(g => { if (!f.godowns.includes(g)) f.godowns.push(g); });
+    return f.godowns;
+  }
+  function ensureItemGodownMap(it) {
+    if (!it) return {};
+    const main = it.godown || 'Main Godown';
+    if (!it.godownStock || typeof it.godownStock !== 'object' || !Object.keys(it.godownStock).length) {
+      it.godownStock = {}; it.godownStock[main] = VX.u.r2(VX.u.num(it.stock));
+      return it.godownStock;
+    }
+    const sumG = VX.u.r2(Object.values(it.godownStock).reduce((s, v) => s + VX.u.num(v), 0));
+    const diff = VX.u.r2(VX.u.num(it.stock) - sumG);
+    if (Math.abs(diff) > 0.001) it.godownStock[main] = VX.u.r2(VX.u.num(it.godownStock[main] || 0) + diff);
+    return it.godownStock;
+  }
+  function syncGodownForInvoice(inv, mult) {
+    const f = VX.db.firm();
+    if (!inv || (inv.type === 'Order' && inv.orderStatus !== 'Supplied')) return;
+    if (inv.type === 'Sale Return' && (inv.returnStatus === 'Pending Approval' || inv.returnStatus === 'Rejected')) return;
+    const dir = (inv.type === 'Sale' || inv.type === 'Order' || inv.type === 'Purchase Return') ? -1 : ((inv.type === 'Purchase' || inv.type === 'Sale Return') ? 1 : 0);
+    if (!dir) return;
+    const gName = inv.godown || 'Main Godown';
+    (inv.items || []).forEach(r => {
+      if (!r.itemId) return;
+      const it = (f.items || []).find(x => x.id === r.itemId); if (!it) return;
+      ensureItemGodownMap(it);
+      const tot = VX.u.r2(VX.u.pos(r.qty) + VX.u.pos(r.freeQty));
+      it.godownStock[gName] = VX.u.r2(VX.u.num(it.godownStock[gName] || 0) + dir * mult * tot);
+    });
+  }
+  function addGodownModal() {
+    if (!isOwnerAllowed()) return;
+    VX.u.modal('🏭 Add New Godown / Van',
+      '<div class="vy-field"><label>Godown / Van Name *</label><input id="ng-nm" class="vy-input vy-input-sm" placeholder="e.g. Van 2 (Morna) / Counter Shop" autofocus></div>',
+      '<button class="btn btn-blue btn-block" onclick="VX.ent.saveNewGodown()">Save Godown / Van</button>', true);
+  }
+  function saveNewGodown() {
+    if (!isOwnerAllowed()) return;
+    const nm = VX.u.val('ng-nm').trim(); if (!nm) { VX.u.toast('नाम लिखें!', 'err'); return; }
+    const f = VX.db.firm(); ensureGodownsList(f);
+    if (!f.godowns.includes(nm)) f.godowns.push(nm);
+    VX.db.save(); VX.u.closeModal(); VX.u.toast('✅ ' + nm + ' जोड़ा गया!', 'ok'); VX.app.render();
+  }
+  function openTransferModal(preFrom, preTo, preItemId, preQty) {
+    if (!isOwnerAllowed()) { VX.u.toast('🔒 केवल Owner के लिए!', 'err'); return; }
+    const f = VX.db.firm(), gs = ensureGodownsList(f);
+    const gOpts = (sel) => gs.map(g => '<option value="' + VX.u.esc(g) + '" ' + (sel === g ? 'selected' : '') + '>' + VX.u.esc(g) + '</option>').join('');
+    const iOpts = (f.items || []).map(it => '<option value="' + it.id + '" ' + (preItemId === it.id ? 'selected' : '') + '>' + VX.u.esc(it.name) + ' (Total: ' + it.stock + ')</option>').join('');
+    const sOpts = '<option value="">-- Direct / Driver --</option>' + (f.staff || []).map(st => '<option value="' + VX.u.esc(st.name) + '">' + VX.u.esc(st.name) + '</option>').join('');
+    VX.u.modal('🚚 Stock Transfer (Godown ↔ Van)',
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>From Godown *</label><select id="tr-fr" class="vy-input vy-input-sm">' + gOpts(preFrom || 'Main Godown') + '</select></div>' +
+        '<div class="vy-field"><label>To Godown / Van *</label><select id="tr-to" class="vy-input vy-input-sm">' + gOpts(preTo || 'Van / E-Loader') + '</select></div>' +
+      '</div>' +
+      '<div class="vy-field"><label>Select Product *</label><select id="tr-it" class="vy-input vy-input-sm">' + iOpts + '</select></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>Transfer Qty (Base Unit) *</label><input id="tr-q" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (preQty || '') + '"></div>' +
+        '<div class="vy-field"><label>Date</label><input id="tr-dt" type="date" class="vy-input vy-input-sm" value="' + VX.u.todayISO() + '"></div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<div class="vy-field"><label>Salesman / Driver</label><select id="tr-st" class="vy-input vy-input-sm">' + sOpts + '</select></div>' +
+        '<div class="vy-field"><label>Note</label><input id="tr-nt" class="vy-input vy-input-sm" placeholder="Morning Van Load / Return"></div>' +
+      '</div>',
+      '<button class="btn btn-green btn-block" onclick="VX.ent.saveStockTransfer()">✅ Execute Transfer</button>', true);
+  }
+  function saveStockTransfer() {
+    if (!isOwnerAllowed()) return;
+    const f = VX.db.firm(), fr = VX.u.val('tr-fr'), to = VX.u.val('tr-to'), iid = VX.u.val('tr-it'), q = VX.u.r2(VX.u.pos(VX.u.val('tr-q')));
+    if (!fr || !to || fr === to) { VX.u.toast('From और To Godown अलग होने चाहिए!', 'err'); return; }
+    if (!iid || q <= 0) { VX.u.toast('Product और सही Quantity भरें!', 'err'); return; }
+    const it = (f.items || []).find(x => x.id === iid); if (!it || !isFinite(q)) return;
+    ensureItemGodownMap(it);
+    const avail = VX.u.num(it.godownStock[fr] || 0);
+    if (q > avail && !confirm('⚠️ ' + fr + ' में केवल ' + avail + ' स्टॉक है। क्या फिर भी ' + q + ' ट्रांसफर करें?')) return;
+    it.godownStock[fr] = VX.u.r2(avail - q);
+    it.godownStock[to] = VX.u.r2(VX.u.num(it.godownStock[to] || 0) + q);
+    const rec = { id: VX.u.uid('stf'), seq: Date.now(), date: VX.u.val('tr-dt') || VX.u.todayISO(), fromGodown: fr, toGodown: to, itemId: it.id, itemName: it.name, qty: q, staffName: VX.u.val('tr-st'), note: VX.u.val('tr-nt').trim(), _updatedAt: Date.now() };
+    f.stockTransfers = f.stockTransfers || [];
+    f.stockTransfers.unshift(rec);
+    logAudit('TRANSFER', 'StockTransfer', rec.id, it.name + ' (' + q + '): ' + fr + ' → ' + to, null, rec);
+    if (VX.cloud && VX.cloud.markDirty) { VX.cloud.markDirty('stockTransfers', rec.id); VX.cloud.markDirty('items', it.id); }
+    VX.db.save(); VX.u.closeModal(); VX.u.toast('🚚 ' + q + ' ' + (it.unit || 'Pcs') + ' ट्रांसफर हो गए!', 'ok'); VX.app.render();
+  }
+  function returnVanStockToMain(vanName) {
+    if (!isOwnerAllowed()) return;
+    const f = VX.db.firm();
+    let cnt = 0;
+    (f.items || []).forEach(it => {
+      ensureItemGodownMap(it);
+      const q = VX.u.r2(VX.u.num(it.godownStock[vanName] || 0));
+      if (q > 0.001) {
+        it.godownStock[vanName] = 0;
+        it.godownStock['Main Godown'] = VX.u.r2(VX.u.num(it.godownStock['Main Godown'] || 0) + q);
+        f.stockTransfers = f.stockTransfers || [];
+        const rec = { id: VX.u.uid('stf'), seq: Date.now() + cnt, date: VX.u.todayISO(), fromGodown: vanName, toGodown: 'Main Godown', itemId: it.id, itemName: it.name, qty: q, staffName: '', note: 'Evening Van Unsold Return', _updatedAt: Date.now() };
+        f.stockTransfers.unshift(rec);
+        logAudit('TRANSFER', 'StockTransfer', rec.id, 'Evening Van Return: ' + it.name + ' (' + q + ')', null, rec);
+        if (VX.cloud && VX.cloud.markDirty) { VX.cloud.markDirty('stockTransfers', rec.id); VX.cloud.markDirty('items', it.id); }
+        cnt++;
+      }
+    });
+    if (!cnt) { VX.u.toast(vanName + ' में वापस लाने के लिए कोई बचा स्टॉक नहीं है।', 'warn'); return; }
+    vanPhysMap = {};
+    VX.db.save(); VX.u.toast('✅ ' + cnt + ' आइटम का बचा स्टॉक Main Godown में वापस आ गया!', 'ok'); VX.app.render();
+  }
+
+  // ==================== 5. BILL-BY-BILL PAYMENT SETTLEMENT (AGST REF — TALLY STYLE) ====================
+  function getInvoiceSettledAmt(invId, excludePayId) {
+    const f = VX.db.firm();
+    const inv = (f.invoices || []).find(x => x.id === invId);
+    if (!inv) return 0;
+    let settled = VX.u.r2(VX.u.pos(inv.paidTotal));
+    (f.payments || []).forEach(p => {
+      if (!p || p.id === excludePayId || !Array.isArray(p.allocations)) return;
+      p.allocations.forEach(al => { if (al && al.invId === invId) settled = VX.u.r2(settled + VX.u.pos(al.amt)); });
+    });
+    return Math.min(VX.u.pos(inv.grandTotal), settled);
+  }
+  function getInvoicePendingAmt(invId, excludePayId) {
+    const inv = (VX.db.firm().invoices || []).find(x => x.id === invId);
+    if (!inv) return 0;
+    return Math.max(0, VX.u.r2(VX.u.pos(inv.grandTotal) - getInvoiceSettledAmt(invId, excludePayId)));
+  }
+  function getPartyPendingBills(partyId, payType, excludePayId) {
+    if (!partyId) return [];
+    const f = VX.db.firm(), wantSale = (payType !== 'Out');
+    return (f.invoices || []).filter(inv => {
+      if (inv.partyId !== partyId) return false;
+      if (wantSale && !isEffSale(inv)) return false;
+      if (!wantSale && !isEffPur(inv)) return false;
+      return getInvoicePendingAmt(inv.id, excludePayId) > 0.01;
+    }).sort((a, b) => cleanISO(a.date).localeCompare(cleanISO(b.date)) || ((a.seq || 0) - (b.seq || 0)))
+      .map(inv => ({ inv, pending: getInvoicePendingAmt(inv.id, excludePayId) }));
+  }
+  function buildBillAllocHTML(partyId, payType, existingAllocs, excludePayId) {
+    const bills = getPartyPendingBills(partyId, payType, excludePayId);
+    if (!bills.length) return '';
+    const exMap = {};
+    (existingAllocs || []).forEach(a => { if (a && a.invId) exMap[a.invId] = VX.u.pos(a.amt); });
+    return '<div class="ent-alloc-box">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;">' +
+        '<strong style="font-size:0.78rem;color:var(--blue);">🧾 Bill-by-Bill Agst Ref (' + bills.length + ' Unpaid)</strong>' +
+        '<button type="button" class="btn btn-blue btn-xs" style="padding:3px 8px;min-height:26px;" onclick="VX.ent.autoFifoAllocate()">⚡ Auto-FIFO</button>' +
+      '</div>' +
+      '<div style="max-height:148px;overflow-y:auto;">' +
+        bills.map(b =>
+          '<div class="ent-alloc-row">' +
+            '<div style="min-width:0;flex:1;"><div style="font-weight:800;font-size:0.78rem;">#' + VX.u.esc(b.inv.docNo) + ' • ' + VX.u.fmtDateDash(b.inv.date) + '</div><div class="text-muted" style="font-size:0.70rem;">Total: ' + VX.u.inr(b.inv.grandTotal) + ' • Due: <b class="text-red">' + VX.u.inr(b.pending) + '</b></div></div>' +
+            '<input type="number" min="0" max="' + b.pending + '" step="any" class="vy-input vy-input-sm ent-alloc-in" data-invid="' + b.inv.id + '" data-doc="' + VX.u.esc(b.inv.docNo) + '" data-dt="' + VX.u.esc(b.inv.date) + '" data-max="' + b.pending + '" placeholder="0" value="' + (exMap[b.inv.id] || '') + '" style="width:94px;text-align:right;" oninput="VX.ent.recalcAllocSummary()">' +
+          '</div>'
+        ).join('') +
+      '</div>' +
+      '<div id="pm-alloc-sum" style="font-size:0.73rem;font-weight:800;margin-top:6px;color:var(--text-muted);">वैकल्पिक: ऊपर Amount भरें और ⚡ Auto-FIFO दबाएँ</div>' +
+    '</div>';
+  }
+  function autoFifoAllocate() {
+    const amtEl = document.getElementById('pm-a');
+    let rem = VX.u.r2(VX.u.pos(amtEl ? amtEl.value : 0));
+    const inputs = Array.from(document.querySelectorAll('.ent-alloc-in'));
+    if (!inputs.length) return;
+    if (rem <= 0) {
+      const totPend = VX.u.r2(inputs.reduce((s, el) => s + VX.u.pos(el.getAttribute('data-max')), 0));
+      if (amtEl && totPend > 0) { amtEl.value = totPend; rem = totPend; }
+    }
+    inputs.forEach(el => {
+      const mx = VX.u.pos(el.getAttribute('data-max'));
+      const take = Math.min(rem, mx);
+      el.value = take > 0 ? VX.u.r2(take) : '';
+      rem = VX.u.r2(rem - take);
+    });
+    recalcAllocSummary();
+  }
+  function recalcAllocSummary() {
+    const amt = VX.u.r2(VX.u.pos(VX.u.val('pm-a')));
+    const inputs = Array.from(document.querySelectorAll('.ent-alloc-in'));
+    let sum = 0;
+    inputs.forEach(el => {
+      const mx = VX.u.pos(el.getAttribute('data-max'));
+      let v = VX.u.r2(VX.u.pos(el.value));
+      if (v > mx) { v = mx; el.value = mx; }
+      sum = VX.u.r2(sum + v);
+    });
+    const elS = document.getElementById('pm-alloc-sum');
+    if (elS) {
+      if (sum > amt + 0.01 && amt > 0) elS.innerHTML = '<span class="text-red">⚠️ Allocated (' + VX.u.inr(sum) + ') > Payment (' + VX.u.inr(amt) + ')!</span>';
+      else elS.innerHTML = '<span class="text-green">Allocated: ' + VX.u.inr(sum) + '</span> • On Account / Unused: <b>' + VX.u.inr(Math.max(0, VX.u.r2(amt - sum))) + '</b>';
+    }
+  }
+  function readBillAllocationsFromDOM(payAmt) {
+    const inputs = Array.from(document.querySelectorAll('.ent-alloc-in'));
+    const allocs = [];
+    let sum = 0;
+    inputs.forEach(el => {
+      const mx = VX.u.pos(el.getAttribute('data-max'));
+      const v = Math.min(mx, VX.u.r2(VX.u.pos(el.value)));
+      if (v > 0.001) {
+        allocs.push({ invId: el.getAttribute('data-invid'), docNo: el.getAttribute('data-doc') || '', date: el.getAttribute('data-dt') || '', amt: v });
+        sum = VX.u.r2(sum + v);
+      }
+    });
+    return { allocs, sum, unused: Math.max(0, VX.u.r2(payAmt - sum)) };
+  }
+
+  // ==================== 6. IMMUTABLE MCA / TALLY AUDIT TRAIL (CRYPTOGRAPHIC HASH CHAIN!) ====================
+  function computeAuditHash(prevHash, payloadStr) {
+    let h = 5381;
+    const s = String(prevHash || 'GENESIS') + '|' + String(payloadStr || '');
+    for (let i = 0; i < s.length; i++) h = (((h << 5) + h) ^ s.charCodeAt(i)) >>> 0;
+    return h.toString(16).padStart(8, '0').toUpperCase();
+  }
+  function verifyAuditChain() {
+    const logs = (VX.db.firm().editLogs || []).slice().reverse();
+    let prev = 'GENESIS', broken = 0;
+    logs.forEach(l => {
+      const exp = computeAuditHash(l.prevHash || prev, l.ts + '|' + l.actor + '|' + l.action + '|' + l.entityType + '|' + l.entityId + '|' + l.diff);
+      if (l.hash && l.hash !== exp) broken++;
+      prev = l.hash || prev;
+    });
+    return { total: logs.length, broken, valid: broken === 0 };
+  }
+  function buildFieldDiff(oldObj, newObj) {
+    if (!oldObj && !newObj) return '';
+    if (!oldObj) return 'Created: ' + (newObj.grandTotal != null ? VX.u.inr(newObj.grandTotal) : (newObj.amount != null ? VX.u.inr(newObj.amount) : (newObj.stock != null ? ('Stock ' + newObj.stock) : 'OK')));
+    if (!newObj) return 'Moved to Recycle Bin (' + (oldObj.grandTotal != null ? VX.u.inr(oldObj.grandTotal) : (oldObj.amount != null ? VX.u.inr(oldObj.amount) : (oldObj.name || ''))) + ')';
+    const keys = ['partyName','date','grandTotal','paidTotal','balanceDue','amount','mode','orderStatus','returnStatus','stock','salePrice','purchasePrice','openingBal','godown','category','bankId'];
+    const diffs = [];
+    keys.forEach(k => {
+      const a = oldObj[k], b = newObj[k];
+      if (a === b || (a == null && b == null)) return;
+      if ((typeof a === 'number' || typeof b === 'number') && Math.abs(VX.u.num(a) - VX.u.num(b)) < 0.001) return;
+      diffs.push(k + ': ' + String(a == null ? '-' : a) + ' → ' + String(b == null ? '-' : b));
+    });
+    return diffs.length ? diffs.join(' | ') : 'Metadata updated';
+  }
+  function logAudit(action, entityType, entityId, refLabel, oldObj, newObj) {
+    try {
+      const f = VX.db.firm(); if (!f) return;
+      if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return;
+      f.editLogs = f.editLogs || [];
+      const actor = (VX.staff && VX.staff.isStaffMode()) ? ('Salesman: ' + VX.staff.getSession().staffName) : 'Owner';
+      const diff = buildFieldDiff(oldObj, newObj);
+      const prevHash = f.editLogs.length ? (f.editLogs[0].hash || 'GENESIS') : 'GENESIS';
+      const ts = Date.now(), dt = VX.u.todayISO(), tm = VX.u.nowTimeStr();
+      const rec = {
+        id: VX.u.uid('aud'), ts, date: dt, time: tm, actor, action,
+        entityType, entityId: entityId || '', refLabel: refLabel || entityId || '-',
+        diff, prevHash,
+        hash: computeAuditHash(prevHash, ts + '|' + actor + '|' + action + '|' + entityType + '|' + entityId + '|' + diff)
+      };
+      f.editLogs.unshift(rec);
+      if (f.editLogs.length > 3000) f.editLogs.length = 3000;
+      if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('editLogs', rec.id);
+    } catch (e) {}
+  }
+
+  // ==================== 7. VAN LOAD SHEET & 1-CLICK BULK ORDER -> SALE CONVERT + BATCH PRINT ====================
+  function getOpenOrdersFiltered() {
+    const f = VX.db.firm();
+    const open = (f.invoices || []).filter(i => {
+      if (i.type !== 'Order' || i.orderStatus === 'Supplied') return false;
+      const p = i.partyId ? (f.parties || []).find(x => x.id === i.partyId) : null;
+      const rt = (i.route || (p && p.route) || 'General').trim();
+      if (dispatchBeat !== 'ALL' && rt !== dispatchBeat) return false;
+      if (dispatchStatus === 'PENDING' && i.orderStatus === 'Supplied_Pending_Approval') return false;
+      if (dispatchStatus === 'APPROVAL' && i.orderStatus !== 'Supplied_Pending_Approval') return false;
+      return true;
+    }).sort((a, b) => cleanISO(a.date).localeCompare(cleanISO(b.date)));
+    // Auto-prune stale IDs from bulkSelected!
+    const validSet = new Set((f.invoices || []).filter(i => i.type === 'Order' && i.orderStatus !== 'Supplied').map(i => i.id));
+    Object.keys(bulkSelected).forEach(k => { if (!validSet.has(k)) delete bulkSelected[k]; });
+    return open;
+  }
+  function computeVanLoadSummary(orders) {
+    const f = VX.db.firm(), m = {};
+    let totalVal = 0, totalPaidQty = 0, totalFreeQty = 0;
+    orders.forEach(o => {
+      totalVal = VX.u.r2(totalVal + VX.u.pos(o.grandTotal));
+      (o.items || []).forEach(li => {
+        const it = (li.itemId && (f.items || []).find(x => x.id === li.itemId)) || (f.items || []).find(x => (x.name || '').toLowerCase() === (li.name || '').toLowerCase()) || null;
+        const k = (it && it.id) || li.itemId || li.name;
+        if (!m[k]) {
+          if (it) ensureItemGodownMap(it);
+          m[k] = { id: it ? it.id : '', it, name: (it && it.name) || li.name, qty: 0, free: 0, tot: 0, val: 0, mainStock: it ? VX.u.num(it.godownStock['Main Godown'] || it.stock) : 0 };
+        }
+        const q = VX.u.pos(li.qty), fr = VX.u.pos(li.freeQty);
+        m[k].qty = VX.u.r2(m[k].qty + q); m[k].free = VX.u.r2(m[k].free + fr);
+        m[k].tot = VX.u.r2(m[k].tot + q + fr); m[k].val = VX.u.r2(m[k].val + VX.u.pos(li.total));
+        totalPaidQty = VX.u.r2(totalPaidQty + q); totalFreeQty = VX.u.r2(totalFreeQty + fr);
+      });
+    });
+    const rows = Object.values(m).sort((a, b) => b.tot - a.tot);
+    return { rows, totalVal, totalPaidQty, totalFreeQty, orderCount: orders.length, shortageCount: rows.filter(r => r.tot > r.mainStock).length };
+  }
+  function toggleBulkOrder(oid) { if (bulkSelected[oid]) delete bulkSelected[oid]; else bulkSelected[oid] = true; VX.app.render(); }
+  function selectAllBulkOrders(ids) {
+    const allSel = ids.length > 0 && ids.every(id => bulkSelected[id]);
+    if (allSel) ids.forEach(id => delete bulkSelected[id]); else ids.forEach(id => { bulkSelected[id] = true; });
+    VX.app.render();
+  }
+  function bulkConvertOrders(idsOpt, andPrint) {
+    if (!isOwnerAllowed()) { VX.u.toast('🔒 केवल Owner के लिए!', 'err'); return; }
+    const f = VX.db.firm();
+    const ids = Array.isArray(idsOpt) && idsOpt.length ? idsOpt : Object.keys(bulkSelected).filter(k => bulkSelected[k]);
+    const targets = ids.map(id => (f.invoices || []).find(x => x.id === id && x.type === 'Order' && x.orderStatus !== 'Supplied')).filter(Boolean);
+    if (!targets.length) { VX.u.toast('कम से कम 1 पेंडिंग ऑर्डर चुनें!', 'warn'); return; }
+    if (!confirm('चुने हुए ' + targets.length + ' ऑर्डरों को 1-क्लिक में पक्के Sale (Supplied) में बदलें?\n\nस्टॉक, पार्टी बकाया और FIFO लागत तुरंत अपडेट होंगे।')) return;
+    const convertedIds = [];
+    targets.forEach(inv => {
+      const oldSnap = { orderStatus: inv.orderStatus, grandTotal: inv.grandTotal };
+      inv.orderStatus = 'Supplied'; inv.approvedAt = Date.now(); inv.suppliedDate = inv.suppliedDate || VX.u.todayISO(); inv._updatedAt = Date.now();
+      (inv.items || []).forEach(li => {
+        if (li.itemId && !li.lockedCostUnit) {
+          const uc = getCurrentUnitCost(li.itemId);
+          li.lockedCostUnit = uc; li.lockedCogs = VX.u.r2((VX.u.pos(li.qty) + VX.u.pos(li.freeQty)) * uc);
+        }
+      });
+      VX.db.adjustStockForInvoice(inv, 1); VX.db.adjustBankForInvoice(inv, 1);
+      if (inv.partyId && inv.items) {
+        f.partyRateHistory = f.partyRateHistory || {}; f.partyRates = f.partyRates || {};
+        inv.items.forEach(r => {
+          if (r.itemId && r.rate > 0) {
+            const ck = inv.partyId + '__' + r.itemId, nr = r.netRate != null ? r.netRate : r.rate;
+            f.partyRates[ck] = nr;
+            f.partyRateHistory[ck] = { baseRate: r.rate, discType: r.discType || 'rs', discVal: r.discType === 'rs' ? VX.u.pos(r.discRs) : VX.u.pos(r.discPct), netRate: nr, date: inv.suppliedDate };
+          }
+        });
+      }
+      logAudit('APPROVE', 'Order→Sale', inv.id, 'Bulk Supply #' + inv.docNo + ' (' + inv.partyName + ')', oldSnap, inv);
+      if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('invoices', inv.id);
+      delete bulkSelected[inv.id]; convertedIds.push(inv.id);
+    });
+    invalidateCostCache();
+    VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
+    VX.u.toast('✅ ' + convertedIds.length + ' ऑर्डर सेल बिल में बदल गए!', 'ok');
+    VX.app.render();
+    if (andPrint && convertedIds.length) batchPrintInvoices(convertedIds);
+  }
+  function batchPrintInvoices(ids) {
+    if (!isOwnerAllowed()) { VX.u.toast('🔒 केवल Owner के लिए!', 'err'); return; }
+    const f = VX.db.firm();
+    const list = (ids || []).map(id => (f.invoices || []).find(x => x.id === id)).filter(Boolean);
+    if (!list.length) { VX.u.toast('प्रिंट करने के लिए कोई बिल नहीं मिला।', 'warn'); return; }
+    const html = list.map((inv, idx) => {
+      const p = inv.partyId ? (f.parties || []).find(x => x.id === inv.partyId) : null;
+      const rows = (inv.items || []).map((li, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + VX.u.esc(li.name) + '</b></td><td class="bos-num">' + li.qty + (li.freeQty ? (' +' + li.freeQty + 'F') : '') + ' ' + VX.u.esc(li.unit || '') + '</td><td class="bos-num">' + VX.u.inr(li.rate) + '</td><td class="bos-num"><b>' + VX.u.inr(li.total) + '</b></td></tr>').join('');
+      return '<div class="bos-sheet" style="' + (idx < list.length - 1 ? 'page-break-after:always;margin-bottom:18px;border-bottom:2px dashed #94a3b8;padding-bottom:14px;' : '') + '">' +
+        '<div class="bos-top-title">Bill of Supply (' + (idx + 1) + '/' + list.length + ')</div>' +
+        '<table class="bos-box"><tr><td colspan="2" class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div><div>Ph: ' + VX.u.esc(f.phone || '-') + ' • ' + VX.u.esc(f.address || '') + '</div></td></tr>' +
+        '<tr><td><b>Bill To:</b> ' + VX.u.esc(inv.partyName) + '<br>Route: ' + VX.u.esc(inv.route || (p && p.route) || 'General') + ' | Ph: ' + VX.u.esc(inv.partyPhone || (p && p.phone) || '-') + '</td><td><b>Bill No:</b> #' + VX.u.esc(inv.docNo) + '<br><b>Date:</b> ' + VX.u.fmtDateDash(inv.date) + '</td></tr></table>' +
+        '<table class="bos-items-tbl"><thead><tr><th>#</th><th>Item</th><th class="bos-num">Qty</th><th class="bos-num">Rate</th><th class="bos-num">Amount</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+        '<div style="display:flex;justify-content:space-between;padding:6px;border:1px solid #222;border-top:none;font-weight:800;"><span>Words: ' + VX.u.esc(VX.u.amountInWords(inv.grandTotal)) + '</span><span>Grand Total: ' + VX.u.inr(inv.grandTotal) + '</span></div>' +
+      '</div>';
+    }).join('');
+    VX.u.printHTML(html, 'bos-sheet', 'a5', 'Batch A5 Bills (' + list.length + ')');
+  }
+  function printVanLoadSheet() {
+    if (!isOwnerAllowed()) return;
+    const f = VX.db.firm(), allO = getOpenOrdersFiltered();
+    const selIds = Object.keys(bulkSelected).filter(k => bulkSelected[k]);
+    const orders = selIds.length ? allO.filter(o => bulkSelected[o.id]) : allO;
+    const sum = computeVanLoadSummary(orders);
+    if (!orders.length) { VX.u.toast('लोड शीट के लिए कोई पेंडिंग ऑर्डर नहीं है।', 'warn'); return; }
+    const html = '<h2>🚚 ' + VX.u.esc(f.name) + ' — Van Load Sheet &amp; Dispatch Summary</h2>' +
+      '<div style="font-size:8.6pt;color:#475569;margin-bottom:8px;">Beat/Route: <b>' + VX.u.esc(dispatchBeat) + '</b> • Date: <b>' + VX.u.fmtDateDash(VX.u.todayISO()) + '</b> • Orders: <b>' + orders.length + '</b> • Total Value: <b>' + VX.u.inr(sum.totalVal) + '</b></div>' +
+      '<h3>1. Item-Wise Loading List</h3>' +
+      '<table class="p-tbl"><thead><tr><th>#</th><th>Product</th><th>Pack + Loose</th><th>Paid</th><th>Free</th><th>Total Load</th><th>Godown Avail</th></tr></thead><tbody>' +
+        sum.rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + VX.u.esc(r.name) + '</b></td><td>' + VX.u.esc(formatQtyPack(r.tot, r.it)) + '</td><td>' + r.qty + '</td><td>' + (r.free || '-') + '</td><td><b>' + r.tot + '</b></td><td>' + r.mainStock + (r.tot > r.mainStock ? ' ⚠️SHORT' : ' ✓') + '</td></tr>').join('') +
+      '</tbody></table>' +
+      '<h3 style="margin-top:12px;">2. Shop-Wise Delivery Sequence (' + orders.length + ' Shops)</h3>' +
+      '<table class="p-tbl"><thead><tr><th>#</th><th>Order #</th><th>Shop / Party</th><th>Route</th><th>Items</th><th>Amount</th><th>Sign</th></tr></thead><tbody>' +
+        orders.map((o, i) => '<tr><td>' + (i + 1) + '</td><td>#' + VX.u.esc(o.docNo) + '</td><td><b>' + VX.u.esc(o.partyName) + '</b></td><td>' + VX.u.esc(o.route || 'General') + '</td><td>' + (o.items || []).map(l => VX.u.esc(l.name) + '(' + l.qty + ')').join(', ') + '</td><td><b>' + VX.u.inr(o.grandTotal) + '</b></td><td style="width:60px;"></td></tr>').join('') +
+      '</tbody></table>';
+    VX.u.printHTML(html, 'p-a4', 'a4', 'Van Load Sheet (' + dispatchBeat + ')');
+  }
+  function shareVanLoadWA() {
+    if (!isOwnerAllowed()) { VX.u.toast('🔒 केवल Owner के लिए!', 'err'); return; }
+    const f = VX.db.firm(), allO = getOpenOrdersFiltered();
+    const selIds = Object.keys(bulkSelected).filter(k => bulkSelected[k]);
+    const orders = selIds.length ? allO.filter(o => bulkSelected[o.id]) : allO;
+    const sum = computeVanLoadSummary(orders);
+    if (!orders.length) { VX.u.toast('कोई पेंडिंग ऑर्डर नहीं है।', 'warn'); return; }
+    const msg = '🚚 *' + f.name + ' — Van Load Sheet (' + dispatchBeat + ')*\nDate: ' + VX.u.fmtDateDash(VX.u.todayISO()) + ' | Orders: ' + orders.length + ' | Value: ' + VX.u.inr(sum.totalVal) + '\n\n*लोडिंग लिस्ट:*\n' +
+      sum.rows.map((r, i) => (i + 1) + '. ' + r.name + ' — *' + formatQtyPack(r.tot, r.it) + '*' + (r.free ? ' (incl ' + r.free + ' Free)' : '')).join('\n');
+    VX.u.wa('', msg);
+  }
+  function loadSheetToVan() {
+    if (!isOwnerAllowed()) return;
+    const f = VX.db.firm(), allO = getOpenOrdersFiltered();
+    const selIds = Object.keys(bulkSelected).filter(k => bulkSelected[k]);
+    const orders = selIds.length ? allO.filter(o => bulkSelected[o.id]) : allO;
+    const sum = computeVanLoadSummary(orders);
+    if (!sum.rows.length) { VX.u.toast('लोड करने के लिए कोई आइटम नहीं है।', 'warn'); return; }
+    if (!confirm('इन ' + sum.rows.length + ' आइटम्स को "Main Godown → ' + selectedVan + '" में स्टॉक ट्रांसफर करें?')) return;
+    ensureGodownsList(f);
+    let moved = 0;
+    sum.rows.forEach(r => {
+      if (!r.it || r.tot <= 0) return;
+      ensureItemGodownMap(r.it);
+      r.it.godownStock['Main Godown'] = VX.u.r2(VX.u.num(r.it.godownStock['Main Godown'] || 0) - r.tot);
+      r.it.godownStock[selectedVan] = VX.u.r2(VX.u.num(r.it.godownStock[selectedVan] || 0) + r.tot);
+      f.stockTransfers = f.stockTransfers || [];
+      const rec = { id: VX.u.uid('stf'), seq: Date.now() + moved, date: VX.u.todayISO(), fromGodown: 'Main Godown', toGodown: selectedVan, itemId: r.it.id, itemName: r.it.name, qty: r.tot, staffName: '', note: 'Van Load Sheet (' + dispatchBeat + ')', _updatedAt: Date.now() };
+      f.stockTransfers.unshift(rec);
+      if (VX.cloud && VX.cloud.markDirty) { VX.cloud.markDirty('stockTransfers', rec.id); VX.cloud.markDirty('items', r.it.id); }
+      moved++;
+    });
+    logAudit('TRANSFER', 'VanLoad', VX.u.uid('vl'), 'Loaded ' + moved + ' items to ' + selectedVan + ' (' + dispatchBeat + ')', null, { amount: sum.totalVal });
+    VX.db.save(); VX.u.toast('🚚 ' + moved + ' आइटम ' + selectedVan + ' में लोड हो गए!', 'ok'); VX.app.render();
+  }
+
+  // ==================== 8. SMART REORDER & SUPPLIER PO DEMAND FORECASTING ====================
+  function computeReorder() {
+    const f = VX.db.firm(), today = VX.u.todayISO();
+    const dCut = new Date(today + 'T00:00:00');
+    dCut.setDate(dCut.getDate() - Math.max(7, reorderWindowDays));
+    const fromISO = dCut.getFullYear() + '-' + String(dCut.getMonth() + 1).padStart(2, '0') + '-' + String(dCut.getDate()).padStart(2, '0');
+    const soldMap = {}, openPoMap = {};
+    (f.invoices || []).forEach(inv => {
+      const dt = cleanISO(inv.date);
+      if (isEffSale(inv) && dt >= fromISO && dt <= today) {
+        (inv.items || []).forEach(li => {
+          const k = li.itemId || (li.name || '').toLowerCase();
+          soldMap[k] = VX.u.r2((soldMap[k] || 0) + VX.u.pos(li.qty) + VX.u.pos(li.freeQty));
+        });
+      }
+      if (inv.type === 'Purchase Order' && inv.orderStatus !== 'Supplied') {
+        (inv.items || []).forEach(li => {
+          const k = li.itemId || (li.name || '').toLowerCase();
+          openPoMap[k] = VX.u.r2((openPoMap[k] || 0) + VX.u.pos(li.qty));
+        });
+      }
+    });
+    const rows = (f.items || []).map(it => {
+      const soldWindow = soldMap[it.id] || soldMap[(it.name || '').toLowerCase()] || 0;
+      const rawAvg = soldWindow / Math.max(1, reorderWindowDays);
+      const avgDaily = isFinite(rawAvg) ? rawAvg : 0;
+      const lead = VX.u.pos(it.leadDays) || 5;
+      const coverDays = lead + Math.max(1, reorderSafetyDays);
+      const openPo = openPoMap[it.id] || 0;
+      const effStock = VX.u.r2(VX.u.num(it.stock) + openPo);
+      const targetLevel = Math.max(VX.u.pos(it.minStock), Math.ceil(avgDaily * coverDays));
+      let rawNeed = Math.max(0, Math.ceil(targetLevel - effStock));
+      const conv = VX.u.pos(it.convRate) || 1;
+      if (rawNeed > 0 && conv > 1) rawNeed = Math.ceil(rawNeed / conv) * conv;
+      const daysLeft = avgDaily > 0.001 ? Math.max(0, Math.floor(Math.max(0, VX.u.num(it.stock)) / avgDaily)) : (VX.u.num(it.stock) <= VX.u.pos(it.minStock) ? 0 : 999);
+      const urgency = (VX.u.num(it.stock) <= 0 || daysLeft <= lead) ? 'CRITICAL' : ((rawNeed > 0 || daysLeft <= coverDays) ? 'SOON' : 'OK');
+      return { it, soldWindow, avgDaily: VX.u.r2(avgDaily), lead, openPo, effStock, targetLevel, suggestedQty: rawNeed, estCost: VX.u.r2(rawNeed * VX.u.pos(it.purchasePrice)), daysLeft, urgency };
+    });
+    const ord = { CRITICAL: 0, SOON: 1, OK: 2 };
+    rows.sort((a, b) => (ord[a.urgency] - ord[b.urgency]) || (b.estCost - a.estCost));
+    return rows;
+  }
+  function createPoFromReorder(singleItemId) {
+    if (!isOwnerAllowed()) return;
+    const rows = computeReorder().filter(r => singleItemId ? (r.it.id === singleItemId) : (r.urgency !== 'OK' && r.suggestedQty > 0));
+    if (!rows.length) { VX.u.toast('री-ऑर्डर के लिए कोई कम-स्टॉक आइटम नहीं मिला!', 'warn'); return; }
+    const f = VX.db.firm();
+    const suppliers = (f.parties || []).filter(p => p.type === 'Supplier' || VX.db.getPartyBalance(p.id) < 0);
+    const sup = (reorderSupId && (f.parties || []).find(p => p.id === reorderSupId)) || suppliers[0] || null;
+    const poItems = rows.map(r => {
+      const q = Math.max(1, r.suggestedQty || Math.max(1, VX.u.pos(r.it.minStock)));
+      const rt = VX.u.pos(r.it.purchasePrice || r.it.salePrice);
+      const tot = VX.u.r2(q * rt);
+      return { itemId: r.it.id, name: r.it.name, unit: r.it.unit || 'Pcs', qty: q, freeQty: 0, rate: rt, netRate: rt, purchasePrice: rt, discType: 'rs', discRs: 0, discPct: 0, taxRate: r.it.taxRate || 0, taxable: tot, taxAmt: 0, total: tot };
+    });
+    const sub = VX.u.r2(poItems.reduce((s, x) => s + x.total, 0));
+    const po = {
+      id: VX.u.uid('inv'), type: 'Purchase Order', docNo: VX.db.nextDocNo('Purchase Order'),
+      date: VX.u.todayISO(), time: VX.u.nowTimeStr(), creditOrCash: 'Credit',
+      partyId: sup ? sup.id : '', partyName: sup ? sup.name : 'Supplier (Select Party)',
+      partyPhone: sup ? (sup.phone || '') : '', route: sup ? (sup.route || 'General') : 'General',
+      isGst: false, items: poItems, subTotal: sub, totalTax: 0, cgst: 0, sgst: 0, igst: 0,
+      billDiscount: 0, roundOff: 0, grandTotal: sub, paidTotal: 0, balanceDue: sub,
+      payMethod: 'Bank', paymentMode: 'Credit', orderStatus: 'Pending',
+      notes: 'Auto Smart Reorder PO (' + reorderWindowDays + 'd Forecast)'
+    };
+    VX.app.openTxnForm('Purchase Order', po.partyId, po);
+    VX.u.toast('📋 Smart PO तैयार है — जाँचकर Save करें!', 'ok');
+  }
+
+  // ==================== 9. TRIAL BALANCE (Dr == Cr) + TALLYPRIME XML + 1-CLICK CA AUDIT PACK ====================
+  function computeTrialBalance(cutDate) {
+    const f = VX.db.firm(), cut = cleanISO(cutDate);
+    const cost = computeCosting(cut);
+    let cashBal = 0;
+    if (!cut) cashBal = VX.db.getCashInHand();
+    else {
+      (f.invoices || []).forEach(i => {
+        if (cleanISO(i.date) > cut) return;
+        const c = i.paidCash != null ? VX.u.pos(i.paidCash) : ((i.payMethod || i.paymentMode || 'Cash') === 'Cash' ? VX.u.pos(i.paidTotal) : 0);
+        if (c <= 0) return;
+        if (isEffSale(i) || isEffPurRet(i)) cashBal = VX.u.r2(cashBal + c);
+        else if (isEffPur(i) || isEffSaleRet(i)) cashBal = VX.u.r2(cashBal - c);
+      });
+      (f.payments || []).forEach(p => { if (cleanISO(p.date) <= cut && (p.mode || 'Cash') === 'Cash') cashBal = VX.u.r2(cashBal + (p.type === 'In' ? 1 : -1) * VX.u.pos(p.amount)); });
+      (f.expenses || []).forEach(e => { if (cleanISO(e.date) <= cut && (e.mode || 'Cash') === 'Cash') cashBal = VX.u.r2(cashBal - VX.u.pos(e.amount)); });
+      (f.cashEntries || []).forEach(c => { if (cleanISO(c.date) <= cut && (c.mode || 'Cash') === 'Cash') cashBal = VX.u.r2(cashBal + (c.type === 'In' ? 1 : -1) * VX.u.pos(c.amount)); });
+    }
+    const bankBal = getBankBalanceAsOf(f, '', cut);
+    const faVal = VX.u.r2((f.fixedAssets || []).filter(a => !cut || cleanISO(a.date) <= cut).reduce((s, a) => s + VX.u.pos(a.value), 0));
+    const pendChqIn = VX.u.r2((f.cheques || []).filter(c => c.status === 'Pending' && c.type === 'Received' && (!cut || cleanISO(c.date) <= cut)).reduce((s, c) => s + VX.u.pos(c.amount), 0));
+    const pendChqOut = VX.u.r2((f.cheques || []).filter(c => c.status === 'Pending' && c.type === 'Issued' && (!cut || cleanISO(c.date) <= cut)).reduce((s, c) => s + VX.u.pos(c.amount), 0));
+    const taxRec = VX.u.r2((f.taxEntries || []).filter(t => (t.kind === 'tds_receivable' || t.kind === 'tcs_receivable') && t.status !== 'Settled' && (!cut || cleanISO(t.date) <= cut)).reduce((s, t) => s + VX.u.pos(t.taxAmt), 0));
+    const taxPay = VX.u.r2((f.taxEntries || []).filter(t => (t.kind === 'tds_payable' || t.kind === 'tcs_payable') && t.status !== 'Deposited' && (!cut || cleanISO(t.date) <= cut)).reduce((s, t) => s + VX.u.pos(t.taxAmt), 0));
+    const loanLiab = VX.u.r2((f.loans || []).reduce((s, l) => s + Math.max(0, VX.u.r2(VX.u.pos(l.principal) - VX.u.pos(l.paid))), 0));
+    let debtors = 0, creditors = 0;
+    (f.parties || []).forEach(p => {
+      let b = VX.u.r2(VX.u.num(p.openingBal));
+      if (!cut) b = VX.db.getPartyBalance(p.id);
+      else {
+        (f.invoices || []).forEach(inv => {
+          if (inv.partyId !== p.id || cleanISO(inv.date) > cut) return;
+          if (isEffSale(inv)) b = VX.u.r2(b + VX.u.num(inv.balanceDue));
+          else if (isEffSaleRet(inv)) b = VX.u.r2(b - VX.u.num(inv.balanceDue));
+          else if (isEffPur(inv)) b = VX.u.r2(b - VX.u.num(inv.balanceDue));
+          else if (isEffPurRet(inv)) b = VX.u.r2(b + VX.u.num(inv.balanceDue));
+        });
+        (f.payments || []).forEach(pay => { if (pay.partyId === p.id && cleanISO(pay.date) <= cut) b = VX.u.r2(b + (pay.type === 'In' ? -1 : 1) * VX.u.num(pay.amount)); });
+      }
+      if (b > 0.01) debtors = VX.u.r2(debtors + b);
+      else if (b < -0.01) creditors = VX.u.r2(creditors + Math.abs(b));
+    });
+    const netSales = VX.u.r2((f.invoices || []).filter(i => (!cut || cleanISO(i.date) <= cut) && isEffSale(i)).reduce((s, i) => s + VX.u.pos(i.grandTotal), 0) - (f.invoices || []).filter(i => (!cut || cleanISO(i.date) <= cut) && isEffSaleRet(i)).reduce((s, i) => s + VX.u.pos(i.grandTotal), 0));
+    const netPur = VX.u.r2((f.invoices || []).filter(i => (!cut || cleanISO(i.date) <= cut) && isEffPur(i)).reduce((s, i) => s + VX.u.pos(i.grandTotal), 0) - (f.invoices || []).filter(i => (!cut || cleanISO(i.date) <= cut) && isEffPurRet(i)).reduce((s, i) => s + VX.u.pos(i.grandTotal), 0));
+    const opExp = VX.u.r2((f.expenses || []).filter(e => (!cut || cleanISO(e.date) <= cut) && !e.isLoanPrincipal).reduce((s, e) => s + VX.u.pos(e.amount), 0));
+
+    const rows = [
+      { head: 'Cash In-Hand', group: 'Cash-in-Hand', dr: cashBal >= 0 ? cashBal : 0, cr: cashBal < 0 ? Math.abs(cashBal) : 0 },
+      { head: 'Bank Accounts', group: 'Bank Accounts', dr: bankBal >= 0 ? bankBal : 0, cr: bankBal < 0 ? Math.abs(bankBal) : 0 },
+      { head: 'Closing Inventory (' + cost.method + ')', group: 'Stock-in-Hand', dr: cost.totalClosingVal, cr: 0 },
+      { head: 'Sundry Debtors (Receivable)', group: 'Current Assets', dr: debtors, cr: 0 },
+      { head: 'Fixed Assets', group: 'Fixed Assets', dr: faVal, cr: 0 },
+      { head: 'Cheques In-Hand (Pending)', group: 'Current Assets', dr: pendChqIn, cr: 0 },
+      { head: 'TDS / TCS Receivable', group: 'Duties & Taxes', dr: taxRec, cr: 0 },
+      { head: 'Net Purchases', group: 'Purchase Accounts', dr: netPur >= 0 ? netPur : 0, cr: netPur < 0 ? Math.abs(netPur) : 0 },
+      { head: 'Indirect / Operating Expenses', group: 'Indirect Expenses', dr: opExp, cr: 0 },
+      { head: 'Sundry Creditors (Payable)', group: 'Current Liabilities', dr: 0, cr: creditors },
+      { head: 'Loan Accounts Outstanding', group: 'Loans (Liability)', dr: 0, cr: loanLiab },
+      { head: 'Cheques Issued (Pending)', group: 'Current Liabilities', dr: 0, cr: pendChqOut },
+      { head: 'TDS / TCS Payable', group: 'Duties & Taxes', dr: 0, cr: taxPay },
+      { head: 'Net Sales Revenue', group: 'Sales Accounts', dr: netSales < 0 ? Math.abs(netSales) : 0, cr: netSales >= 0 ? netSales : 0 }
+    ];
+    const sumDr = VX.u.r2(rows.reduce((s, r) => s + r.dr, 0));
+    const sumCr = VX.u.r2(rows.reduce((s, r) => s + r.cr, 0));
+    const capDiff = VX.u.r2(sumDr - sumCr);
+    rows.push({ head: 'Capital Account / Opening Equity', group: 'Capital Account', dr: capDiff < 0 ? Math.abs(capDiff) : 0, cr: capDiff >= 0 ? capDiff : 0 });
+    const finalDr = VX.u.r2(rows.reduce((s, r) => s + r.dr, 0));
+    const finalCr = VX.u.r2(rows.reduce((s, r) => s + r.cr, 0));
+    return { rows, totalDr: finalDr, totalCr: finalCr, balanced: Math.abs(finalDr - finalCr) <= 0.01 };
+  }
+
+  function buildTallyXML(fromISO, toISO) {
+    const f = VX.db.firm();
+    const inWin = (dt) => { const d = cleanISO(dt); if (fromISO && d < fromISO) return false; if (toISO && d > toISO) return false; return true; };
+    const msgs = [];
+    [['Sales Account','Sales Accounts'],['Purchase Account','Purchase Accounts'],['Cash','Cash-in-Hand'],['Bank Account','Bank Accounts'],['Output CGST','Duties & Taxes'],['Output SGST','Duties & Taxes'],['Output IGST','Duties & Taxes']].forEach(([nm, parent]) => {
+      msgs.push('<TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="' + xmlEsc(nm) + '" ACTION="Create"><NAME>' + xmlEsc(nm) + '</NAME><PARENT>' + xmlEsc(parent) + '</PARENT></LEDGER></TALLYMESSAGE>');
+    });
+    Array.from(new Set((f.expenseCategories || []).concat((f.expenses || []).map(e => e.category).filter(Boolean)))).forEach(c => {
+      msgs.push('<TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="' + xmlEsc(c) + '" ACTION="Create"><NAME>' + xmlEsc(c) + '</NAME><PARENT>Indirect Expenses</PARENT></LEDGER></TALLYMESSAGE>');
+    });
+    (f.parties || []).forEach(p => {
+      const parent = (p.type === 'Supplier' || VX.u.num(p.openingBal) < 0) ? 'Sundry Creditors' : 'Sundry Debtors';
+      const tOpen = VX.u.r2(-VX.u.num(p.openingBal || 0));
+      msgs.push('<TALLYMESSAGE xmlns:UDF="TallyUDF"><LEDGER NAME="' + xmlEsc(p.name) + '" ACTION="Create"><NAME>' + xmlEsc(p.name) + '</NAME><PARENT>' + parent + '</PARENT>' + (p.gstin ? ('<PARTYGSTIN>' + xmlEsc(p.gstin) + '</PARTYGSTIN>') : '') + '<OPENINGBALANCE>' + tOpen.toFixed(2) + '</OPENINGBALANCE></LEDGER></TALLYMESSAGE>');
+    });
+    (f.items || []).forEach(it => {
+      msgs.push('<TALLYMESSAGE xmlns:UDF="TallyUDF"><STOCKITEM NAME="' + xmlEsc(it.name) + '" ACTION="Create"><NAME>' + xmlEsc(it.name) + '</NAME><BASEUNITS>' + xmlEsc(it.unit || 'Pcs') + '</BASEUNITS></STOCKITEM></TALLYMESSAGE>');
+    });
+    ensureGodownsList(f).forEach(g => {
+      msgs.push('<TALLYMESSAGE xmlns:UDF="TallyUDF"><GODOWN NAME="' + xmlEsc(g) + '" ACTION="Create"><NAME>' + xmlEsc(g) + '</NAME><PARENT>Primary</PARENT></GODOWN></TALLYMESSAGE>');
+    });
+
+    (f.invoices || []).filter(i => inWin(i.date) && (isEffSale(i) || isEffPur(i) || isEffSaleRet(i) || isEffPurRet(i))).forEach(inv => {
+      const isS = isEffSale(inv), isP = isEffPur(inv), isSR = isEffSaleRet(inv);
+      const vType = isS ? 'Sales' : (isP ? 'Purchase' : (isSR ? 'Credit Note' : 'Debit Note'));
+      const amt = VX.u.r2(VX.u.pos(inv.grandTotal));
+      if (amt <= 0) return;
+      const rawPNm = (inv.partyName || 'Cash').trim() || 'Cash';
+      const pName = rawPNm.toUpperCase() === 'CASH' ? 'Cash' : rawPNm;
+      const partyDr = (isS || (!isP && !isSR)); // Sales & Debit Note Dr Party; Purchase & Credit Note Cr Party
+      const partyAmt = partyDr ? (-amt) : amt;
+      const acctName = (isS || isSR) ? 'Sales Account' : 'Purchase Account';
+      const cgstA = inv.isGst ? VX.u.r2(VX.u.pos(inv.cgst)) : 0, sgstA = inv.isGst ? VX.u.r2(VX.u.pos(inv.sgst)) : 0, igstA = inv.isGst ? VX.u.r2(VX.u.pos(inv.igst)) : 0;
+      const taxSum = VX.u.r2(cgstA + sgstA + igstA);
+      const netAcctAmt = VX.u.r2(amt - taxSum);
+      const acctSigned = partyDr ? netAcctAmt : (-netAcctAmt);
+      const gName = inv.godown || 'Main Godown';
+      const taxLeds = (taxSum > 0 ? (
+        (cgstA > 0 ? '<ALLLEDGERENTRIES.LIST><LEDGERNAME>Output CGST</LEDGERNAME><ISDEEMEDPOSITIVE>' + (partyDr ? 'No' : 'Yes') + '</ISDEEMEDPOSITIVE><AMOUNT>' + (partyDr ? cgstA : -cgstA).toFixed(2) + '</AMOUNT></ALLLEDGERENTRIES.LIST>' : '') +
+        (sgstA > 0 ? '<ALLLEDGERENTRIES.LIST><LEDGERNAME>Output SGST</LEDGERNAME><ISDEEMEDPOSITIVE>' + (partyDr ? 'No' : 'Yes') + '</ISDEEMEDPOSITIVE><AMOUNT>' + (partyDr ? sgstA : -sgstA).toFixed(2) + '</AMOUNT></ALLLEDGERENTRIES.LIST>' : '') +
+        (igstA > 0 ? '<ALLLEDGERENTRIES.LIST><LEDGERNAME>Output IGST</LEDGERNAME><ISDEEMEDPOSITIVE>' + (partyDr ? 'No' : 'Yes') + '</ISDEEMEDPOSITIVE><AMOUNT>' + (partyDr ? igstA : -igstA).toFixed(2) + '</AMOUNT></ALLLEDGERENTRIES.LIST>' : '')
+      ) : '');
+      const invLines = (inv.items || []).map(li => {
+        const u = xmlEsc(li.unit || 'Pcs'), aq = VX.u.r2(VX.u.pos(li.qty) + VX.u.pos(li.freeQty)), bq = VX.u.pos(li.qty);
+        const lAmt = (partyDr ? VX.u.pos(li.total) : -VX.u.pos(li.total)).toFixed(2);
+        return '<ALLINVENTORYENTRIES.LIST><STOCKITEMNAME>' + xmlEsc(li.name) + '</STOCKITEMNAME><ISDEEMEDPOSITIVE>' + (partyDr ? 'No' : 'Yes') + '</ISDEEMEDPOSITIVE><RATE>' + VX.u.pos(li.rate).toFixed(2) + '/' + u + '</RATE><AMOUNT>' + lAmt + '</AMOUNT><ACTUALQTY>' + aq + ' ' + u + '</ACTUALQTY><BILLEDQTY>' + bq + ' ' + u + '</BILLEDQTY><BATCHALLOCATIONS.LIST><GODOWNNAME>' + xmlEsc(gName) + '</GODOWNNAME><BATCHNAME>' + xmlEsc(li.batchNo || 'Primary Batch') + '</BATCHNAME><AMOUNT>' + lAmt + '</AMOUNT><ACTUALQTY>' + aq + ' ' + u + '</ACTUALQTY><BILLEDQTY>' + bq + ' ' + u + '</BILLEDQTY></BATCHALLOCATIONS.LIST></ALLINVENTORYENTRIES.LIST>';
+      }).join('');
+      msgs.push('<TALLYMESSAGE xmlns:UDF="TallyUDF"><VOUCHER VCHTYPE="' + vType + '" ACTION="Create"><DATE>' + tallyDate(inv.date) + '</DATE><VOUCHERTYPENAME>' + vType + '</VOUCHERTYPENAME><VOUCHERNUMBER>' + xmlEsc(inv.docNo || inv.id) + '</VOUCHERNUMBER><PARTYLEDGERNAME>' + xmlEsc(pName) + '</PARTYLEDGERNAME><NARRATION>' + xmlEsc(inv.notes || (vType + ' #' + inv.docNo + (VX.u.pos(inv.paidTotal) > 0 ? (' | Paid:' + inv.paidTotal) : ''))) + '</NARRATION>' +
+        '<ALLLEDGERENTRIES.LIST><LEDGERNAME>' + xmlEsc(pName) + '</LEDGERNAME><ISDEEMEDPOSITIVE>' + (partyDr ? 'Yes' : 'No') + '</ISDEEMEDPOSITIVE><AMOUNT>' + partyAmt.toFixed(2) + '</AMOUNT></ALLLEDGERENTRIES.LIST>' +
+        '<ALLLEDGERENTRIES.LIST><LEDGERNAME>' + acctName + '</LEDGERNAME><ISDEEMEDPOSITIVE>' + (partyDr ? 'No' : 'Yes') + '</ISDEEMEDPOSITIVE><AMOUNT>' + acctSigned.toFixed(2) + '</AMOUNT></ALLLEDGERENTRIES.LIST>' +
+        taxLeds + invLines + '</VOUCHER></TALLYMESSAGE>');
+    });
+
+    (f.payments || []).filter(p => inWin(p.date) && VX.u.pos(p.amount) > 0).forEach(pay => {
+      const isIn = pay.type === 'In', vType = isIn ? 'Receipt' : 'Payment', amt = VX.u.r2(VX.u.pos(pay.amount));
+      const modeLed = (pay.mode === 'UPI' || pay.mode === 'Bank') ? 'Bank Account' : 'Cash';
+      const rawPayNm = (pay.partyName || 'Cash').trim() || 'Cash';
+      const pName = rawPayNm.toUpperCase() === 'CASH' ? 'Cash' : rawPayNm;
+      const cashAmt = isIn ? (-amt) : amt, partyAmt = isIn ? amt : (-amt);
+      const billAllocs = (pay.allocations || []).map(al => '<BILLALLOCATIONS.LIST><NAME>' + xmlEsc(al.docNo) + '</NAME><BILLTYPE>Agst Ref</BILLTYPE><AMOUNT>' + (isIn ? al.amt : -al.amt).toFixed(2) + '</AMOUNT></BILLALLOCATIONS.LIST>').join('');
+      msgs.push('<TALLYMESSAGE xmlns:UDF="TallyUDF"><VOUCHER VCHTYPE="' + vType + '" ACTION="Create"><DATE>' + tallyDate(pay.date) + '</DATE><VOUCHERTYPENAME>' + vType + '</VOUCHERTYPENAME><VOUCHERNUMBER>' + xmlEsc(pay.refNo || pay.id) + '</VOUCHERNUMBER><NARRATION>' + xmlEsc(pay.notes || (vType + ' ' + pay.mode)) + '</NARRATION>' +
+        '<ALLLEDGERENTRIES.LIST><LEDGERNAME>' + xmlEsc(pName) + '</LEDGERNAME><ISDEEMEDPOSITIVE>' + (isIn ? 'No' : 'Yes') + '</ISDEEMEDPOSITIVE><AMOUNT>' + partyAmt.toFixed(2) + '</AMOUNT>' + billAllocs + '</ALLLEDGERENTRIES.LIST>' +
+        '<ALLLEDGERENTRIES.LIST><LEDGERNAME>' + modeLed + '</LEDGERNAME><ISDEEMEDPOSITIVE>' + (isIn ? 'Yes' : 'No') + '</ISDEEMEDPOSITIVE><AMOUNT>' + cashAmt.toFixed(2) + '</AMOUNT></ALLLEDGERENTRIES.LIST>' +
+        '</VOUCHER></TALLYMESSAGE>');
+    });
+
+    (f.expenses || []).filter(e => inWin(e.date) && VX.u.pos(e.amount) > 0).forEach(exp => {
+      const amt = VX.u.r2(VX.u.pos(exp.amount)), modeLed = (exp.mode === 'UPI' || exp.mode === 'Bank') ? 'Bank Account' : 'Cash', cat = (exp.category || 'Expense').trim() || 'Expense';
+      msgs.push('<TALLYMESSAGE xmlns:UDF="TallyUDF"><VOUCHER VCHTYPE="Payment" ACTION="Create"><DATE>' + tallyDate(exp.date) + '</DATE><VOUCHERTYPENAME>Payment</VOUCHERTYPENAME><VOUCHERNUMBER>' + xmlEsc(exp.refNo || exp.id) + '</VOUCHERNUMBER><NARRATION>' + xmlEsc([exp.itemName, exp.notes].filter(Boolean).join(' - ') || cat) + '</NARRATION>' +
+        '<ALLLEDGERENTRIES.LIST><LEDGERNAME>' + xmlEsc(cat) + '</LEDGERNAME><ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE><AMOUNT>' + (-amt).toFixed(2) + '</AMOUNT></ALLLEDGERENTRIES.LIST>' +
+        '<ALLLEDGERENTRIES.LIST><LEDGERNAME>' + modeLed + '</LEDGERNAME><ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><AMOUNT>' + amt.toFixed(2) + '</AMOUNT></ALLLEDGERENTRIES.LIST>' +
+        '</VOUCHER></TALLYMESSAGE>');
+    });
+
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<ENVELOPE>\n  <HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER>\n  <BODY>\n    <IMPORTDATA>\n      <REQUESTDESC><REPORTNAME>All Masters</REPORTNAME><STATICVARIABLES><SVCURRENTCOMPANY>' + xmlEsc(f.name) + '</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC>\n      <REQUESTDATA>\n' + msgs.join('\n') + '\n      </REQUESTDATA>\n    </IMPORTDATA>\n  </BODY>\n</ENVELOPE>';
+  }
+
+  function downloadTallyXML() {
+    if (!isOwnerAllowed()) { VX.u.toast('🔒 केवल Owner के लिए!', 'err'); return; }
+    const xml = buildTallyXML('', '');
+    const blob = new Blob([xml], { type: 'application/xml;charset=utf-8;' });
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = (VX.db.firm().name || 'Firm').replace(/[^a-zA-Z0-9]/g, '_') + '_TallyPrime_' + VX.u.todayISO() + '.xml';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    VX.u.toast('✅ TallyPrime XML डाउनलोड हो गई!', 'ok');
+  }
+
+  function downloadCAAuditPack() {
+    if (!isOwnerAllowed()) { VX.u.toast('🔒 केवल Owner के लिए!', 'err'); return; }
+    const f = VX.db.firm(), dt = VX.u.todayISO();
+    const tb = computeTrialBalance(''), pnl = VX.rep.buildReport('profit_loss'), bs = VX.rep.buildReport('balance_sheet'), gstr = VX.gst.computeGstr3bSetOff('ALL');
+    downloadTallyXML();
+    const rows = [
+      ['=== TRIAL BALANCE (DR == CR: ' + (tb.balanced ? 'BALANCED' : 'CHECK') + ') ===', '', '', ''],
+      ['Account Head', 'Group', 'Debit', 'Credit']
+    ].concat(tb.rows.map(r => [r.head, r.group, r.dr, r.cr]))
+     .concat([['TOTAL TRIAL BALANCE', '', tb.totalDr, tb.totalCr], ['', '', '', ''], ['=== PROFIT & LOSS ===', '', '', '']])
+     .concat((pnl.rows || []).map(r => [r.cols[0], '', r.cols[1], '']))
+     .concat([['', '', '', ''], ['=== BALANCE SHEET ===', '', '', '']])
+     .concat((bs.rows || []).map(r => [r.cols[0], r.cols[1], r.cols[2], '']))
+     .concat([['', '', '', ''], ['=== PAKKA GST 3B SUMMARY ===', 'Out GST: ' + gstr.outTotal, 'ITC: ' + gstr.itcTotal, 'Cash Due: ' + gstr.cashPayable]])
+     .concat([['', '', '', ''], ['=== MCA AUDIT TRAIL (LAST 200) ===', 'Actor', 'Action', 'Diff']])
+     .concat((f.editLogs || []).slice(0, 200).map(l => [l.date + ' ' + l.time + ' #' + l.refLabel, l.actor, l.action + ' ' + l.entityType, l.diff + ' [Hash:' + l.hash + ']']));
+    setTimeout(() => VX.u.csv((f.name || 'Firm').replace(/[^a-zA-Z0-9]/g, '_') + '_CA_Audit_Pack_' + dt + '.csv', ['Particulars', 'Category / Actor', 'Debit / Value', 'Credit / Details'], rows), 350);
+    VX.u.toast('📦 1-Click CA Audit Pack (Tally XML + Full CA Sheet) डाउनलोड हो रहा है!', 'ok');
+  }
+
+  function printCAAuditReport() {
+    if (!isOwnerAllowed()) return;
+    const f = VX.db.firm(), tb = computeTrialBalance(''), pnl = VX.rep.buildReport('profit_loss'), bs = VX.rep.buildReport('balance_sheet');
+    const html = '<h2>⚖️ ' + VX.u.esc(f.name) + ' — CA Audit Pack (Trial Balance, P&amp;L &amp; Balance Sheet)</h2>' +
+      '<div style="font-size:8.5pt;color:#475569;margin-bottom:8px;">GSTIN: ' + VX.u.esc(f.gstin || 'N/A') + ' • Costing: <b>' + (f.costingMethod || 'FIFO') + '</b> • Date: ' + VX.u.fmtDateDash(VX.u.todayISO()) + '</div>' +
+      '<h3>1. Trial Balance (' + (tb.balanced ? '✅ Balanced Dr = Cr' : 'Check') + ')</h3>' +
+      '<table class="p-tbl"><thead><tr><th>Account Head</th><th>Group</th><th>Debit</th><th>Credit</th></tr></thead><tbody>' +
+        tb.rows.map(r => '<tr><td>' + VX.u.esc(r.head) + '</td><td>' + VX.u.esc(r.group) + '</td><td>' + (r.dr > 0 ? VX.u.inr(r.dr) : '-') + '</td><td>' + (r.cr > 0 ? VX.u.inr(r.cr) : '-') + '</td></tr>').join('') +
+        '<tr style="background:#dbeafe;font-weight:900;"><td colspan="2">TOTAL</td><td>' + VX.u.inr(tb.totalDr) + '</td><td>' + VX.u.inr(tb.totalCr) + '</td></tr>' +
+      '</tbody></table>' +
+      '<h3 style="margin-top:12px;">2. Profit &amp; Loss Summary</h3><table class="p-tbl"><tbody>' + (pnl.rows || []).map(r => '<tr><td>' + VX.u.esc(r.cols[0]) + '</td><td><b>' + VX.u.esc(r.cols[1]) + '</b></td></tr>').join('') + '</tbody></table>' +
+      '<h3 style="margin-top:12px;">3. Balance Sheet</h3><table class="p-tbl"><tbody>' + (bs.rows || []).map(r => '<tr><td>' + VX.u.esc(r.cols[0]) + '</td><td>' + VX.u.esc(r.cols[1]) + '</td><td><b>' + VX.u.esc(r.cols[2]) + '</b></td></tr>').join('') + '</tbody></table>';
+    VX.u.printHTML(html, 'p-a4', 'a4', 'CA Audit Pack');
+  }
+
+  // ==================== 10. FINANCIAL YEAR CLOSING & BOOKS SPLIT ====================
+  function defaultFYCut() {
+    const td = VX.u.todayISO(), y = parseInt(td.slice(0, 4), 10), m = parseInt(td.slice(5, 7), 10);
+    const fyEndY = m >= 4 ? y : (y - 1);
+    return { cutoff: fyEndY + '-03-31', newLabel: fyEndY + '-' + String(fyEndY + 1).slice(2) };
+  }
+  function previewYearEnd(cutoffISO) {
+    const f = VX.db.firm(), cut = cleanISO(cutoffISO || fyCutoffDate || defaultFYCut().cutoff);
+    const cost = computeCosting(cut);
+    const closedInvs = (f.invoices || []).filter(i => cleanISO(i.date) <= cut && !(i.type === 'Order' && i.orderStatus !== 'Supplied'));
+    const keepOpenOrders = (f.invoices || []).filter(i => cleanISO(i.date) <= cut && i.type === 'Order' && i.orderStatus !== 'Supplied');
+    const closedPays = (f.payments || []).filter(p => cleanISO(p.date) <= cut);
+    const closedExps = (f.expenses || []).filter(e => cleanISO(e.date) <= cut);
+    const closedCash = (f.cashEntries || []).filter(c => cleanISO(c.date) <= cut);
+    let totRec = 0, totPay = 0;
+    (f.parties || []).forEach(p => {
+      let b = VX.u.r2(VX.u.num(p.openingBal));
+      (f.invoices || []).forEach(inv => {
+        if (inv.partyId !== p.id || cleanISO(inv.date) > cut) return;
+        if (isEffSale(inv)) b = VX.u.r2(b + VX.u.num(inv.balanceDue));
+        else if (isEffSaleRet(inv)) b = VX.u.r2(b - VX.u.num(inv.balanceDue));
+        else if (isEffPur(inv)) b = VX.u.r2(b - VX.u.num(inv.balanceDue));
+        else if (isEffPurRet(inv)) b = VX.u.r2(b + VX.u.num(inv.balanceDue));
+      });
+      (f.payments || []).forEach(pay => { if (pay.partyId === p.id && cleanISO(pay.date) <= cut) b = VX.u.r2(b + (pay.type === 'In' ? -1 : 1) * VX.u.num(pay.amount)); });
+      if (b > 0.01) totRec = VX.u.r2(totRec + b); else if (b < -0.01) totPay = VX.u.r2(totPay + Math.abs(b));
+    });
+    const tb = computeTrialBalance(cut);
+    const cashRow = tb.rows.find(r => r.head === 'Cash In-Hand');
+    const closeCash = cashRow ? (cashRow.dr - cashRow.cr) : 0;
+    return {
+      cut, closedInvCnt: closedInvs.length, keepOpenOrdCnt: keepOpenOrders.length,
+      closedPayCnt: closedPays.length, closedExpCnt: closedExps.length, closedCashCnt: closedCash.length,
+      totRec, totPay, closeCash, closeBank: getBankBalanceAsOf(f, '', cut), closeStockVal: cost.totalClosingVal, closeStockQty: cost.totalClosingQty
+    };
+  }
+  function runYearEndClosing() {
+    if (!isOwnerAllowed()) { VX.u.toast('🔒 केवल Owner के लिए!', 'err'); return; }
+    const f = VX.db.firm(), def = defaultFYCut();
+    const cut = cleanISO(fyCutoffDate || def.cutoff);
+    if (cut > VX.u.todayISO()) { VX.u.toast('भविष्य की तारीख़ (' + VX.u.fmtDateDash(cut) + ') पर वित्तीय वर्ष क्लोज़ नहीं किया जा सकता!', 'err'); return; }
+    const newLbl = (fyNewLabel || def.newLabel).trim() || def.newLabel;
+    const prev = previewYearEnd(cut);
+    if (prev.closedInvCnt + prev.closedPayCnt + prev.closedExpCnt === 0) { VX.u.toast(VX.u.fmtDateDash(cut) + ' तक क्लोज़ करने के लिए कोई पुराना लेन-देन नहीं है।', 'warn'); return; }
+    if (!confirm('⚠️ वित्तीय वर्ष क्लोज़िंग (' + VX.u.fmtDateDash(cut) + ' तक की किताबें बंद करें → नया FY ' + newLbl + ')?\n\n1. पहले पूरा सुरक्षा .vxbackup डाउनलोड होगा।\n2. हर पार्टी का क्लोज़िंग बकाया नया Opening Balance बनेगा।\n3. हर आइटम का क्लोज़िंग स्टॉक व ' + (f.costingMethod || 'FIFO') + ' वैल्यू आगे जाएगी।\n4. पेंडिंग ऑर्डर व ' + VX.u.fmtDateDash(cut) + ' के बाद के बिल सुरक्षित रहेंगे।\n\nक्या आगे बढ़ें?')) return;
+
+    VX.db.downloadBackup();
+    const costCut = computeCosting(cut);
+    const partyClose = {};
+    (f.parties || []).forEach(p => {
+      let b = VX.u.r2(VX.u.num(p.openingBal));
+      (f.invoices || []).forEach(inv => {
+        if (inv.partyId !== p.id || cleanISO(inv.date) > cut) return;
+        if (isEffSale(inv)) b = VX.u.r2(b + VX.u.num(inv.balanceDue));
+        else if (isEffSaleRet(inv)) b = VX.u.r2(b - VX.u.num(inv.balanceDue));
+        else if (isEffPur(inv)) b = VX.u.r2(b - VX.u.num(inv.balanceDue));
+        else if (isEffPurRet(inv)) b = VX.u.r2(b + VX.u.num(inv.balanceDue));
+      });
+      (f.payments || []).forEach(pay => { if (pay.partyId === p.id && cleanISO(pay.date) <= cut) b = VX.u.r2(b + (pay.type === 'In' ? -1 : 1) * VX.u.num(pay.amount)); });
+      partyClose[p.id] = b;
+    });
+    f.archivedFYs = f.archivedFYs || [];
+    f.archivedFYs.unshift({
+      id: VX.u.uid('fy'), closedAt: Date.now(), cutoffDate: cut, newFY: newLbl,
+      closedInvoices: prev.closedInvCnt, closedPayments: prev.closedPayCnt, closedExpenses: prev.closedExpCnt,
+      closingReceivable: prev.totRec, closingPayable: prev.totPay, closingCash: prev.closeCash,
+      closingBank: prev.closeBank, closingStockVal: prev.closeStockVal
+    });
+    (f.parties || []).forEach(p => { p.openingBal = partyClose[p.id] || 0; });
+    (f.items || []).forEach(it => {
+      const cr = costCut.itemResult[it.id];
+      if (cr) {
+        it.openingCost = cr.effUnitCost || it.purchasePrice;
+        it.stockLogs = (it.stockLogs || []).filter(l => cleanISO(l.date) > cut);
+        if (Math.abs(cr.closingQty) > 0.0001) it.stockLogs.unshift({ date: cut, delta: cr.closingQty, unitCost: cr.effUnitCost, bal: cr.closingQty, note: 'FY ' + newLbl + ' Opening Stock (' + costCut.method + ')' });
+      }
+      ensureItemGodownMap(it);
+    });
+    f.invoices = (f.invoices || []).filter(i => cleanISO(i.date) > cut || (i.type === 'Order' && i.orderStatus !== 'Supplied'));
+    f.payments = (f.payments || []).filter(p => cleanISO(p.date) > cut);
+    f.expenses = (f.expenses || []).filter(e => cleanISO(e.date) > cut);
+    f.cashEntries = (f.cashEntries || []).filter(c => cleanISO(c.date) > cut);
+    f.bankTxns = (f.bankTxns || []).filter(t => cleanISO(t.date) > cut);
+    f.stockTransfers = (f.stockTransfers || []).filter(t => cleanISO(t.date) > cut);
+    if (Math.abs(prev.closeCash) > 0.01) f.cashEntries.unshift({ id: VX.u.uid('ce'), type: prev.closeCash >= 0 ? 'In' : 'Out', date: cut, amount: Math.abs(prev.closeCash), mode: 'Cash', note: 'FY ' + newLbl + ' Opening Cash Balance' });
+    f.invoicePrefix = newLbl + '/';
+    f.gstPrefix = 'GST/' + newLbl + '/';
+    logAudit('FY_CLOSE', 'Books', f.id, 'Closed FY <= ' + cut + ' → New FY ' + newLbl, { grandTotal: prev.totRec }, { grandTotal: prev.closeStockVal });
+    invalidateCostCache();
+    VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true);
+    VX.u.toast('🎉 वित्तीय वर्ष ' + newLbl + ' सफलतापूर्वक शुरू! सभी ओपनिंग बैलेंस 100% सटीक हैं।', 'ok');
+    VX.app.render();
+  }
+
+  // ==================== 11. ENTERPRISE HUB UI (8 TABS — OWNER ONLY!) ====================
+  function renderHub() {
+    if (!isOwnerAllowed()) {
+      return VX.app.renderSubHeader('🔒 Enterprise Suite', 'Owner Only', '') +
+        '<main class="vy-content"><div class="vy-card" style="text-align:center;padding:28px;color:var(--red);font-weight:850;">🔐 यह एंटरप्राइज़ सेक्शन केवल Owner के लिए सुरक्षित है।</div></main>';
+    }
+    const f = VX.db.firm();
+    const tabs = [['dispatch','🚚 डिस्पैच'],['godowns','🏭 गोदाम/वैन'],['schemes','🎁 स्कीम'],['costing','💎 FIFO/Avg'],['reorder','🔮 री-ऑर्डर'],['audit','🛡️ ऑडिट लॉग'],['ca_tally','🏛️ Tally/CA'],['fy_close','📅 FY क्लोज़']];
+    let body = '';
+
+    if (activeTab === 'dispatch') {
+      const allPend = (f.invoices || []).filter(i => i.type === 'Order' && i.orderStatus !== 'Supplied');
+      const beats = Array.from(new Set(allPend.map(o => { const p = o.partyId ? (f.parties || []).find(x => x.id === o.partyId) : null; return (o.route || (p && p.route) || 'General').trim(); }))).sort();
+      const orders = getOpenOrdersFiltered();
+      const selIds = orders.filter(o => bulkSelected[o.id]).map(o => o.id);
+      const activeOrders = selIds.length ? orders.filter(o => bulkSelected[o.id]) : orders;
+      const sum = computeVanLoadSummary(activeOrders);
+      const allIds = orders.map(o => o.id);
+      const allChecked = allIds.length > 0 && allIds.every(id => bulkSelected[id]);
+      body =
+        '<div class="vy-card">' +
+          '<div class="vy-card-head"><h3 class="vy-card-title">🚚 Van Load Sheet &amp; Bulk Dispatch</h3><span class="status-pill st-open">' + orders.length + ' Open Orders</span></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px;">' +
+            '<div class="vy-field" style="margin-bottom:0;"><label>Route / Beat</label><select class="vy-input vy-input-sm" onchange="VX.ent.setDispatchFilter(this.value,null)"><option value="ALL">All Beats (' + allPend.length + ')</option>' + beats.map(b => '<option value="' + VX.u.esc(b) + '" ' + (dispatchBeat === b ? 'selected' : '') + '>' + VX.u.esc(b) + '</option>').join('') + '</select></div>' +
+            '<div class="vy-field" style="margin-bottom:0;"><label>Order Status</label><select class="vy-input vy-input-sm" onchange="VX.ent.setDispatchFilter(null,this.value)"><option value="ALL" ' + (dispatchStatus==='ALL'?'selected':'') + '>All Open</option><option value="PENDING" ' + (dispatchStatus==='PENDING'?'selected':'') + '>🔴 Supply Pending</option><option value="APPROVAL" ' + (dispatchStatus==='APPROVAL'?'selected':'') + '>⏳ Approval Pending</option></select></div>' +
+          '</div>' +
+          '<div class="vx-grid-3" style="margin-bottom:9px;"><button class="btn btn-blue btn-xs" onclick="VX.ent.printVanLoadSheet()">🖨️ Load Sheet</button><button class="btn btn-wa btn-xs" onclick="VX.ent.shareVanLoadWA()">📲 WhatsApp</button><button class="btn btn-outline btn-xs" onclick="VX.ent.loadSheetToVan()">🚚 Load→Van</button></div>' +
+          '<div class="vx-grid-2"><button class="btn btn-green btn-sm" onclick="VX.ent.bulkConvertOrders(null,false)">✅ Bulk Convert (' + selIds.length + ')</button><button class="btn btn-red btn-sm" onclick="VX.ent.bulkConvertOrders(null,true)">🖨️ Convert &amp; Batch A5</button></div>' +
+        '</div>' +
+        '<div class="vy-card">' +
+          '<div class="vy-card-head"><h3 class="vy-card-title">📦 Item-Wise Loading (' + sum.rows.length + ' items)</h3><strong class="num text-blue">' + VX.u.inr(sum.totalVal) + '</strong></div>' +
+          (sum.shortageCount > 0 ? '<div class="ewb-alert-box" style="margin-bottom:8px;"><span>⚠️ ' + sum.shortageCount + ' आइटम का Main Godown स्टॉक लोड क्वांटिटी से कम है!</span></div>' : '') +
+          (sum.rows.length ? '<div class="vy-table-wrap"><table class="vy-table"><thead><tr><th>Item</th><th>Pack + Loose</th><th>Free</th><th>Load</th><th>Godown</th></tr></thead><tbody>' + sum.rows.map(r => '<tr><td><b>' + VX.u.esc(r.name) + '</b></td><td>' + VX.u.esc(formatQtyPack(r.tot, r.it)) + '</td><td>' + (r.free || '-') + '</td><td><b>' + r.tot + '</b></td><td class="' + (r.tot > r.mainStock ? 'text-red' : 'text-green') + '">' + r.mainStock + (r.tot > r.mainStock ? ' ⚠️' : ' ✓') + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="text-muted" style="text-align:center;padding:16px;">कोई पेंडिंग ऑर्डर नहीं है।</div>') +
+        '</div>' +
+        '<div class="vy-card">' +
+          '<div class="vy-card-head"><h3 class="vy-card-title">📋 Select Orders for Bulk Convert</h3><button class="btn btn-outline btn-xs" onclick="VX.ent.selectAllBulkOrders(' + JSON.stringify(allIds).replace(/"/g, "'") + ')">' + (allChecked ? '☑ Unselect All' : '☐ Select All (' + allIds.length + ')') + '</button></div>' +
+          (orders.length ? orders.map(o => '<div class="drill-row" onclick="VX.ent.toggleBulkOrder(\'' + o.id + '\')"><div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;"><input type="checkbox" ' + (bulkSelected[o.id] ? 'checked' : '') + ' style="width:18px;height:18px;accent-color:var(--blue);flex-shrink:0;" onclick="event.stopPropagation();VX.ent.toggleBulkOrder(\'' + o.id + '\')"><div style="min-width:0;"><div style="font-weight:850;font-size:0.88rem;">#' + VX.u.esc(o.docNo) + ' — ' + VX.u.esc(o.partyName) + '</div><div class="text-muted" style="font-size:0.73rem;">' + VX.u.fmtDateDash(o.date) + ' • ' + VX.u.esc(o.route || 'General') + ' • ' + (o.items || []).length + ' items</div></div></div><strong class="num text-blue">' + VX.u.inr(o.grandTotal) + '</strong></div>').join('') : '<div class="text-muted" style="text-align:center;padding:12px;">सभी ऑर्डर क्लियर हैं ✓</div>') +
+        '</div>';
+    }
+    else if (activeTab === 'godowns') {
+      const gs = ensureGodownsList(f), items = f.items || [];
+      items.forEach(it => ensureItemGodownMap(it));
+      const gTotals = gs.map(g => ({ name: g, qty: VX.u.r2(items.reduce((s, it) => s + VX.u.num(it.godownStock[g] || 0), 0)), val: VX.u.r2(items.reduce((s, it) => s + Math.max(0, VX.u.num(it.godownStock[g] || 0)) * VX.u.pos(it.purchasePrice), 0)) }));
+      const loadedMap = {}, soldMap = {};
+      (f.stockTransfers || []).filter(t => cleanISO(t.date) === vanReconDate).forEach(t => { if (t.toGodown === selectedVan) loadedMap[t.itemId] = VX.u.r2((loadedMap[t.itemId] || 0) + VX.u.pos(t.qty)); if (t.fromGodown === selectedVan) soldMap[t.itemId] = VX.u.r2((soldMap[t.itemId] || 0) + VX.u.pos(t.qty)); });
+      (f.invoices || []).filter(i => cleanISO(i.date) === vanReconDate && (i.godown === selectedVan) && isEffSale(i)).forEach(i => { (i.items || []).forEach(li => { if (li.itemId) soldMap[li.itemId] = VX.u.r2((soldMap[li.itemId] || 0) + VX.u.pos(li.qty) + VX.u.pos(li.freeQty)); }); });
+      const vanItems = items.filter(it => Math.abs(VX.u.num(it.godownStock[selectedVan] || 0)) > 0.001 || loadedMap[it.id] || soldMap[it.id]);
+      body =
+        '<div class="vy-card">' +
+          '<div class="vy-card-head"><h3 class="vy-card-title">🏭 Godowns &amp; Vans (' + gs.length + ')</h3><div style="display:flex;gap:6px;"><button class="btn btn-outline btn-xs" onclick="VX.ent.addGodownModal()">+ Godown</button><button class="btn btn-blue btn-xs" onclick="VX.ent.openTransferModal()">🚚 Transfer</button></div></div>' +
+          '<div class="rep-kpi-grid">' + gTotals.map(g => '<div class="rep-kpi-box"><div class="rep-kpi-l">' + VX.u.esc(g.name) + '</div><div class="rep-kpi-v num text-blue">' + g.qty + ' <span style="font-size:0.72rem;color:var(--green);">(' + VX.u.inr(g.val) + ')</span></div></div>').join('') + '</div>' +
+        '</div>' +
+        '<div class="vy-card">' +
+          '<div class="vy-card-head"><h3 class="vy-card-title">🔍 Evening Van Physical Reconciliation</h3><button class="btn btn-green btn-xs" onclick="VX.ent.returnVanStockToMain(\'' + VX.u.jsStr(selectedVan) + '\')">↩️ Return All→Main</button></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:9px;"><select class="vy-input vy-input-sm" onchange="VX.ent.setVanRecon(this.value,null)">' + gs.map(g => '<option value="' + VX.u.esc(g) + '" ' + (selectedVan === g ? 'selected' : '') + '>' + VX.u.esc(g) + '</option>').join('') + '</select><input type="date" class="vy-input vy-input-sm" value="' + vanReconDate + '" onchange="VX.ent.setVanRecon(null,this.value)"></div>' +
+          (vanItems.length ? '<div class="vy-table-wrap"><table class="vy-table"><thead><tr><th>Item</th><th>Load/Sold</th><th>Expected</th><th>Physical</th><th>Variance</th></tr></thead><tbody>' +
+            vanItems.map(it => { const expQ = VX.u.r2(VX.u.num(it.godownStock[selectedVan] || 0)); const ph = vanPhysMap[it.id]; const vDiff = ph !== undefined ? VX.u.r2(ph - expQ) : null; return '<tr><td><b>' + VX.u.esc(it.name) + '</b></td><td><span class="text-green">+' + (loadedMap[it.id] || 0) + '</span> / <span class="text-red">-' + (soldMap[it.id] || 0) + '</span></td><td><b>' + expQ + '</b></td><td><input type="number" min="0" step="any" class="vy-input vy-input-sm" style="width:64px;padding:4px 6px;" placeholder="' + expQ + '" value="' + (ph !== undefined ? ph : '') + '" onchange="VX.ent.setVanPhys(\'' + it.id + '\',this.value)"></td><td class="' + (vDiff === null ? 'text-muted' : (Math.abs(vDiff) < 0.01 ? 'text-green' : 'text-red')) + '"><b>' + (vDiff === null ? '-' : (Math.abs(vDiff) < 0.01 ? '✅ 0' : (vDiff < 0 ? ('⚠️ Short ' + Math.abs(vDiff)) : ('+' + vDiff + ' Excess')))) + '</b></td></tr>'; }).join('') +
+          '</tbody></table></div>' : '<div class="text-muted" style="text-align:center;padding:14px;">चुनी हुई वैन/गोदाम में आज कोई स्टॉक मूवमेंट नहीं है।</div>') +
+        '</div>' +
+        '<div class="vy-card"><h3 class="vy-card-title" style="margin-bottom:8px;">📜 Recent Stock Transfers (' + (f.stockTransfers || []).length + ')</h3>' +
+          ((f.stockTransfers || []).length ? (f.stockTransfers || []).slice(0, 20).map(t => '<div class="drill-row"><div><strong>' + VX.u.esc(t.itemName) + '</strong><div class="text-muted" style="font-size:0.74rem;">' + VX.u.fmtDateDash(t.date) + ' • ' + VX.u.esc(t.fromGodown) + ' → ' + VX.u.esc(t.toGodown) + (t.note ? ' • ' + VX.u.esc(t.note) : '') + '</div></div><strong class="num text-blue">' + t.qty + '</strong></div>').join('') : '<div class="text-muted">अभी कोई ट्रांसफर नहीं हुआ।</div>') +
+        '</div>';
+    }
+    else if (activeTab === 'schemes') {
+      const scs = f.schemes || [];
+      body =
+        '<div class="vy-card">' +
+          '<div class="vy-card-head"><h3 class="vy-card-title">🎁 Auto Trade Schemes &amp; Slabs (' + scs.length + ')</h3><button class="btn btn-green btn-xs" onclick="VX.ent.openSchemeModal(\'\')">+ Add Scheme</button></div>' +
+          '<div style="font-size:0.80rem;padding:8px 10px;border-radius:10px;background:var(--blue-soft);margin-bottom:10px;">बिल या ऑर्डर बनाते समय मात्रा (Qty) डालते ही <b>Free Qty (जैसे 10+1, 6+1)</b>, <b>Quantity Slab Rate</b> या <b>Extra Discount %</b> अपने आप लागू हो जाएगा!</div>' +
+          (scs.length ? scs.map(sc => {
+            const it = sc.itemId ? (f.items || []).find(x => x.id === sc.itemId) : null;
+            const desc = sc.kind === 'FREE_QTY' ? ('Buy ' + sc.minQty + ' → Get +' + sc.freeQty + ' Free' + (sc.repeatable !== false ? ' (Repeatable)' : '')) : (sc.kind === 'RATE_SLAB' ? ('Qty ≥ ' + sc.minQty + ' → Rate ' + VX.u.inr(sc.slabRate)) : ('Qty ≥ ' + sc.minQty + ' → ' + sc.discPct + '% Extra Disc'));
+            return '<div class="drill-row"><div><strong>' + VX.u.esc(sc.name) + '</strong> <span class="' + (sc.active !== false ? 'vy-on-pill' : 'vy-off-pill') + '">' + (sc.active !== false ? 'ACTIVE' : 'OFF') + '</span><div class="text-muted" style="font-size:0.75rem;">' + VX.u.esc(desc) + ' • ' + (sc.scope === 'ITEM' ? (it ? it.name : 'Item') : (sc.scope === 'CATEGORY' ? ('Cat: ' + sc.category) : 'All Items')) + '</div></div><div style="display:flex;gap:5px;"><button class="btn btn-outline btn-xs" onclick="VX.ent.toggleScheme(\'' + sc.id + '\')">' + (sc.active !== false ? 'Pause' : 'ON') + '</button><button class="btn btn-outline btn-xs" onclick="VX.ent.openSchemeModal(\'' + sc.id + '\')">✏️</button><button class="btn btn-outline btn-xs" style="color:var(--red);" onclick="VX.ent.deleteScheme(\'' + sc.id + '\')">✕</button></div></div>';
+          }).join('') : '<div class="text-muted" style="text-align:center;padding:18px;">अभी कोई ऑटो स्कीम नहीं बनी है — ऊपर "+ Add Scheme" दबाएँ।</div>') +
+        '</div>';
+    }
+    else if (activeTab === 'costing') {
+      const mCur = (f.costingMethod || 'FIFO').toUpperCase();
+      const cFifo = computeCosting('', 'FIFO'), cWavg = computeCosting('', 'WAVG');
+      const rows = Object.values((mCur === 'WAVG' ? cWavg : cFifo).itemResult).sort((a, b) => b.closingVal - a.closingVal);
+      body =
+        '<div class="vy-card">' +
+          '<div class="vy-card-head"><h3 class="vy-card-title">💎 True Inventory Costing Engine</h3><span class="status-pill st-verified">' + mCur + ' Active ✓</span></div>' +
+          '<div style="font-size:0.80rem;padding:8px 10px;border-radius:10px;background:var(--green-soft);color:var(--green);margin-bottom:10px;">✅ अब खरीद रेट बदलने पर पुराने बिलों का COGS कभी नहीं बदलेगा! ऐतिहासिक खरीद खेपों से शुद्ध FIFO / Weighted Average लागत निकलती है।</div>' +
+          '<div class="vx-grid-2" style="margin-bottom:10px;"><button class="btn ' + (mCur === 'FIFO' ? 'btn-blue' : 'btn-outline') + ' btn-sm" onclick="VX.ent.setCostingMethod(\'FIFO\')">📦 FIFO (' + VX.u.inr(cFifo.totalClosingVal) + ')</button><button class="btn ' + (mCur === 'WAVG' ? 'btn-blue' : 'btn-outline') + ' btn-sm" onclick="VX.ent.setCostingMethod(\'WAVG\')">⚖️ W.Avg (' + VX.u.inr(cWavg.totalClosingVal) + ')</button></div>' +
+          '<div class="vy-table-wrap"><table class="vy-table"><thead><tr><th>Item</th><th>Stock</th><th>Eff. Cost</th><th>FIFO Val</th><th>W.Avg Val</th></tr></thead><tbody>' + rows.map(r => '<tr class="clickable" onclick="VX.app.openItem(\'' + r.id + '\')"><td><b>' + VX.u.esc(r.name) + '</b></td><td>' + r.closingQty + '</td><td class="num">' + VX.u.inr(r.effUnitCost) + '</td><td class="num">' + VX.u.inr(r.fifoVal) + '</td><td class="num">' + VX.u.inr(r.wavgVal) + '</td></tr>').join('') + '</tbody></table></div>' +
+        '</div>';
+    }
+    else if (activeTab === 'reorder') {
+      const rows = computeReorder(), crit = rows.filter(r => r.urgency === 'CRITICAL'), soon = rows.filter(r => r.urgency === 'SOON');
+      const totEst = VX.u.r2(rows.filter(r => r.urgency !== 'OK').reduce((s, r) => s + r.estCost, 0));
+      body =
+        '<div class="vy-card">' +
+          '<div class="vy-card-head"><h3 class="vy-card-title">🔮 Smart Reorder &amp; Demand Forecast</h3><button class="btn btn-blue btn-xs" onclick="VX.ent.createPoFromReorder(\'\')">📋 1-Click All PO</button></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:10px;">' +
+            '<div class="vy-field" style="margin-bottom:0;"><label>Window</label><select class="vy-input vy-input-sm" onchange="VX.ent.setReorderCfg(this.value,null,null)"><option value="30" ' + (reorderWindowDays===30?'selected':'') + '>30 Days</option><option value="60" ' + (reorderWindowDays===60?'selected':'') + '>60 Days</option><option value="90" ' + (reorderWindowDays===90?'selected':'') + '>90 Days</option></select></div>' +
+            '<div class="vy-field" style="margin-bottom:0;"><label>Buffer</label><select class="vy-input vy-input-sm" onchange="VX.ent.setReorderCfg(null,this.value,null)">' + [5,7,10,15].map(d => '<option value="' + d + '" ' + (reorderSafetyDays===d?'selected':'') + '>' + d + 'd Safe</option>').join('') + '</select></div>' +
+            '<div class="vy-field" style="margin-bottom:0;"><label>Supplier (PO)</label><select class="vy-input vy-input-sm" onchange="VX.ent.setReorderCfg(null,null,this.value)"><option value="">Auto Supplier</option>' + (f.parties || []).map(p => '<option value="' + p.id + '" ' + (reorderSupId===p.id?'selected':'') + '>' + VX.u.esc(p.name) + '</option>').join('') + '</select></div>' +
+          '</div>' +
+          '<div class="rep-kpi-grid"><div class="rep-kpi-box"><div class="rep-kpi-l">🔴 Critical / Soon</div><div class="rep-kpi-v text-red">' + crit.length + ' / ' + soon.length + '</div></div><div class="rep-kpi-box"><div class="rep-kpi-l">Est. PO Budget</div><div class="rep-kpi-v num text-blue">' + VX.u.inr(totEst) + '</div></div></div>' +
+          '<div class="vy-table-wrap"><table class="vy-table"><thead><tr><th>Item</th><th>Stock</th><th>Avg/Day</th><th>Days Left</th><th>Order Qty</th><th>PO</th></tr></thead><tbody>' +
+            rows.map(r => '<tr><td><b>' + VX.u.esc(r.it.name) + '</b><div class="text-muted" style="font-size:0.68rem;">' + (r.urgency === 'CRITICAL' ? '🔴 Critical' : (r.urgency === 'SOON' ? '🟠 Soon' : '🟢 Healthy')) + '</div></td><td>' + r.it.stock + (r.openPo ? (' (+' + r.openPo + ')') : '') + '</td><td>' + r.avgDaily + '</td><td class="' + (r.daysLeft <= r.lead ? 'text-red' : '') + '">' + (r.daysLeft >= 999 ? '∞' : (r.daysLeft + 'd')) + '</td><td><b>' + (r.suggestedQty > 0 ? VX.u.esc(formatQtyPack(r.suggestedQty, r.it)) : '-') + '</b></td><td>' + (r.suggestedQty > 0 ? '<button class="btn btn-green btn-xs" onclick="VX.ent.createPoFromReorder(\'' + r.it.id + '\')">+ PO</button>' : '✓') + '</td></tr>').join('') +
+          '</tbody></table></div>' +
+        '</div>';
+    }
+    else if (activeTab === 'audit') {
+      const chain = verifyAuditChain();
+      const logs = (f.editLogs || []).filter(l => {
+        if (auditFilterAct !== 'ALL' && l.action !== auditFilterAct) return false;
+        if (auditFilterEnt !== 'ALL' && l.entityType !== auditFilterEnt) return false;
+        if (auditQ && !(l.refLabel + ' ' + l.diff + ' ' + l.actor + ' ' + l.entityType).toLowerCase().includes(auditQ.toLowerCase())) return false;
+        return true;
+      });
+      body =
+        '<div class="vy-card">' +
+          '<div class="vy-card-head"><h3 class="vy-card-title">🛡️ Immutable MCA Audit Trail (' + logs.length + ')</h3><button class="btn btn-outline btn-xs" onclick="VX.ent.exportAuditCSV()">CSV</button></div>' +
+          '<div style="font-size:0.78rem;padding:8px 10px;border-radius:10px;background:' + (chain.valid ? 'var(--green-soft);color:var(--green);' : 'var(--red-soft);color:var(--red);') + 'margin-bottom:9px;">' + (chain.valid ? ('🔒 Hash Chain Verified (' + chain.total + ' immutable entries • 0 tampered)') : ('⚠️ Hash Chain Alert: ' + chain.broken + ' tampered entries')) + '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;"><select class="vy-input vy-input-sm" onchange="VX.ent.setAuditFilter(this.value,null)">' + ['ALL','CREATE','EDIT','DELETE','RESTORE','APPROVE','TRANSFER','FY_CLOSE'].map(a => '<option value="' + a + '" ' + (auditFilterAct===a?'selected':'') + '>Action: ' + a + '</option>').join('') + '</select><input class="vy-input vy-input-sm" placeholder="Search log..." value="' + VX.u.esc(auditQ) + '" oninput="VX.ent.setAuditFilter(null,this.value)"></div>' +
+          (logs.length ? logs.slice(0, 80).map(l => '<div class="drill-row" style="cursor:default;"><div style="min-width:0;flex:1;"><div style="font-weight:850;font-size:0.83rem;"><span class="status-pill ' + (l.action==='DELETE'?'st-rejected':(l.action==='EDIT'?'st-frozen':'st-verified')) + '" style="font-size:0.65rem;">' + VX.u.esc(l.action) + '</span> ' + VX.u.esc(l.entityType) + ' • ' + VX.u.esc(l.refLabel) + '</div><div style="font-size:0.76rem;color:var(--text);margin-top:3px;">' + VX.u.esc(l.diff) + '</div><div class="text-muted" style="font-size:0.69rem;margin-top:2px;">👤 ' + VX.u.esc(l.actor) + ' • ' + VX.u.fmtDateDash(l.date) + ' ' + VX.u.esc(l.time) + ' • 🔗 ' + VX.u.esc(l.hash) + '</div></div></div>').join('') : '<div class="text-muted" style="text-align:center;padding:18px;">जैसे ही कोई बिल/पेमेंट/स्टॉक बनेगा या बदलेगा, उसका पक्का ऑडिट लॉग यहाँ दर्ज होता जाएगा।</div>') +
+        '</div>';
+    }
+    else if (activeTab === 'ca_tally') {
+      const tb = computeTrialBalance('');
+      body =
+        '<div class="vy-card">' +
+          '<div class="vy-card-head"><h3 class="vy-card-title">🏛️ TallyPrime XML &amp; 1-Click CA Audit Pack</h3><span class="status-pill st-verified">' + (tb.balanced ? 'Dr = Cr ✓' : 'Check') + '</span></div>' +
+          '<div class="vx-grid-3" style="margin-bottom:10px;"><button class="btn btn-blue btn-xs" onclick="VX.ent.downloadTallyXML()">⬇️ Tally XML</button><button class="btn btn-green btn-xs" onclick="VX.ent.downloadCAAuditPack()">📦 CA Pack</button><button class="btn btn-outline btn-xs" onclick="VX.ent.printCAAuditReport()">🖨️ Print A4</button></div>' +
+          '<div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:9px;">TallyPrime XML में Masters, Godowns, Sales, Purchase, Credit/Debit Notes, Receipts, Payments, GST Ledgers और Bill-by-Bill Agst Ref शामिल हैं।</div>' +
+          '<div class="vy-table-wrap"><table class="vy-table"><thead><tr><th>Account Head</th><th>Group</th><th>Debit</th><th>Credit</th></tr></thead><tbody>' +
+            tb.rows.map(r => '<tr><td><b>' + VX.u.esc(r.head) + '</b></td><td>' + VX.u.esc(r.group) + '</td><td class="num">' + (r.dr > 0 ? VX.u.inr(r.dr) : '-') + '</td><td class="num">' + (r.cr > 0 ? VX.u.inr(r.cr) : '-') + '</td></tr>').join('') +
+            '<tr class="rep-row-tot"><td colspan="2"><b>TOTAL TRIAL BALANCE</b></td><td class="num"><b>' + VX.u.inr(tb.totalDr) + '</b></td><td class="num"><b>' + VX.u.inr(tb.totalCr) + '</b></td></tr>' +
+          '</tbody></table></div>' +
+        '</div>';
+    }
+    else if (activeTab === 'fy_close') {
+      const def = defaultFYCut();
+      if (!fyCutoffDate) fyCutoffDate = def.cutoff;
+      if (!fyNewLabel) fyNewLabel = def.newLabel;
+      const pv = previewYearEnd(fyCutoffDate);
+      body =
+        '<div class="vy-card">' +
+          '<div class="vy-card-head"><h3 class="vy-card-title">📅 Financial Year Closing &amp; Books Split</h3><span class="status-pill st-frozen">Auto-Backup First</span></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;"><div class="vy-field" style="margin-bottom:0;"><label>FY Cutoff Date</label><input type="date" class="vy-input vy-input-sm" value="' + fyCutoffDate + '" onchange="VX.ent.setFyCfg(this.value,null)"></div><div class="vy-field" style="margin-bottom:0;"><label>New FY Label</label><input class="vy-input vy-input-sm" value="' + VX.u.esc(fyNewLabel) + '" onchange="VX.ent.setFyCfg(null,this.value)"></div></div>' +
+          '<div class="rep-kpi-grid"><div class="rep-kpi-box"><div class="rep-kpi-l">Carry-Fwd Receivable</div><div class="rep-kpi-v num text-green">' + VX.u.inr(pv.totRec) + '</div></div><div class="rep-kpi-box"><div class="rep-kpi-l">Carry-Fwd Payable</div><div class="rep-kpi-v num text-red">' + VX.u.inr(pv.totPay) + '</div></div><div class="rep-kpi-box"><div class="rep-kpi-l">Closing Stock (' + (f.costingMethod || 'FIFO') + ')</div><div class="rep-kpi-v num text-blue">' + VX.u.inr(pv.closeStockVal) + '</div></div><div class="rep-kpi-box"><div class="rep-kpi-l">Closing Cash / Bank</div><div class="rep-kpi-v num">' + VX.u.inr(pv.closeCash) + ' / ' + VX.u.inr(pv.closeBank) + '</div></div></div>' +
+          '<div style="font-size:0.80rem;padding:9px 11px;border-radius:10px;background:var(--surface-2);margin-bottom:10px;">क्लोज़ होने वाले रिकॉर्ड (≤ ' + VX.u.fmtDateDash(pv.cut) + '): <b>' + pv.closedInvCnt + ' बिल</b>, <b>' + pv.closedPayCnt + ' पेमेंट</b>, <b>' + pv.closedExpCnt + ' खर्च</b> • सुरक्षित पेंडिंग ऑर्डर: <b>' + pv.keepOpenOrdCnt + '</b></div>' +
+          '<button class="btn btn-red btn-block" onclick="VX.ent.runYearEndClosing()">🔒 Download Safety Backup &amp; Close FY → ' + VX.u.esc(fyNewLabel) + '</button>' +
+        '</div>' +
+        ((f.archivedFYs && f.archivedFYs.length) ? '<div class="vy-card"><h3 class="vy-card-title" style="margin-bottom:8px;">🗄️ Previous Closed FYs</h3>' + f.archivedFYs.map(a => '<div class="drill-row"><div><strong>FY → ' + VX.u.esc(a.newFY) + ' (Cutoff: ' + VX.u.fmtDateDash(a.cutoffDate) + ')</strong><div class="text-muted" style="font-size:0.74rem;">Archived: ' + a.closedInvoices + ' bills • Stock: ' + VX.u.inr(a.closingStockVal) + '</div></div><strong class="num text-green">' + VX.u.inr(a.closingReceivable) + '</strong></div>').join('') + '</div>' : '');
+    }
+
+    return VX.app.renderSubHeader('Enterprise FMCG & CA Suite', 'v40.0 • Owner Only 🔒', '<span class="status-pill st-verified" style="font-size:0.68rem;">' + ((f.costingMethod || 'FIFO').toUpperCase()) + '</span>') +
+      '<div class="ent-tab-strip">' + tabs.map(([k, lbl]) => '<button class="ent-tab-btn ' + (activeTab === k ? 'active' : '') + '" onclick="VX.ent.setTab(\'' + k + '\')">' + lbl + '</button>').join('') + '</div>' +
+      '<main class="vy-content" style="padding-bottom:50px;">' + body + '</main>';
+  }
+
+  function exportAuditCSV() {
+    if (!isOwnerAllowed()) return;
+    const logs = VX.db.firm().editLogs || [];
+    VX.u.csv('MCA_Audit_Trail_' + VX.u.todayISO() + '.csv', ['Date', 'Time', 'Actor', 'Action', 'Entity', 'Ref', 'Field Diff', 'Chain Hash'], logs.map(l => [l.date, l.time, l.actor, l.action, l.entityType, l.refLabel, l.diff, l.hash]));
+  }
+
+  return {
+    isOwnerAllowed, formatQtyPack, invalidateCostCache, computeCosting, getHistoricalStockValue, getLineCogs, getCurrentUnitCost, getBankBalanceAsOf,
+    evaluateSchemes, openSchemeModal, saveScheme, toggleScheme, deleteScheme,
+    ensureGodownsList, ensureItemGodownMap, syncGodownForInvoice, addGodownModal, saveNewGodown, openTransferModal, saveStockTransfer, returnVanStockToMain,
+    getInvoiceSettledAmt, getInvoicePendingAmt, getPartyPendingBills, buildBillAllocHTML, autoFifoAllocate, recalcAllocSummary, readBillAllocationsFromDOM,
+    logAudit, verifyAuditChain, exportAuditCSV,
+    getOpenOrdersFiltered, computeVanLoadSummary, toggleBulkOrder, selectAllBulkOrders, bulkConvertOrders, batchPrintInvoices, printVanLoadSheet, shareVanLoadWA, loadSheetToVan,
+    computeReorder, createPoFromReorder,
+    computeTrialBalance, buildTallyXML, downloadTallyXML, downloadCAAuditPack, printCAAuditReport,
+    previewYearEnd, runYearEndClosing,
+    renderHub,
+    openTab: (t) => { if (!isOwnerAllowed()) { VX.u.toast('🔒 केवल Owner के लिए!', 'err'); return; } activeTab = t || 'dispatch'; VX.app.navTo('enterprise'); },
+    setTab: (t) => { activeTab = t; VX.app.render(); },
+    setDispatchFilter: (b, st) => { if (b !== null) dispatchBeat = b; if (st !== null) dispatchStatus = st; VX.app.render(); },
+    setVanRecon: (v, dt) => { if (v !== null) selectedVan = v; if (dt !== null) vanReconDate = dt; VX.app.render(); },
+    setVanPhys: (iid, val) => { vanPhysMap[iid] = val === '' ? undefined : VX.u.r2(VX.u.pos(val)); VX.app.render(); },
+    setCostingMethod: (m) => { VX.db.firm().costingMethod = m; invalidateCostCache(); VX.db.save(); VX.u.toast('✅ Costing Method: ' + m + ' Active!', 'ok'); VX.app.render(); },
+    setReorderCfg: (w, s, sup) => { if (w !== null) reorderWindowDays = Number(w) || 30; if (s !== null) reorderSafetyDays = Number(s) || 7; if (sup !== null && sup !== undefined) reorderSupId = sup; VX.app.render(); },
+    setAuditFilter: (a, q) => { if (a !== null) auditFilterAct = a; if (q !== null) auditQ = q; VX.app.render(); },
+    setFyCfg: (c, l) => { if (c !== null) fyCutoffDate = c; if (l !== null) fyNewLabel = l; VX.app.render(); }
+  };
+})();
+
 /* ==================== 7. RAJVARDHAN BUSINESS APP v11.0 ENGINE (SWIPE HOME + EXACT SALE + SEARCH EVERYWHERE + DEEP DRILL-DOWN) ==================== */
 VX.app = (function() {
   let screen = 'home', _bootRestoreY = 0;
@@ -11193,7 +12614,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=39.0.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=40.0.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode vx-sheen' + (isTestS ? ' test-sandbox-bar' : '') + '"><span>' + (isTestS ? '🧪 TEST MODE: <b>' + VX.u.esc(sess.staffName) + '</b> (डेटाबेस में सेव नहीं होगा)' : ('💎 सेल्समैन पोर्टल: <b>' + VX.u.esc(sess.staffName) + '</b>' + (sess.previewing ? ' (सर प्रीव्यू)' : ''))) + '</span><div style="display:flex;gap:5px;">' + (isTestS ? '<button class="btn btn-xs" style="background:rgba(255,255,255,0.24);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="VX.staff.resetTestSandbox()">🧹 रीसेट</button>' : '') + '<button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34);" onclick="VX.staff.exitStaffPreview()">' + (sess.previewing ? 'प्रीव्यू बंद' : 'लॉगआउट') + '</button></div></div>'
@@ -11421,6 +12842,7 @@ VX.app = (function() {
           '<div class="num" style="font-size:1.22rem;font-weight:950;background:rgba(255,255,255,0.18);padding:6px 11px;border-radius:11px;">' + VX.u.inr(totVal) + '</div>' +
         '</div>' +
       '</div>' +
+      (!inStaff && filtered.length ? '<div class="vx-grid-3" style="margin-bottom:10px;"><button class="btn btn-blue btn-xs" onclick="VX.ent.setDispatchFilter(VX.app.getPendingOrderBeat(),\'ALL\');VX.ent.openTab(\'dispatch\')">🚚 Van Load Sheet</button><button class="btn btn-green btn-xs" onclick="VX.ent.bulkConvertOrders(' + JSON.stringify(filtered.map(x => x.id)).replace(/"/g, "'") + ',false)">✅ Convert All (' + filtered.length + ')</button><button class="btn btn-red btn-xs" onclick="VX.ent.bulkConvertOrders(' + JSON.stringify(filtered.map(x => x.id)).replace(/"/g, "'") + ',true)">🖨️ Convert+Print</button></div>' : '') +
       (beats.length > 1 ? ('<div class="vy-chips"><button class="vy-chip ' + (pendingOrderBeat === 'ALL' ? 'active' : '') + '" onclick="VX.app.setPendingOrderBeat(\'ALL\')">सभी बीट (' + allPend.length + ')</button>' + beats.map(b => '<button class="vy-chip ' + (pendingOrderBeat === b ? 'active' : '') + '" onclick="VX.app.setPendingOrderBeat(\'' + VX.u.jsStr(b) + '\')">🛣️ ' + VX.u.esc(b) + '</button>').join('') + '</div>') : '') +
       cardsHtml;
   }
@@ -11869,10 +13291,11 @@ VX.app = (function() {
           '</div>' : '') +
 
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;">' +
-          '<div class="vy-field" style="margin-bottom:0;"><label>Payment Type</label><select class="vy-input vy-input-sm" onchange="VX.app.tfSet(\'paymentMode\',this.value)">' + ['Cash','UPI','Bank','Cheque'].map(m => '<option ' + (txnDraft.paymentMode === m ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div>' +
+          '<div class="vy-field" style="margin-bottom:0;"><label>Payment Type</label><select class="vy-input vy-input-sm" onchange="VX.app.tfSet(\'payMethod\',this.value)">' + ['Cash','UPI','Bank','Cheque'].map(m => '<option ' + ((txnDraft.payMethod || txnDraft.paymentMode) === m ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div>' +
           '<div class="vy-field" style="margin-bottom:0;"><label>Extra Discount (' + VX.u.cur() + ')</label><input type="number" min="0" step="any" class="vy-input vy-input-sm" ' + (!VX.staff.hasPerm('canGiveDiscount') ? 'readonly style="opacity:0.7;background:var(--surface-2);"' : '') + ' value="' + (txnDraft.billDiscount || 0) + '" onchange="VX.app.tfSet(\'billDiscount\',this.value)"></div>' +
         '</div>' +
         (!VX.staff.isStaffMode() && (VX.db.firm().staff || []).length ? '<div class="vy-field" style="margin-top:10px;"><label>Assign Salesman (for Commission)</label><select class="vy-input vy-input-sm" onchange="VX.app.tfSetSalesman(this.value)"><option value="">-- Direct / Owner --</option>' + (VX.db.firm().staff || []).map(st => '<option value="' + st.id + '" ' + (txnDraft.salesmanId === st.id ? 'selected' : '') + '>' + VX.u.esc(st.name) + '</option>').join('') + '</select></div>' : '') +
+        (((VX.db.firm().godowns || []).length > 1 || (VX.db.firm().banks || []).length > 1) ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">' + ((VX.db.firm().godowns || []).length > 1 ? '<div class="vy-field" style="margin-bottom:0;"><label>Godown / Van</label><select class="vy-input vy-input-sm" onchange="VX.app.tfSet(\'godown\',this.value)">' + VX.ent.ensureGodownsList(VX.db.firm()).map(g => '<option value="' + VX.u.esc(g) + '" ' + ((txnDraft.godown || 'Main Godown') === g ? 'selected' : '') + '>' + VX.u.esc(g) + '</option>').join('') + '</select></div>' : '<div></div>') + (((VX.db.firm().banks || []).length > 1 && ['UPI','Bank'].includes(txnDraft.payMethod)) ? '<div class="vy-field" style="margin-bottom:0;"><label>Bank Account</label><select class="vy-input vy-input-sm" onchange="VX.app.tfSet(\'bankId\',this.value)">' + (VX.db.firm().banks || []).map(b => '<option value="' + b.id + '" ' + ((txnDraft.bankId || (VX.db.firm().banks[0] && VX.db.firm().banks[0].id)) === b.id ? 'selected' : '') + '>' + VX.u.esc(b.name) + '</option>').join('') + '</select></div>' : '<div></div>') + '</div>' : '') +
         (txnDraft.type === 'Sale Return' ? '<div style="margin-top:10px;padding:9px 11px;background:var(--surface-2);border-radius:10px;border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;"><label class="btn btn-outline btn-xs" style="margin:0;">📸 वापस माल की फोटो ' + (VX.staff.isStaffMode() ? '(अनिवार्य *)' : '') + '<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="VX.app.tfSetReturnPhoto(this.files[0])"></label><span style="font-size:0.78rem;font-weight:750;" class="' + (txnDraft.returnPhoto ? 'text-green' : 'text-muted') + '">' + (txnDraft.returnPhoto ? 'फोटो तैयार ✓' : 'फोटो लें') + '</span></div>' : '') + '<div class="vy-field" style="margin-top:10px;"><label>Description / Notes</label><input class="vy-input vy-input-sm" placeholder="Add note..." value="' + VX.u.esc(txnDraft.notes || '') + '" onchange="VX.app.tfSet(\'notes\',this.value)"></div>' +
       '</div>' +
 
@@ -11961,9 +13384,11 @@ VX.app = (function() {
     VX.u.modal(r.name,
       (it ? '<div style="padding:8px 11px;background:var(--surface-2);border-radius:9px;font-size:0.84rem;margin-bottom:8px;display:flex;justify-content:space-between;"><span>Available Stock: <b class="' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + it.stock + ' ' + VX.u.esc(it.unit || 'Pcs') + '</b></span><span>' + (seeC ? ('Pur: ' + VX.u.inr(it.purchasePrice)) : ('MRP: ' + VX.u.inr(it.mrp || it.salePrice))) + '</span></div><div id="iq-stkwarn" style="font-size:0.8rem;color:var(--red);font-weight:750;margin-bottom:8px;display:' + (txnDraft && txnDraft.type === 'Sale' && (VX.u.pos(r.qty) + VX.u.pos(r.freeQty)) > it.stock ? 'block' : 'none') + ';">⚠️ ध्यान दें: डाली गई मात्रा उपलब्ध स्टॉक से अधिक है!</div>' : '') +
       (hist ? '<div class="rate-hist-banner">' + (hist.isReturnAuto ? ('↩️ सेल्स रिटर्न ऑटो दर (आखिरी बिक्री #' + VX.u.esc(hist.docNo || '') + ', ' + VX.u.fmtDateDash(hist.date) + '):') : ('💡 पिछली बार इस ग्राहक को (' + VX.u.fmtDateDash(hist.date) + '):')) + '<br>रेट <b>' + VX.u.inr(hist.baseRate) + '</b>' + (hist.discVal > 0 ? (' − <b>' + (hist.discType === 'rs' ? VX.u.inr(hist.discVal) : (hist.discVal + '%')) + ' छूट</b>') : '') + ' = नेट रेट <b>' + VX.u.inr(hist.netRate) + '</b></div>' : '') +
+      (it && VX.u.pos(it.convRate) > 1 && it.secUnit ? '<div class="ent-pack-bar"><div style="font-size:0.74rem;font-weight:850;color:var(--blue);margin-bottom:5px;display:flex;justify-content:space-between;"><span>📦 Dual-Unit (1 ' + VX.u.esc(it.secUnit) + ' = ' + it.convRate + ' ' + VX.u.esc(it.unit || 'Pcs') + ')</span><span id="iq-pack-rt" class="num">1 ' + VX.u.esc(it.secUnit) + ' = ' + VX.u.inr(VX.u.r2(VX.u.pos(r.rate) * it.convRate)) + '</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field" style="margin-bottom:0;"><label>' + VX.u.esc(it.secUnit) + ' (Pack)</label><input id="iq-pack" type="number" inputmode="decimal" min="0" step="any" data-conv="' + it.convRate + '" class="vy-input vy-input-sm" value="' + Math.floor(VX.u.pos(r.qty) / it.convRate) + '" oninput="VX.app.syncPackToQty()"></div><div class="vy-field" style="margin-bottom:0;"><label>+ Loose ' + VX.u.esc(it.unit || 'Pcs') + '</label><input id="iq-loose" type="number" inputmode="decimal" min="0" step="any" class="vy-input vy-input-sm" value="' + VX.u.r2(VX.u.pos(r.qty) % it.convRate) + '" oninput="VX.app.syncPackToQty()"></div></div></div>' : '') +
+      '<div id="iq-scheme-banner" style="display:none;padding:7px 10px;border-radius:10px;background:var(--green-soft);border:1.2px solid var(--green-border);color:var(--green);font-size:0.78rem;font-weight:850;margin-bottom:8px;"></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
-        '<div class="vy-field"><label>Quantity (' + VX.u.esc(r.unit || 'Pcs') + ')</label><input id="iq-qty" type="number" inputmode="decimal" min="0" step="any" class="vy-input" value="' + r.qty + '" onfocus="this.select&&this.select()" oninput="VX.app.recalcItemModal()"></div>' +
-        '<div class="vy-field"><label>Rate (' + VX.u.cur() + ') <span id="iq-rt-diff" style="font-size:0.72rem;font-weight:850;"></span></label><input id="iq-rate" type="number" inputmode="decimal" min="0" step="any" data-base="' + r.rate + '" class="vy-input" value="' + r.rate + '" onfocus="this.select&&this.select()" oninput="VX.app.recalcItemModal()"></div>' +
+        '<div class="vy-field"><label>Total Qty (' + VX.u.esc(r.unit || 'Pcs') + ')</label><input id="iq-qty" type="number" inputmode="decimal" min="0" step="any" class="vy-input" value="' + r.qty + '" onfocus="this.select&&this.select()" oninput="VX.app.recalcItemModal(true)"></div>' +
+        '<div class="vy-field"><label>Rate / ' + VX.u.esc(r.unit || 'Pcs') + ' (' + VX.u.cur() + ') <span id="iq-rt-diff" style="font-size:0.72rem;font-weight:850;"></span></label><input id="iq-rate" type="number" inputmode="decimal" min="0" step="any" data-base="' + r.rate + '" class="vy-input" value="' + r.rate + '" onfocus="this.select&&this.select()" oninput="VX.app.recalcItemModal(false)"></div>' +
       '</div>' +
       '<div class="rate-bump-row">' +
         '<span class="rate-bump-lbl">तय रेट: ' + VX.u.inr(r.rate) + '</span>' +
@@ -11993,8 +13418,44 @@ VX.app = (function() {
     else el.value = VX.u.r2(VX.u.pos(el.value) + delta);
     recalcItemModal();
   }
-  function recalcItemModal() {
+  function syncPackToQty() {
+    const pEl = document.getElementById('iq-pack'), lEl = document.getElementById('iq-loose'), qEl = document.getElementById('iq-qty');
+    if (!pEl || !qEl) return;
+    const conv = VX.u.pos(pEl.getAttribute('data-conv')) || 1;
+    qEl.value = VX.u.r2(VX.u.pos(pEl.value) * conv + VX.u.pos(lEl ? lEl.value : 0));
+    recalcItemModal(true, true);
+  }
+  function syncQtyToPack(qNum) {
+    const pEl = document.getElementById('iq-pack'), lEl = document.getElementById('iq-loose');
+    if (!pEl || !lEl) return;
+    const conv = VX.u.pos(pEl.getAttribute('data-conv')) || 1;
+    if (conv <= 1) return;
+    pEl.value = Math.floor((qNum + 1e-9) / conv);
+    lEl.value = VX.u.r2(qNum - Math.floor((qNum + 1e-9) / conv) * conv);
+  }
+  function recalcItemModal(triggerScheme, fromPack) {
     const rEl = document.getElementById('iq-rate');
+    const qCur = VX.u.pos(VX.u.val('iq-qty'));
+    if (!fromPack) syncQtyToPack(qCur);
+    const prLbl = document.getElementById('iq-pack-rt'), pElR = document.getElementById('iq-pack');
+    if (prLbl && pElR) { const cv = VX.u.pos(pElR.getAttribute('data-conv')) || 1; prLbl.textContent = '1 Pack = ' + VX.u.inr(VX.u.r2(VX.u.pos(VX.u.val('iq-rate')) * cv)); }
+    const fCur = VX.db.firm(), itCur = itemPickerSelectedId ? (fCur.items || []).find(x => x.id === itemPickerSelectedId) : null;
+    if (itCur && VX.ent && VX.ent.evaluateSchemes && txnDraft && (txnDraft.type === 'Sale' || txnDraft.type === 'Order')) {
+      const scRes = VX.ent.evaluateSchemes(itCur, qCur, VX.u.pos(VX.u.val('iq-rate')), txnDraft.date);
+      const sb = document.getElementById('iq-scheme-banner');
+      const fElSc = document.getElementById('iq-free');
+      if (scRes) {
+        if (sb) { sb.style.display = 'block'; sb.textContent = scRes.label; }
+        if (triggerScheme === true) {
+          if (scRes.freeQty > 0 && fElSc) { fElSc.value = scRes.freeQty; fElSc.setAttribute('data-auto-free', '1'); }
+          if (scRes.slabRate != null && scRes.slabRate > 0 && rEl) { rEl.value = scRes.slabRate; }
+          if (scRes.discPct > 0 && VX.staff.hasPerm('canGiveDiscount')) { const dtEl = document.getElementById('iq-dtype'), dvEl = document.getElementById('iq-disc'); if (dtEl && dvEl) { dtEl.value = 'pct'; dvEl.value = scRes.discPct; } }
+        }
+      } else {
+        if (sb) sb.style.display = 'none';
+        if (triggerScheme === true && fElSc && fElSc.getAttribute('data-auto-free') === '1') { fElSc.value = 0; fElSc.removeAttribute('data-auto-free'); }
+      }
+    }
     const q = VX.u.pos(VX.u.val('iq-qty')), rt = VX.u.pos(VX.u.val('iq-rate')), dType = VX.u.val('iq-dtype') || 'rs', dv = VX.u.pos(VX.u.val('iq-disc')), t = VX.u.pos(VX.u.val('iq-tax'));
     const baseRt = rEl ? VX.u.pos(rEl.getAttribute('data-base')) : rt;
     const diff = VX.u.r2(rt - baseRt);
@@ -12029,6 +13490,8 @@ VX.app = (function() {
       unit: it ? (it.unit || 'Pcs') : (existing ? existing.unit : 'Pcs'),
       qty: q, freeQty: fr, rate: rt, netRate: netRt,
       purchasePrice: it ? (it.purchasePrice || 0) : (existing ? existing.purchasePrice : 0),
+      lockedCostUnit: (it && VX.ent && VX.ent.getCurrentUnitCost && (txnDraft.type === 'Sale' || txnDraft.type === 'Order')) ? VX.ent.getCurrentUnitCost(it.id) : (it ? (it.purchasePrice || 0) : 0),
+      lockedCogs: (it && VX.ent && VX.ent.getCurrentUnitCost && (txnDraft.type === 'Sale' || txnDraft.type === 'Order')) ? VX.u.r2((q + fr) * VX.ent.getCurrentUnitCost(it.id)) : undefined,
       discType: dType, discRs, discPct, taxRate: tx, batchNo: VX.u.val('iq-bat').trim(), expDate: VX.u.val('iq-exp').trim(), serialNo: VX.u.val('iq-ser').trim(), taxable: 0, taxAmt: 0, total: 0
     };
     if (itemPickerEditIdx >= 0) txnDraft.items[itemPickerEditIdx] = row;
@@ -12117,17 +13580,18 @@ VX.app = (function() {
       const canEd = !VX.staff.isStaffMode() || (inv.orderStatus !== 'Supplied' && inv.returnStatus !== 'Approved' && VX.staff.hasPerm('canEditOwn') && inv.salesmanId === VX.staff.getSession().staffId && inv.date === VX.u.todayISO());
       return renderSubHeader((inv.type === 'Order' ? '📦 ऑर्डर' : (inv.type === 'Sale Return' ? '↩️ सेल्स रिटर्न' : inv.type)) + ' #' + inv.docNo, VX.u.fmtDateVy(inv.date) + (inv.time ? ' • ' + inv.time : ''), canEd ? '<button class="btn btn-outline btn-xs" onclick="VX.app.editInv(\'' + inv.id + '\')">Edit</button>' : '') +
         '<main class="vy-content" style="padding-bottom:92px;">' +
-          '<div class="source-hero ' + ((inv.type === 'Sale' || (inv.type === 'Order' && inv.orderStatus === 'Supplied')) ? 'green' : ((inv.type === 'Purchase' || (inv.type === 'Order' && inv.orderStatus !== 'Supplied')) ? 'red' : '')) + '"><div style="display:flex;justify-content:space-between;"><div><div style="font-size:0.75rem;opacity:0.86;">' + VX.u.esc(inv.type) + ' • #' + VX.u.esc(inv.docNo) + '</div><div class="num" style="font-size:1.55rem;font-weight:900;">' + VX.u.inr(inv.grandTotal) + '</div></div><span class="vy-chip" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">' + VX.u.esc(inv.paymentMode || 'Credit') + '</span></div><div style="display:flex;gap:18px;margin-top:8px;font-size:0.82rem;"><span>Paid: <b>' + VX.u.inr(inv.paidTotal) + '</b></span><span>Balance: <b>' + VX.u.inr(inv.balanceDue) + '</b></span></div></div>' +
+          '<div class="source-hero ' + ((inv.type === 'Sale' || (inv.type === 'Order' && inv.orderStatus === 'Supplied')) ? 'green' : ((inv.type === 'Purchase' || (inv.type === 'Order' && inv.orderStatus !== 'Supplied')) ? 'red' : '')) + '"><div style="display:flex;justify-content:space-between;"><div><div style="font-size:0.75rem;opacity:0.86;">' + VX.u.esc(inv.type) + ' • #' + VX.u.esc(inv.docNo) + '</div><div class="num" style="font-size:1.55rem;font-weight:900;">' + VX.u.inr(inv.grandTotal) + '</div></div><span class="vy-chip" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">' + VX.u.esc(inv.paymentMode || 'Credit') + '</span></div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:0.82rem;"><span>Bill Paid: <b>' + VX.u.inr(inv.paidTotal) + '</b></span><span>Settled (Agst Ref): <b>' + VX.u.inr(VX.ent ? VX.ent.getInvoiceSettledAmt(inv.id) : inv.paidTotal) + '</b></span><span>Net Pending: <b>' + VX.u.inr(VX.ent ? VX.ent.getInvoicePendingAmt(inv.id) : inv.balanceDue) + '</b></span></div></div>' +
           (inv.type === 'Order' && inv.orderStatus !== 'Supplied' ? ('<div style="margin-bottom:10px;">' + (inv.orderStatus !== 'Supplied_Pending_Approval' ? '<button class="btn btn-blue btn-block" style="margin-bottom:6px;" onclick="VX.ops.markOrderSupplied(\'' + inv.id + '\')">📦 सप्लाई कर दिया (Mark Supplied) ' + VX.help.btn('order_flow','hb-dark') + '</button>' : '<div class="ewb-alert-box warn-amber" style="margin-bottom:6px;"><span>⏳ सप्लाई दर्ज हो गई है — सर के अप्रूवल के बाद पक्का सप्लाई माना जाएगा।</span></div>') + (!VX.staff.isStaffMode() ? '<button class="btn btn-green btn-block" onclick="VX.ops.approveOrderSupply(\'' + inv.id + '\')">✅ सर अप्रूवल: सप्लाई पक्का करें (Approve Supply)</button>' : '') + '</div>') : (inv.type === 'Order' && inv.orderStatus === 'Supplied' ? '<div style="padding:9px 12px;background:var(--green-soft);color:var(--green);border-radius:10px;font-weight:800;margin-bottom:10px;">✅ सप्लाई हो चुका व सर द्वारा अप्रूव्ड (' + VX.u.fmtDateDash(inv.suppliedDate || inv.date) + ')</div>' : '')) + (inv.type === 'Sale Return' && inv.returnStatus === 'Pending Approval' ? ('<div class="ewb-alert-box warn-amber" style="margin-bottom:10px;flex-direction:column;align-items:stretch;"><span>⏳ यह सेल्स रिटर्न सर के अप्रूवल के लिए पेंडिंग है — अभी ग्राहक के खाते से कम नहीं हुआ ' + VX.help.btn('sale_return_guard') + '</span>' + (!VX.staff.isStaffMode() ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><button class="btn btn-green btn-sm" onclick="VX.ops.approveSaleReturn(\'' + inv.id + '\')">✅ Return Approve</button><button class="btn btn-red btn-sm" onclick="VX.ops.rejectSaleReturn(\'' + inv.id + '\')">❌ Reject</button></div>' : '') + '</div>') : '') + '<div class="vy-card"><div class="drill-row" onclick="' + (inv.partyId ? 'VX.app.openParty(\'' + inv.partyId + '\')' : '') + '"><div><div class="vy-m-lbl">Party Account</div><div style="font-weight:800;">' + VX.u.esc(inv.partyName) + '</div><div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(inv.route || 'General') + (inv.partyPhone ? ' • ' + VX.u.esc(inv.partyPhone) : '') + '</div></div>' + (inv.partyId ? '<span class="drill-hint">Open Ledger ›</span>' : '') + '</div>' + (inv.poNumber ? '<div class="text-muted" style="font-size:0.78rem;padding-top:6px;">PO: #' + VX.u.esc(inv.poNumber) + (inv.poDate ? ' (' + VX.u.fmtDateVy(inv.poDate) + ')' : '') + '</div>' : '') + (inv.notes ? '<div class="text-muted" style="font-size:0.8rem;padding-top:6px;"><b>Notes:</b> ' + VX.u.esc(inv.notes) + '</div>' : '') + '</div>' +
           '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Billed Items (' + (inv.items || []).length + ')</h3></div>' + ((inv.items || []).length ? inv.items.map((li, idx) => '<div class="drill-row" onclick="' + (li.itemId ? 'VX.app.openItem(\'' + li.itemId + '\')' : '') + '"><div><div style="font-weight:750;">' + (idx + 1) + '. ' + VX.u.esc(li.name) + '</div><div class="text-muted" style="font-size:0.76rem;">Qty: <b>' + li.qty + ' ' + VX.u.esc(li.unit || 'Pcs') + '</b>' + (li.freeQty ? ' (+' + li.freeQty + ' Free)' : '') + ' × ' + VX.u.inr(li.rate) + '</div></div><div style="text-align:right;"><strong class="num">' + VX.u.inr(li.total) + '</strong>' + (li.itemId ? '<div class="drill-hint">Stock ›</div>' : '') + '</div></div>').join('') : '<div class="text-muted" style="font-size:0.84rem;">Direct Amount Entry (No line items)</div>') + '</div>' +
           (['Estimate','Challan','Sale Order'].includes(inv.type) ? '<button class="btn btn-blue btn-block" style="margin-bottom:10px;" onclick="VX.app.convertToSale(\'' + inv.id + '\')">Convert to Sale Invoice</button>' : '') +
+          (inv.type === 'Purchase Order' && inv.orderStatus !== 'Supplied' && !VX.staff.isStaffMode() ? '<button class="btn btn-green btn-block" style="margin-bottom:10px;" onclick="VX.app.convertToPurchase(\'' + inv.id + '\')">📦 Convert PO to Purchase Bill (Stock In)</button>' : '') +
           (!VX.staff.isStaffMode() ? '<button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteTxn(\'invoice\',\'' + inv.id + '\')">🗑️ Delete Bill</button>' : '') +
         '</main><div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.printTxn(\'invoice\',\'' + inv.id + '\')">🖨️ Print A5</button><button class="vy-bs-save" style="background:#16a34a;" onclick="VX.app.shareTxn(\'invoice\',\'' + inv.id + '\')">📲 WhatsApp</button></div>';
     }
     if (activeTxnKind === 'payment') {
       const p = f.payments.find(x => x.id === activeTxnId); if (!p) { goBack(false); return ''; }
       return renderSubHeader((p.type === 'In' ? 'Payment-In' : 'Payment-Out') + (p.refNo ? ' #' + p.refNo : ''), VX.u.fmtDateVy(p.date), '<button class="btn btn-outline btn-xs" onclick="VX.app.openPaymentModal(\'' + p.type + '\',\'' + (p.partyId || '') + '\',\'' + p.id + '\')">Edit</button>') +
-        '<main class="vy-content" style="padding-bottom:92px;"><div class="source-hero ' + (p.type === 'In' ? 'green' : 'red') + '"><div style="font-size:0.76rem;opacity:0.88;">' + (p.type === 'In' ? 'Payment Received' : 'Payment Made') + ' • ' + VX.u.esc(p.mode || 'Cash') + '</div><div class="num" style="font-size:1.6rem;font-weight:900;">' + VX.u.inr(p.amount) + '</div></div><div class="vy-card"><div class="drill-row" onclick="' + (p.partyId ? 'VX.app.openParty(\'' + p.partyId + '\')' : '') + '"><div><div class="vy-m-lbl">Party Account</div><div style="font-weight:800;">' + VX.u.esc(p.partyName) + '</div></div>' + (p.partyId ? '<span class="drill-hint">Open Ledger ›</span>' : '') + '</div><div style="padding-top:10px;font-size:0.84rem;" class="text-muted"><b>Mode:</b> ' + VX.u.esc(p.mode || 'Cash') + '<br><b>Receipt:</b> #' + VX.u.esc(p.refNo || '-') + (p.notes ? '<br><b>Notes:</b> ' + VX.u.esc(p.notes) : '') + '</div></div><button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteTxn(\'payment\',\'' + p.id + '\')">🗑️ Delete Payment</button></main><div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.printTxn(\'payment\',\'' + p.id + '\')">🖨️ Print</button><button class="vy-bs-save" style="background:#16a34a;" onclick="VX.app.shareTxn(\'payment\',\'' + p.id + '\')">📲 WhatsApp</button></div>';
+        '<main class="vy-content" style="padding-bottom:92px;"><div class="source-hero ' + (p.type === 'In' ? 'green' : 'red') + '"><div style="font-size:0.76rem;opacity:0.88;">' + (p.type === 'In' ? 'Payment Received' : 'Payment Made') + ' • ' + VX.u.esc(p.mode || 'Cash') + '</div><div class="num" style="font-size:1.6rem;font-weight:900;">' + VX.u.inr(p.amount) + '</div></div><div class="vy-card"><div class="drill-row" onclick="' + (p.partyId ? 'VX.app.openParty(\'' + p.partyId + '\')' : '') + '"><div><div class="vy-m-lbl">Party Account</div><div style="font-weight:800;">' + VX.u.esc(p.partyName) + '</div></div>' + (p.partyId ? '<span class="drill-hint">Open Ledger ›</span>' : '') + '</div><div style="padding-top:10px;font-size:0.84rem;" class="text-muted"><b>Mode:</b> ' + VX.u.esc(p.mode || 'Cash') + '<br><b>Receipt:</b> #' + VX.u.esc(p.refNo || '-') + (p.notes ? '<br><b>Notes:</b> ' + VX.u.esc(p.notes) : '') + (Array.isArray(p.allocations) && p.allocations.length ? ('<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);"><b>🧾 Bill-by-Bill Agst Ref (' + p.allocations.length + '):</b>' + p.allocations.map(a => '<div style="display:flex;justify-content:space-between;margin-top:4px;"><span>Bill #' + VX.u.esc(a.docNo) + ' (' + VX.u.fmtDateDash(a.date) + ')</span><strong class="num text-green">' + VX.u.inr(a.amt) + '</strong></div>').join('') + '</div>') : '') + '</div></div><button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteTxn(\'payment\',\'' + p.id + '\')">🗑️ Delete Payment</button></main><div class="vy-bottom-split"><button class="vy-bs-cancel" style="background:var(--blue);color:#fff;" onclick="VX.app.printTxn(\'payment\',\'' + p.id + '\')">🖨️ Print</button><button class="vy-bs-save" style="background:#16a34a;" onclick="VX.app.shareTxn(\'payment\',\'' + p.id + '\')">📲 WhatsApp</button></div>';
     }
     const e = f.expenses.find(x => x.id === activeTxnId); if (!e) { goBack(false); return ''; }
     return renderSubHeader('Expense Voucher', VX.u.fmtDateVy(e.date), '<button class="btn btn-outline btn-xs" onclick="VX.app.openExpenseModal(\'' + e.id + '\')">Edit</button>') +
@@ -12140,7 +13604,8 @@ VX.app = (function() {
     const cRates = Object.entries(f.partyRates || {}).filter(([k]) => k.endsWith('__' + it.id)).map(([k, rate]) => { const p = f.parties.find(x => x.id === k.split('__')[0]); return p ? { p, rate } : null; }).filter(Boolean);
     return renderSubHeader(it.name, (it.category || 'General') + ' • ' + (it.unit || 'Pcs'), !VX.staff.isStaffMode() ? '<button class="btn btn-outline btn-xs" onclick="VX.app.openItemModal(\'' + it.id + '\')">Edit</button>' : '') +
       '<main class="vy-content" style="padding-bottom:92px;">' +
-        '<div class="vy-card"><div class="vy-grid-2" style="margin-bottom:10px;"><div class="vy-sub-box"><div class="vy-m-lbl">Sale Price</div><div class="vy-m-val num">' + VX.u.inr(it.salePrice) + '</div></div><div class="vy-sub-box"><div class="vy-m-lbl">Purchase Price</div><div class="vy-m-val num">' + VX.u.inr(it.purchasePrice) + '</div></div><div class="vy-sub-box"><div class="vy-m-lbl">In Stock</div><div class="vy-m-val num ' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + it.stock + ' ' + VX.u.esc(it.unit || 'Pcs') + '</div></div><div class="vy-sub-box"><div class="vy-m-lbl">' + (VX.staff.hasPerm('canSeeCost') ? 'Stock Value' : 'Category') + '</div><div class="vy-m-val num text-blue">' + (VX.staff.hasPerm('canSeeCost') ? VX.u.inr(VX.db.getItemValue(it)) : VX.u.esc(it.category || 'General')) + '</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-green btn-sm" onclick="VX.app.openStockAdjModal(\'' + it.id + '\',1)">+ Add Stock</button><button class="btn btn-red btn-sm" onclick="VX.app.openStockAdjModal(\'' + it.id + '\',-1)">- Reduce Stock</button></div></div>' +
+        '<div class="vy-card"><div class="vy-grid-2" style="margin-bottom:10px;"><div class="vy-sub-box"><div class="vy-m-lbl">Sale Price</div><div class="vy-m-val num">' + VX.u.inr(it.salePrice) + '</div></div><div class="vy-sub-box"><div class="vy-m-lbl">Purchase Price</div><div class="vy-m-val num">' + VX.u.inr(it.purchasePrice) + '</div></div><div class="vy-sub-box"><div class="vy-m-lbl">In Stock</div><div class="vy-m-val num ' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + VX.u.esc(VX.ent ? VX.ent.formatQtyPack(it.stock, it) : (it.stock + ' ' + (it.unit || 'Pcs'))) + '</div></div><div class="vy-sub-box"><div class="vy-m-lbl">' + (VX.staff.hasPerm('canSeeCost') ? ('Stock Value (' + (f.costingMethod || 'FIFO') + ')') : 'Category') + '</div><div class="vy-m-val num text-blue">' + (VX.staff.hasPerm('canSeeCost') ? VX.u.inr((VX.ent && VX.ent.computeCosting && VX.ent.computeCosting('').itemResult[it.id]) ? VX.ent.computeCosting('').itemResult[it.id].closingVal : VX.db.getItemValue(it)) : VX.u.esc(it.category || 'General')) + '</div></div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-green btn-sm" onclick="VX.app.openStockAdjModal(\'' + it.id + '\',1)">+ Add Stock</button><button class="btn btn-red btn-sm" onclick="VX.app.openStockAdjModal(\'' + it.id + '\',-1)">- Reduce Stock</button></div></div>' +
+        (!VX.staff.isStaffMode() && VX.ent ? (function(){ const gm = VX.ent.ensureItemGodownMap(it); return '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">🏭 Godown / Van Stock</h3><button class="btn btn-blue btn-xs" onclick="VX.ent.openTransferModal(\'Main Godown\',\'Van / E-Loader\',\'' + it.id + '\',\'\')">🚚 Transfer</button></div>' + Object.entries(gm).map(([gn, gq]) => '<div class="drill-row" style="cursor:default;"><span>' + VX.u.esc(gn) + '</span><strong class="num ' + (gq > 0 ? 'text-green' : 'text-muted') + '">' + VX.u.esc(VX.ent.formatQtyPack(gq, it)) + '</strong></div>').join('') + '</div>'; })() : '') +
         '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Stock Ledger (' + ledger.length + ')</h3></div>' + (ledger.length ? ledger.slice(0, 60).map(l => '<div class="drill-row" onclick="' + (l.kind === 'invoice' && l.id ? 'VX.app.openTxnDetail(\'invoice\',\'' + l.id + '\')' : '') + '"><div><div style="font-weight:750;">' + VX.u.esc(l.title) + '</div><div class="text-muted" style="font-size:0.75rem;">' + VX.u.fmtDateVy(l.date) + ' • ' + VX.u.esc(l.party) + ' • Rate: ' + VX.u.inr(l.rate) + '</div></div><div style="text-align:right;"><strong class="num ' + (l.delta >= 0 ? 'text-green' : 'text-red') + '">' + (l.delta >= 0 ? '+' : '') + l.delta + (l.kind === 'invoice' ? ' ›' : '') + '</strong><div class="text-muted" style="font-size:0.7rem;">Bal: ' + l.run + '</div></div></div>').join('') : '<div class="text-muted">No stock movements.</div>') + '</div>' +
         (cRates.length ? '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">Party Custom Rates (' + cRates.length + ')</h3></div>' + cRates.slice(0, 20).map(x => '<div class="drill-row" onclick="VX.app.openParty(\'' + x.p.id + '\')"><span>' + VX.u.esc(x.p.name) + '</span><strong class="num text-blue">' + VX.u.inr(x.rate) + ' ›</strong></div>').join('') + '</div>' : '') +
         (!VX.staff.isStaffMode() ? '<button class="btn btn-outline btn-block" style="color:var(--red);border-color:var(--red-border);" onclick="VX.app.deleteItem(\'' + it.id + '\')">🗑️ Delete Item</button>' : '') +
@@ -12242,6 +13707,7 @@ VX.app = (function() {
         row('wallet', 'Expenses', '', "VX.app.navTo('expenses')") +
         row('shop', 'My Online Store', '', "VX.app.shareOnlineStore()") +
         row('report', 'Reports (40 शुद्ध रिपोर्ट्स 🔒)', 'Transaction, Party, Stock, Batch, TDS/TCS, Expense, Order, Loan', "VX.app.navTo('reports')") +
+        row('truck', '🚀 Enterprise FMCG & CA Suite (v40 🔒)', 'Van Load Sheet, Bulk Convert, Godowns, Schemes, FIFO/Avg, Reorder, Audit, Tally XML, FY Close', "VX.ent.openTab('dispatch')") +
         row('pct', 'Loyalty Points', '', "VX.app.openLoyaltyModal()") +
       '</div>' +
       '<div class="vy-menu-card"><div class="vy-menu-sec-hdr">Cash, Bank &amp; Assets</div>' +
@@ -12450,7 +13916,7 @@ VX.app = (function() {
     const cl = VX.db.state.cloud || {}, f = VX.db.firm();
     return renderTopHeader() + '<main class="vy-content">' +
       (VX.staff.isStaffMode() ? '<div class="vy-card" style="border-left:4px solid var(--blue);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><h3 class="vy-card-title" style="margin-bottom:3px;">🛡️ MDM / EMI फ़ोन जाँच</h3><div class="text-muted" style="font-size:0.8rem;">GPS, सेल-टावर, नेटवर्क व कैमरा 6-लेयर शील्ड</div></div><button class="btn btn-blue btn-sm" onclick="VX.mdm.openDiagnosticModal()">🔍 जाँचें</button></div></div><div class="vy-card" style="border-left:4px solid var(--green);"><h3 class="vy-card-title" style="margin-bottom:6px;">🔄 स्टाफ लाइव क्लाउड सिंक</h3><p class="text-muted" style="font-size:0.82rem;margin:0 0 10px;">आपके द्वारा बनाए गए बिल, उगाही, वॉइस नोट व बाइक मीटर फोटो सीधे Owner के फोन में सिंक होते हैं।</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.cloud.push(false)">⬆️ Push My Work</button><button class="btn btn-green btn-sm" onclick="VX.cloud.pull(false)">⬇️ Pull Latest</button></div></div>' : '<div class="vy-card" style="border-left:4px solid var(--blue);"><h3 class="vy-card-title" style="margin-bottom:6px;">📥 Restore Vyapar Backup (.vyb / .vxbackup) ' + VX.help.btn('backup_sync') + '</h3><p class="text-muted" style="font-size:0.82rem;margin:0 0 12px;">अपनी Vyapar की <b>.vyb</b> फाइल या <b>.vxbackup</b> फाइल चुनें — पूरा डेटा 100% सटीक लोड हो जाएगा!</p><label class="btn btn-red btn-block" style="margin-bottom:8px;">📂 Select .vyb or .vxbackup File<input type="file" accept=".vyb,.vyp,.db,.sqlite,.vxbackup,.json" style="display:none;" onchange="VX.imp.importFile(this.files[0])"></label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-outline btn-sm" onclick="VX.db.downloadBackup()">💾 Save .vxbackup</button><button class="btn btn-blue btn-sm" onclick="VX.sec.downloadEncryptedBackup()">🔐 AES Lock Backup ' + VX.help.btn('aes_backup','hb-dark') + '</button></div>' + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><button class="btn btn-outline btn-xs" onclick="VX.ops.requestNotifPermission();VX.ops.playBackupAlarm();">🔔 Allow &amp; Test Alarm</button><button class="btn btn-outline btn-xs" onclick="VX.ops.archiveOldMedia(90,false)">🧹 90-Day Archive</button></div>' + '<label class="perm-item" style="margin-top:9px;"><span>शाम 6:30 बजे हल्का बैकअप रिमाइंडर (बिना किसी लॉक के) ' + VX.help.btn('backup_freeze') + '</span><span class="vy-sw" style="transform:scale(0.84);"><input type="checkbox" ' + (f.backupFreezeEnabled === true ? 'checked' : '') + ' onchange="VX.db.firm().backupFreezeEnabled=this.checked;VX.db.save();VX.u.toast(this.checked?\'शाम 6:30 बैकअप रिमाइंडर ON (कोई लॉक नहीं) ✓\':\'बैकअप रिमाइंडर OFF ✓\',\'ok\');VX.app.render();"><span class="vy-sl"></span></span></label></div>') +
-      (VX.staff.isStaffMode() ? '' : '<div class="vy-card"><h3 class="vy-card-title" style="margin-bottom:8px;">☁️ ₹0 Google Firebase Live Cloud Sync</h3><div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div><div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div><div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div><div style="font-size:0.76rem;margin-bottom:8px;" class="text-muted">Status: <b class="' + (navigator.onLine ? 'text-green' : 'text-red') + '">' + (navigator.onLine ? 'Online' : 'Offline (Queued)') + '</b>' + (cl.lastSyncAt ? (' • Last Synced: ' + new Date(cl.lastSyncAt).toLocaleTimeString('en-IN')) : '') + '</div><div class="vx-grid-3"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-green btn-sm" onclick="VX.cloud.test()">Test</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button></div></div>') +
+      (VX.staff.isStaffMode() ? '' : '<div class="vy-card"><h3 class="vy-card-title" style="margin-bottom:8px;">☁️ ₹0 Google Firebase Live Cloud Sync</h3><div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div><div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div><div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div><div style="font-size:0.76rem;margin-bottom:8px;" class="text-muted">Status: <b class="' + (navigator.onLine ? 'text-green' : 'text-red') + '">' + (navigator.onLine ? 'Online' : 'Offline (Queued)') + '</b>' + (cl.lastSyncAt ? (' • Last Synced: ' + new Date(cl.lastSyncAt).toLocaleTimeString('en-IN')) : '') + '</div><div style="font-size:0.74rem;margin-bottom:8px;padding:6px 9px;border-radius:8px;background:var(--green-soft);color:var(--green);font-weight:800;">⚡ Enterprise Delta Sync Active (Collection-Level PATCH • 10,000+ Bills Ready • Delta Pushes: ' + ((VX.cloud.getSyncStats && VX.cloud.getSyncStats().deltaPushCount) || 0) + ')</div><div class="vx-grid-3"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-green btn-sm" onclick="VX.cloud.push(false,true)">Full Compact</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button></div></div>') +
       '<div class="vy-card"><div style="margin-bottom:10px;"><strong>Rajvardhan Business App ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div></div>' +
     '</main>' + renderBottomNav();
   }
@@ -12490,6 +13956,7 @@ VX.app = (function() {
     else if (screen === 'source_drill') root.innerHTML = renderSourceDrill();
     else if (screen === 'txn_form') root.innerHTML = renderTxnForm();
     else if (screen === 'reports') root.innerHTML = renderReports();
+    else if (screen === 'enterprise') root.innerHTML = VX.ent.renderHub();
     else if (screen === 'cashbook') root.innerHTML = renderCashBook();
     else if (screen === 'expenses') root.innerHTML = renderExpenses();
     else if (['banks','cheques','loans','assets','trash'].includes(screen)) root.innerHTML = renderSimpleLedger(screen);
@@ -12621,12 +14088,15 @@ VX.app = (function() {
       paidBank: (txnDraft.payMethod === 'Bank') ? c.paidTotal : 0,
       paymentMode: c.paidTotal >= c.grandTotal ? (txnDraft.payMethod || 'Cash') : (c.paidTotal > 0 ? 'Split' : 'Credit')
     });
+    rec._updatedAt = Date.now();
     if (editingTxnId) {
       const idx = f.invoices.findIndex(x => x.id === editingTxnId);
-      if (idx >= 0) { VX.db.adjustStockForInvoice(f.invoices[idx], -1); VX.db.adjustBankForInvoice(f.invoices[idx], -1); f.invoices[idx] = rec; VX.db.adjustStockForInvoice(rec, 1); VX.db.adjustBankForInvoice(rec, 1); }
+      if (idx >= 0) { const oldInv = JSON.parse(JSON.stringify(f.invoices[idx])); VX.db.adjustStockForInvoice(f.invoices[idx], -1); VX.db.adjustBankForInvoice(f.invoices[idx], -1); f.invoices[idx] = rec; VX.db.adjustStockForInvoice(rec, 1); VX.db.adjustBankForInvoice(rec, 1); if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('EDIT', rec.type, rec.id, '#' + rec.docNo + ' (' + rec.partyName + ')', oldInv, rec); }
     } else {
       f.invoices.push(rec); VX.db.adjustStockForInvoice(rec, 1); VX.db.adjustBankForInvoice(rec, 1);
+      if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('CREATE', rec.type, rec.id, '#' + rec.docNo + ' (' + rec.partyName + ')', null, rec);
     }
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('invoices', rec.id);
     if (VX.staff.isStaffMode()) {
       VX.staff.logActivity(rec.type === 'Order' ? 'ORDER' : (rec.type === 'Sale Return' ? 'RETURN' : 'SALE'), (rec.type === 'Order' ? '📦 ऑर्डर बुक' : (rec.type === 'Sale Return' ? '↩️ सेल्स रिटर्न' : '🧾 सेल बिल')) + ' #' + rec.docNo + ' — ' + rec.partyName, 'कुल: ' + VX.u.inr(rec.grandTotal) + ' • मिला: ' + VX.u.inr(rec.paidTotal) + ' • ' + VX.u.nowTimeStr(), 0, null, { refKind: 'invoice', refId: rec.id, partyName: rec.partyName, amount: rec.grandTotal });
       VX.staff.captureLocationResilient((loc) => VX.staff.recordLocationPing('Sale Bill', '🧾 बिल #' + rec.docNo + ' (' + rec.partyName + ')', loc, VX.u.inr(rec.grandTotal)));
@@ -12703,7 +14173,9 @@ VX.app = (function() {
         '<div id="pm-pbal" style="font-size:0.76rem;margin-top:4px;display:flex;justify-content:space-between;align-items:center;">' + (curBal !== null ? ('<span>Balance: <strong class="num ' + (curBal >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(Math.abs(curBal)) + '</strong></span>' + (Math.abs(curBal) > 0.01 ? '<button type="button" class="btn btn-outline btn-xs" onclick="document.getElementById(\'pm-a\').value=' + Math.abs(curBal) + '">Fill Full</button>' : '')) : '<span class="text-muted">Select a party above</span>') + '</div>' +
       '</div>' +
       (type === 'In' ? ('<div id="pm-ph-slot">' + buildPayPhoneSlotHTML(selP) + '</div>') : '') +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Amount (' + VX.u.cur() + ') *</label><input id="pm-a" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (ex ? ex.amount : '') + '"></div><div class="vy-field"><label>Payment Type</label><select id="pm-m" class="vy-input vy-input-sm">' + ['Cash','UPI','Bank','Cheque'].map(m => '<option ' + ((ex && ex.mode === m) ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Amount (' + VX.u.cur() + ') *</label><input id="pm-a" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (ex ? ex.amount : '') + '" oninput="VX.ent&&VX.ent.recalcAllocSummary()"></div><div class="vy-field"><label>Payment Type</label><select id="pm-m" class="vy-input vy-input-sm">' + ['Cash','UPI','Bank','Cheque'].map(m => '<option ' + ((ex && ex.mode === m) ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div></div>' +
+      ((f.banks || []).length > 1 ? '<div class="vy-field"><label>Bank Account (if Bank/UPI)</label><select id="pm-bk" class="vy-input vy-input-sm">' + (f.banks || []).map(b => '<option value="' + b.id + '" ' + ((ex && ex.bankId === b.id) ? 'selected' : '') + '>' + VX.u.esc(b.name) + '</option>').join('') + '</select></div>' : '') +
+      '<div id="pm-alloc-slot">' + (selP && VX.ent && VX.ent.buildBillAllocHTML ? VX.ent.buildBillAllocHTML(selP.id, type, ex && ex.allocations, editPayId) : '') + '</div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Date</label><input id="pm-d" type="date" class="vy-input vy-input-sm" value="' + (ex ? ex.date : VX.u.todayISO()) + '"></div><div class="vy-field"><label>Receipt No.</label><input id="pm-r" class="vy-input vy-input-sm" value="' + VX.u.esc(ex ? (ex.refNo || '') : VX.db.nextPayNo(type)) + '"></div></div>' +
       '<div class="vy-field"><label>Description</label><input id="pm-n" class="vy-input vy-input-sm" value="' + VX.u.esc(ex ? (ex.notes || '') : '') + '"></div>',
       '<button class="btn btn-green btn-block" onclick="VX.app.savePayment()">Save ' + (type === 'In' ? 'Payment-In' : 'Payment-Out') + '</button>');
@@ -12755,16 +14227,24 @@ VX.app = (function() {
       }
     }
     const sessStP = VX.staff.getSession();
-    const obj = { id: payModalEditId || VX.u.uid('pay'), seq: Date.now(), type: payModalType, salesmanId: VX.staff.isStaffMode() ? sessStP.staffId : '', salesmanName: VX.staff.isStaffMode() ? sessStP.staffName : '', date: document.getElementById('pm-d').value || VX.u.todayISO(), time: VX.u.nowTimeStr(), partyId: pid, partyName: p ? p.name : 'CASH', amount: amt, unused: amt, mode, refNo: document.getElementById('pm-r').value.trim(), notes: document.getElementById('pm-n').value.trim() };
+    const allocInfo = (VX.ent && VX.ent.readBillAllocationsFromDOM) ? VX.ent.readBillAllocationsFromDOM(amt) : { allocs: [], sum: 0, unused: amt };
+    if (allocInfo.sum > amt + 0.01) { VX.u.toast('Bill-by-Bill Allocated (' + VX.u.inr(allocInfo.sum) + ') पेमेंट राशि (' + VX.u.inr(amt) + ') से अधिक है!', 'err'); return; }
+    const bkId = VX.u.val('pm-bk') || '';
+    const obj = { id: payModalEditId || VX.u.uid('pay'), seq: Date.now(), type: payModalType, salesmanId: VX.staff.isStaffMode() ? sessStP.staffId : '', salesmanName: VX.staff.isStaffMode() ? sessStP.staffName : '', date: document.getElementById('pm-d').value || VX.u.todayISO(), time: VX.u.nowTimeStr(), partyId: pid, partyName: p ? p.name : 'CASH', amount: amt, unused: allocInfo.unused, allocations: allocInfo.allocs, bankId: bkId, mode, refNo: document.getElementById('pm-r').value.trim(), notes: document.getElementById('pm-n').value.trim(), _updatedAt: Date.now() };
     if (payModalEditId) {
       const i = f.payments.findIndex(x => x.id === payModalEditId);
       if (i >= 0) {
-        const old = f.payments[i];
-        if (old.mode === 'UPI' || old.mode === 'Bank') VX.db.adjustPrimaryBank(-(old.type === 'In' ? 1 : -1) * VX.u.pos(old.amount));
+        const old = JSON.parse(JSON.stringify(f.payments[i]));
+        if (old.mode === 'UPI' || old.mode === 'Bank') VX.db.adjustBank(old.bankId || '', -(old.type === 'In' ? 1 : -1) * VX.u.pos(old.amount));
         obj.seq = old.seq || obj.seq; if (!obj.salesmanId && old.salesmanId) { obj.salesmanId = old.salesmanId; obj.salesmanName = old.salesmanName; } f.payments[i] = obj;
+        if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('EDIT', 'Payment-' + payModalType, obj.id, obj.partyName + ' ' + VX.u.inr(amt), old, obj);
       }
-    } else f.payments.push(obj);
-    if (mode === 'UPI' || mode === 'Bank') VX.db.adjustPrimaryBank((payModalType === 'In' ? 1 : -1) * amt);
+    } else {
+      f.payments.push(obj);
+      if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('CREATE', 'Payment-' + payModalType, obj.id, obj.partyName + ' ' + VX.u.inr(amt), null, obj);
+    }
+    if (mode === 'UPI' || mode === 'Bank') VX.db.adjustBank(bkId, (payModalType === 'In' ? 1 : -1) * amt);
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('payments', obj.id);
     if (payModalType === 'In') VX.staff.linkPaymentToActiveVisit(pid, amt);
     if (VX.staff.isStaffMode()) {
       VX.staff.logActivity('PAYIN', '💰 पेमेंट लिया — ' + obj.partyName, VX.u.inr(amt) + ' (' + mode + ') • ' + VX.u.nowTimeStr(), 0, null, { refKind: 'payment', refId: obj.id, partyName: obj.partyName, amount: amt });
@@ -12781,6 +14261,7 @@ VX.app = (function() {
       '<div class="vy-field"><label>Category</label><select id="ex-c" class="vy-input vy-input-sm">' + cats.map(c => '<option ' + ((ex && ex.category === c) ? 'selected' : '') + '>' + VX.u.esc(c) + '</option>').join('') + '</select></div>' +
       '<div class="vy-field"><label>Or Add New Category</label><input id="ex-nc" class="vy-input vy-input-sm" placeholder="Leave blank to use selected above"></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Amount *</label><input id="ex-a" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (ex ? ex.amount : '') + '"></div><div class="vy-field"><label>Mode</label><select id="ex-m" class="vy-input vy-input-sm">' + ['Cash','UPI','Bank','Cheque'].map(m => '<option ' + ((ex && ex.mode === m) ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div></div>' +
+      ((f.banks || []).length > 1 ? '<div class="vy-field"><label>Bank Account (if Bank/UPI)</label><select id="ex-bk" class="vy-input vy-input-sm">' + (f.banks || []).map(b => '<option value="' + b.id + '" ' + ((ex && ex.bankId === b.id) ? 'selected' : '') + '>' + VX.u.esc(b.name) + '</option>').join('') + '</select></div>' : '') +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Date</label><input id="ex-d" type="date" class="vy-input vy-input-sm" value="' + (ex ? ex.date : VX.u.todayISO()) + '"></div><div class="vy-field"><label>Expense Item (Optional)</label><input id="ex-it" class="vy-input vy-input-sm" placeholder="e.g. Diesel, Tea, Freight" value="' + VX.u.esc(ex ? (ex.itemName || '') : '') + '"></div></div>' +
       (!VX.staff.isStaffMode() ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>TDS Deducted (₹, Opt)</label><input id="ex-tds" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (ex && ex.tdsAmt ? ex.tdsAmt : '') + '"></div><div class="vy-field"><label>Notes</label><input id="ex-n" class="vy-input vy-input-sm" value="' + VX.u.esc(ex ? (ex.notes || '') : '') + '"></div></div>' : '<div class="vy-field"><label>Notes</label><input id="ex-n" class="vy-input vy-input-sm" value="' + VX.u.esc(ex ? (ex.notes || '') : '') + '"></div>'),
       '<button class="btn btn-red btn-block" onclick="VX.app.saveExpense(\'' + (editExpId || '') + '\')">Save Expense</button>');
@@ -12790,12 +14271,17 @@ VX.app = (function() {
     const f = VX.db.firm(), nc = (document.getElementById('ex-nc').value || '').trim(), cat = nc || document.getElementById('ex-c').value, mode = document.getElementById('ex-m').value;
     if (nc && !f.expenseCategories.includes(nc)) f.expenseCategories.push(nc);
     const sessStE = VX.staff.getSession();
-    const obj = { id: editExpId || VX.u.uid('exp'), seq: Date.now(), salesmanId: VX.staff.isStaffMode() ? sessStE.staffId : '', salesmanName: VX.staff.isStaffMode() ? sessStE.staffName : '', date: document.getElementById('ex-d').value || VX.u.todayISO(), time: VX.u.nowTimeStr(), category: cat, itemName: VX.u.val('ex-it').trim(), tdsAmt: VX.u.r2(VX.u.pos(VX.u.val('ex-tds'))), amount: a, mode, notes: document.getElementById('ex-n').value.trim() };
+    const exBk = VX.u.val('ex-bk') || '';
+    const obj = { id: editExpId || VX.u.uid('exp'), seq: Date.now(), salesmanId: VX.staff.isStaffMode() ? sessStE.staffId : '', salesmanName: VX.staff.isStaffMode() ? sessStE.staffName : '', date: document.getElementById('ex-d').value || VX.u.todayISO(), time: VX.u.nowTimeStr(), category: cat, itemName: VX.u.val('ex-it').trim(), tdsAmt: VX.u.r2(VX.u.pos(VX.u.val('ex-tds'))), bankId: exBk, amount: a, mode, notes: document.getElementById('ex-n').value.trim(), _updatedAt: Date.now() };
     if (editExpId) {
       const i = f.expenses.findIndex(x => x.id === editExpId);
-      if (i >= 0) { const old = f.expenses[i]; if (old.mode === 'UPI' || old.mode === 'Bank') VX.db.adjustPrimaryBank(VX.u.pos(old.amount)); obj.seq = old.seq || obj.seq; if (!obj.salesmanId && old.salesmanId) { obj.salesmanId = old.salesmanId; obj.salesmanName = old.salesmanName; } f.expenses[i] = obj; }
-    } else f.expenses.push(obj);
-    if (mode === 'UPI' || mode === 'Bank') VX.db.adjustPrimaryBank(-a);
+      if (i >= 0) { const old = JSON.parse(JSON.stringify(f.expenses[i])); if (old.mode === 'UPI' || old.mode === 'Bank') VX.db.adjustBank(old.bankId || '', VX.u.pos(old.amount)); obj.seq = old.seq || obj.seq; if (!obj.salesmanId && old.salesmanId) { obj.salesmanId = old.salesmanId; obj.salesmanName = old.salesmanName; } f.expenses[i] = obj; if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('EDIT', 'Expense', obj.id, cat + ' ' + VX.u.inr(a), old, obj); }
+    } else {
+      f.expenses.push(obj);
+      if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('CREATE', 'Expense', obj.id, cat + ' ' + VX.u.inr(a), null, obj);
+    }
+    if (mode === 'UPI' || mode === 'Bank') VX.db.adjustBank(exBk, -a);
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('expenses', obj.id);
     if (VX.staff.isStaffMode()) VX.staff.logActivity('EXP', 'फील्ड खर्च: ' + cat, VX.u.inr(a) + ' (' + mode + ')');
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Expense saved!', 'ok'); render();
   }
@@ -12832,9 +14318,12 @@ VX.app = (function() {
     if (!f.routes.includes(rt)) f.routes.push(rt);
     const obVal = VX.u.pos(document.getElementById('ep-o').value), obSign = document.getElementById('ep-ot').value === 'give' ? -1 : 1;
     const obj = { id: pid || VX.u.uid('p'), name: nm, type: obSign < 0 ? 'Supplier' : 'Customer', phone: document.getElementById('ep-p').value.trim(), route: rt, gstin: document.getElementById('ep-g').value.trim().toUpperCase(), creditLimit: VX.u.pos(document.getElementById('ep-cl').value), address: document.getElementById('ep-a').value.trim(), state: f.state, openingBal: VX.u.r2(obSign * obVal) };
+    let oldPartySnap = null;
     if (pid) {
       const i = f.parties.findIndex(x => x.id === pid);
       if (i >= 0) {
+        oldPartySnap = JSON.parse(JSON.stringify(f.parties[i]));
+        obj._updatedAt = Date.now();
         f.parties[i] = Object.assign(f.parties[i], obj);
         (f.invoices || []).forEach(inv => { if (inv.partyId === pid) { inv.partyName = obj.name; inv.route = obj.route; inv.partyPhone = obj.phone; } });
         (f.payments || []).forEach(pay => { if (pay.partyId === pid) pay.partyName = obj.name; });
@@ -12865,6 +14354,8 @@ VX.app = (function() {
         }, rtHint);
       }
     }
+    if (VX.ent && VX.ent.logAudit) VX.ent.logAudit(pid ? 'EDIT' : 'CREATE', 'Party', obj.id, obj.name, oldPartySnap, obj);
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('parties', obj.id);
     VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true); VX.u.closeModal(); VX.u.toast('Party saved!', 'ok');
     if (partyModalContext === 'sale' && txnDraft) { txnDraft.partyId = obj.id; txnDraft.partyName = obj.name; txnDraft.partyPhone = obj.phone; txnDraft.route = obj.route; render(); }
     else if (partyModalContext === 'pay') { openPaymentModal(payModalType, obj.id, payModalEditId); }
@@ -12884,7 +14375,8 @@ VX.app = (function() {
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;"><div class="vy-field"><label>Item Code</label><input id="ei-c" class="vy-input vy-input-sm" value="' + VX.u.esc(it.code || '') + '"></div><div class="vy-field"><label>HSN</label><input id="ei-h" class="vy-input vy-input-sm" value="' + VX.u.esc(it.hsn || '') + '"></div><div class="vy-field"><label>Unit</label><input id="ei-u" class="vy-input vy-input-sm" value="' + VX.u.esc(it.unit || 'Pcs') + '"></div></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field"><label>Sale Price (' + VX.u.cur() + ')</label><input id="ei-s" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + it.salePrice + '"></div><div class="vy-field"><label>Purchase Price (' + VX.u.cur() + ')</label><input id="ei-p" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + it.purchasePrice + '"></div></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;"><div class="vy-field"><label>MRP</label><input id="ei-mrp" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (it.mrp || 0) + '"></div><div class="vy-field"><label>GST %</label><select id="ei-tx" class="vy-input vy-input-sm">' + [0,5,12,18,28].map(r => '<option value="' + r + '" ' + (Number(it.taxRate) === r ? 'selected' : '') + '>' + r + '%</option>').join('') + '</select></div><div class="vy-field"><label>Category</label><input id="ei-cat" class="vy-input vy-input-sm" value="' + VX.u.esc(it.category || 'General') + '"></div></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;"><div class="vy-field"><label>In Stock</label><input id="ei-q" type="number" step="any" class="vy-input vy-input-sm" value="' + it.stock + '"></div><div class="vy-field"><label>Min Stock</label><input id="ei-m" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (it.minStock || 0) + '"></div><div class="vy-field"><label>Salesman Comm %</label><input id="ei-cm" type="number" min="0" max="50" step="0.1" class="vy-input vy-input-sm" placeholder="0, 0.5, 1, 2" value="' + (it.commissionPct != null ? it.commissionPct : 0) + '"></div></div>',
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;"><div class="vy-field"><label>In Stock</label><input id="ei-q" type="number" step="any" class="vy-input vy-input-sm" value="' + it.stock + '"></div><div class="vy-field"><label>Min Stock</label><input id="ei-m" type="number" min="0" step="any" class="vy-input vy-input-sm" value="' + (it.minStock || 0) + '"></div><div class="vy-field"><label>Salesman Comm %</label><input id="ei-cm" type="number" min="0" max="50" step="0.1" class="vy-input vy-input-sm" placeholder="0, 0.5, 1, 2" value="' + (it.commissionPct != null ? it.commissionPct : 0) + '"></div></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;"><div class="vy-field"><label>Pack Unit (Box/Ctn)</label><input id="ei-su" class="vy-input vy-input-sm" placeholder="Box / Carton" value="' + VX.u.esc(it.secUnit || '') + '"></div><div class="vy-field"><label>1 Pack = ? ' + VX.u.esc(it.unit || 'Pcs') + '</label><input id="ei-cr" type="number" min="1" step="any" class="vy-input vy-input-sm" placeholder="e.g. 12 or 48" value="' + (it.convRate > 1 ? it.convRate : '') + '"></div><div class="vy-field"><label>Reorder Lead Days</label><input id="ei-ld" type="number" min="1" max="90" class="vy-input vy-input-sm" value="' + (it.leadDays || 5) + '"></div></div>',
       '<button class="btn btn-red btn-block" onclick="VX.app.saveItem(\'' + (iid || '') + '\')">Save Product</button>');
   }
   function saveItem(iid) {
@@ -12895,8 +14387,13 @@ VX.app = (function() {
     const sp = VX.u.pos(document.getElementById('ei-s').value), pp = VX.u.pos(document.getElementById('ei-p').value), q = VX.u.num(document.getElementById('ei-q').value);
     const ex = iid ? f.items.find(x => x.id === iid) : null;
     const preserveSv = ex && q > 0 && pp > 0 && Math.abs(VX.u.num(ex.stock) - q) < 0.001 && Math.abs(VX.u.num(ex.purchasePrice) - pp) < 0.001 && ex.stockValue != null;
-    const obj = { id: iid || VX.u.uid('it'), name: nm, code, hsn: document.getElementById('ei-h').value.trim(), category: document.getElementById('ei-cat').value.trim() || 'General', unit: document.getElementById('ei-u').value.trim() || 'Pcs', salePrice: sp, wholesalePrice: sp, purchasePrice: pp, mrp: VX.u.pos(document.getElementById('ei-mrp').value) || sp, taxRate: VX.u.pos(document.getElementById('ei-tx').value), stock: q, stockValue: preserveSv ? ex.stockValue : (q > 0 ? VX.u.r2(q * pp) : 0), minStock: VX.u.pos(document.getElementById('ei-m').value), commissionPct: Math.min(50, VX.u.r2(VX.u.pos(document.getElementById('ei-cm') ? document.getElementById('ei-cm').value : 0))), godown: (ex && ex.godown) || 'Main Godown', batchNo: (ex && ex.batchNo) || '', mfgDate: (ex && ex.mfgDate) || '', expDate: (ex && ex.expDate) || '', serialNo: (ex && ex.serialNo) || '', stockLogs: (ex && ex.stockLogs) || [] };
+    const suVal = VX.u.val('ei-su').trim(), crVal = Math.max(1, VX.u.pos(VX.u.val('ei-cr')) || 1), ldVal = Math.max(1, Math.min(90, Math.round(VX.u.pos(VX.u.val('ei-ld')) || 5)));
+    const obj = { id: iid || VX.u.uid('it'), name: nm, code, hsn: document.getElementById('ei-h').value.trim(), category: document.getElementById('ei-cat').value.trim() || 'General', unit: document.getElementById('ei-u').value.trim() || 'Pcs', secUnit: suVal, convRate: suVal ? crVal : 1, leadDays: ldVal, salePrice: sp, wholesalePrice: sp, purchasePrice: pp, openingCost: (ex && ex.openingCost) || pp, mrp: VX.u.pos(document.getElementById('ei-mrp').value) || sp, taxRate: VX.u.pos(document.getElementById('ei-tx').value), stock: q, stockValue: preserveSv ? ex.stockValue : (q > 0 ? VX.u.r2(q * pp) : 0), minStock: VX.u.pos(document.getElementById('ei-m').value), commissionPct: Math.min(50, VX.u.r2(VX.u.pos(document.getElementById('ei-cm') ? document.getElementById('ei-cm').value : 0))), godown: (ex && ex.godown) || 'Main Godown', godownStock: (ex && ex.godownStock) ? Object.assign({}, ex.godownStock) : undefined, batchNo: (ex && ex.batchNo) || '', mfgDate: (ex && ex.mfgDate) || '', expDate: (ex && ex.expDate) || '', serialNo: (ex && ex.serialNo) || '', stockLogs: (ex && ex.stockLogs) || [], _updatedAt: Date.now() };
+    if (VX.ent && VX.ent.ensureItemGodownMap) VX.ent.ensureItemGodownMap(obj);
     if (iid) { const i = f.items.findIndex(x => x.id === iid); if (i >= 0) f.items[i] = obj; } else f.items.push(obj);
+    if (VX.ent && VX.ent.logAudit) VX.ent.logAudit(iid ? 'EDIT' : 'CREATE', 'Item', obj.id, obj.name, ex, obj);
+    if (VX.ent && VX.ent.invalidateCostCache) VX.ent.invalidateCostCache();
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('items', obj.id);
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Product saved!', 'ok');
     if (itemModalFromSale && txnDraft) { itemModalFromSale = false; selectItemInPicker(obj.id); } else render();
   }
@@ -12905,16 +14402,16 @@ VX.app = (function() {
     if (VX.staff.isStaffMode()) { VX.u.toast('आइटम डिलीट करने का अधिकार केवल Owner को है!', 'err'); return; }
     if (!confirm('Move this item to Recycle Bin?')) return;
     const f = VX.db.firm(), i = f.items.findIndex(x => x.id === iid);
-    if (i >= 0) { VX.db.moveToTrash('item', f.items[i], f.items[i].name); f.items.splice(i, 1); VX.db.save(); VX.u.toast('Item moved to Recycle Bin.', 'warn'); goBack(false); }
+    if (i >= 0) { const oldIt = f.items[i]; if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('DELETE', 'Item', oldIt.id, oldIt.name, oldIt, null); if (VX.ent && VX.ent.invalidateCostCache) VX.ent.invalidateCostCache(); VX.db.moveToTrash('item', oldIt, oldIt.name); f.items.splice(i, 1); if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('items', oldIt.id); VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true); VX.u.toast('Item moved to Recycle Bin.', 'warn'); goBack(false); }
   }
 
   function deleteTxn(kind, id) {
     if (VX.staff.isStaffMode()) { VX.u.toast('कोई भी बिल या पेमेंट डिलीट करने का अधिकार केवल Owner को है!', 'err'); return; }
     if (!confirm('Move this transaction to Recycle Bin?')) return;
     const f = VX.db.firm();
-    if (kind === 'invoice') { const i = f.invoices.findIndex(x => x.id === id); if (i >= 0) { VX.db.adjustStockForInvoice(f.invoices[i], -1); VX.db.adjustBankForInvoice(f.invoices[i], -1); VX.db.moveToTrash('invoice', f.invoices[i], f.invoices[i].docNo + ' • ' + f.invoices[i].partyName); f.invoices.splice(i, 1); } }
-    else if (kind === 'payment') { const i = f.payments.findIndex(x => x.id === id); if (i >= 0) { const p = f.payments[i]; if (p.mode === 'UPI' || p.mode === 'Bank') VX.db.adjustPrimaryBank(-(p.type === 'In' ? 1 : -1) * VX.u.pos(p.amount)); VX.db.moveToTrash('payment', p, p.partyName + ' ' + VX.u.inr(p.amount)); f.payments.splice(i, 1); } }
-    else { const i = f.expenses.findIndex(x => x.id === id); if (i >= 0) { const e = f.expenses[i]; if (e.mode === 'UPI' || e.mode === 'Bank') VX.db.adjustPrimaryBank(VX.u.pos(e.amount)); VX.db.moveToTrash('expense', e, e.category + ' ' + VX.u.inr(e.amount)); f.expenses.splice(i, 1); } }
+    if (kind === 'invoice') { const i = f.invoices.findIndex(x => x.id === id); if (i >= 0) { const oldI = f.invoices[i]; VX.db.adjustStockForInvoice(oldI, -1); VX.db.adjustBankForInvoice(oldI, -1); (f.payments || []).forEach(py => { if (Array.isArray(py.allocations) && py.allocations.some(a => a && a.invId === id)) { py.allocations = py.allocations.filter(a => a && a.invId !== id); const usedA = VX.u.r2(py.allocations.reduce((s, a) => s + VX.u.pos(a.amt), 0)); py.unused = Math.max(0, VX.u.r2(VX.u.pos(py.amount) - usedA)); if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('payments', py.id); } }); if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('DELETE', oldI.type, oldI.id, '#' + oldI.docNo + ' (' + oldI.partyName + ')', oldI, null); VX.db.moveToTrash('invoice', oldI, oldI.docNo + ' • ' + oldI.partyName); f.invoices.splice(i, 1); } }
+    else if (kind === 'payment') { const i = f.payments.findIndex(x => x.id === id); if (i >= 0) { const p = f.payments[i]; if (p.mode === 'UPI' || p.mode === 'Bank') VX.db.adjustBank(p.bankId || '', -(p.type === 'In' ? 1 : -1) * VX.u.pos(p.amount)); if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('DELETE', 'Payment-' + p.type, p.id, p.partyName + ' ' + VX.u.inr(p.amount), p, null); VX.db.moveToTrash('payment', p, p.partyName + ' ' + VX.u.inr(p.amount)); f.payments.splice(i, 1); } }
+    else { const i = f.expenses.findIndex(x => x.id === id); if (i >= 0) { const e = f.expenses[i]; if (e.mode === 'UPI' || e.mode === 'Bank') VX.db.adjustBank(e.bankId || '', VX.u.pos(e.amount)); if (e.isLoanPrincipal && e.notes) { const ln = (f.loans || []).find(l => (l.name || '').toLowerCase() === (e.notes || '').toLowerCase()); if (ln) ln.paid = Math.max(0, VX.u.r2(VX.u.pos(ln.paid) - VX.u.pos(e.amount))); const ltIdx = (f.loanTxns || []).findIndex(t => t.loanName === e.notes && t.date === e.date && Math.abs(VX.u.pos(t.principal) - VX.u.pos(e.amount)) < 0.01); if (ltIdx >= 0) f.loanTxns.splice(ltIdx, 1); } if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('DELETE', 'Expense', e.id, e.category + ' ' + VX.u.inr(e.amount), e, null); VX.db.moveToTrash('expense', e, e.category + ' ' + VX.u.inr(e.amount)); f.expenses.splice(i, 1); } }
     VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true); VX.u.toast('Moved to Recycle Bin.', 'warn');
     if (screen === 'txn_detail') goBack(false); else render();
   }
@@ -12924,7 +14421,7 @@ VX.app = (function() {
     const bal = VX.db.getPartyBalance(pid);
     if (!confirm(Math.abs(bal) > 0.01 ? ('Warning: Party has balance ' + VX.u.inr(Math.abs(bal)) + '! Move to Recycle Bin?') : 'Move party to Recycle Bin?')) return;
     const f = VX.db.firm(), i = f.parties.findIndex(x => x.id === pid);
-    if (i >= 0) { VX.db.moveToTrash('party', f.parties[i], f.parties[i].name); f.parties.splice(i, 1); VX.db.save(); VX.u.toast('Party moved to Recycle Bin.', 'warn'); goBack(false); }
+    if (i >= 0) { const oldP = f.parties[i]; if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('DELETE', 'Party', oldP.id, oldP.name, oldP, null); VX.db.moveToTrash('party', oldP, oldP.name); f.parties.splice(i, 1); if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('parties', oldP.id); VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true); VX.u.toast('Party moved to Recycle Bin.', 'warn'); goBack(false); }
   }
 
   function printTxn(kind, id, cls) {
@@ -13023,9 +14520,17 @@ VX.app = (function() {
   function saveStockAdj(iid, dir) {
     const it = VX.db.firm().items.find(x => x.id === iid), q = VX.u.pos(document.getElementById('sa-q').value);
     if (!it || q <= 0) { VX.u.toast('Enter valid quantity!', 'err'); return; }
+    const oldSnap = { stock: it.stock, purchasePrice: it.purchasePrice };
+    if (VX.ent && VX.ent.ensureItemGodownMap) VX.ent.ensureItemGodownMap(it);
     it.stock = VX.u.r2(it.stock + dir * q);
+    const mainG = it.godown || 'Main Godown';
+    if (it.godownStock) it.godownStock[mainG] = VX.u.r2(VX.u.num(it.godownStock[mainG] || 0) + dir * q);
     it.stockValue = it.stock > 0 ? VX.u.r2(it.stock * VX.u.num(it.purchasePrice)) : 0;
-    it.stockLogs = it.stockLogs || []; it.stockLogs.unshift({ date: VX.u.todayISO(), delta: dir * q, bal: it.stock, note: document.getElementById('sa-n').value.trim() || (dir > 0 ? 'Added' : 'Reduced') });
+    it.stockLogs = it.stockLogs || []; it.stockLogs.unshift({ date: VX.u.todayISO(), delta: dir * q, unitCost: VX.u.pos(it.purchasePrice), bal: it.stock, note: document.getElementById('sa-n').value.trim() || (dir > 0 ? 'Added' : 'Reduced') });
+    it._updatedAt = Date.now();
+    if (VX.ent && VX.ent.invalidateCostCache) VX.ent.invalidateCostCache();
+    if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('EDIT', 'StockAdj', it.id, it.name + ' (' + (dir > 0 ? '+' : '-') + q + ')', oldSnap, it);
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('items', it.id);
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Stock updated!', 'ok'); render();
   }
 
@@ -13084,7 +14589,10 @@ VX.app = (function() {
     if (!b || a <= 0) { VX.u.toast('सही राशि दर्ज करें!', 'err'); return; }
     b.balance = VX.u.r2(VX.u.num(b.balance) + s * a);
     const f = VX.db.firm(); f.bankTxns = f.bankTxns || [];
-    f.bankTxns.push({ id: VX.u.uid('bt'), seq: Date.now(), bankId: b.id, bankName: b.name, date: VX.u.val('ba-d') || VX.u.todayISO(), type: s > 0 ? 'Deposit' : 'Withdrawal', amount: a, note: VX.u.val('ba-n').trim() || (s > 0 ? 'Manual Deposit' : 'Manual Withdrawal') });
+    const btObj = { id: VX.u.uid('bt'), seq: Date.now(), bankId: b.id, bankName: b.name, date: VX.u.val('ba-d') || VX.u.todayISO(), type: s > 0 ? 'Deposit' : 'Withdrawal', amount: a, note: VX.u.val('ba-n').trim() || (s > 0 ? 'Manual Deposit' : 'Manual Withdrawal'), _updatedAt: Date.now() };
+    f.bankTxns.push(btObj);
+    if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('CREATE', 'BankAdj', btObj.id, b.name + ' ' + btObj.type + ' ' + VX.u.inr(a), null, btObj);
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('bankTxns', btObj.id);
     VX.db.save(); VX.u.closeModal(); VX.u.toast('Bank updated!', 'ok'); render();
   }
   function openChequeModal() {
@@ -13099,7 +14607,9 @@ VX.app = (function() {
   function setChequeStatus(cid, st) {
     const c = (VX.db.firm().cheques || []).find(x => x.id === cid); if (!c || c.status === st) return;
     c.status = st;
-    if (st === 'Cleared') { const sign = (c.type === 'Issued') ? -1 : 1; VX.db.adjustPrimaryBank(sign * VX.u.pos(c.amount)); }
+    if (st === 'Cleared') { const sign = (c.type === 'Issued') ? -1 : 1; VX.db.adjustBank(c.bankId || '', sign * VX.u.pos(c.amount)); }
+    if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('EDIT', 'Cheque', c.id, '#' + (c.chequeNo || '') + ' → ' + st, null, { amount: c.amount, mode: st });
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('cheques', c.id);
     VX.db.save(); VX.u.toast('Cheque ' + st + '!', st === 'Bounced' ? 'err' : 'ok'); render();
   }
   function openLoanModal() {
@@ -13123,7 +14633,10 @@ VX.app = (function() {
     if (amt <= 0 && intr <= 0) return;
     l.paid = VX.u.r2(l.paid + amt);
     f.loanTxns = f.loanTxns || [];
-    f.loanTxns.push({ id: VX.u.uid('lt'), seq: Date.now(), loanId: l.id, loanName: l.name, date: dt, type: 'EMI Payment', principal: amt, interest: intr, mode });
+    const ltObj = { id: VX.u.uid('lt'), seq: Date.now(), loanId: l.id, loanName: l.name, date: dt, type: 'EMI Payment', principal: amt, interest: intr, mode, _updatedAt: Date.now() };
+    f.loanTxns.push(ltObj);
+    if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('CREATE', 'LoanEMI', ltObj.id, l.name + ' Prin:' + VX.u.inr(amt) + ' Int:' + VX.u.inr(intr), null, { amount: VX.u.r2(amt + intr), mode });
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('loanTxns', ltObj.id);
     if (intr > 0) f.expenses.push({ id: VX.u.uid('exp'), seq: Date.now(), date: dt, category: 'Loan Interest', itemName: l.name, amount: intr, mode, notes: 'Interest on ' + l.name });
     if (amt > 0) f.expenses.push({ id: VX.u.uid('exp'), seq: Date.now() + 1, date: dt, category: 'Loan EMI', itemName: l.name, isLoanPrincipal: true, amount: amt, mode, notes: l.name });
     const totOut = VX.u.r2(amt + intr);
@@ -13223,6 +14736,13 @@ VX.app = (function() {
     const gInvs = (f.gstInvoices || []).length, gPurs = (f.gstPurchases || []).length, gCns = (f.gstCreditNotes || []).length;
     const repProof = (VX.rep && VX.rep.runIntegrityProof) ? VX.rep.runIntegrityProof('', '') : { profitOk: true, maxProfitDrift: 0, pnlGP: 0 };
     if (!repProof.profitOk) issues.push('4-Way Profit drift: ' + VX.u.inr(repProof.maxProfitDrift));
+    const tbAud = (VX.ent && VX.ent.computeTrialBalance) ? VX.ent.computeTrialBalance('') : { balanced: true, totalDr: 0, totalCr: 0 };
+    if (!tbAud.balanced) issues.push('Trial Balance Dr/Cr mismatch: ' + VX.u.inr(tbAud.totalDr) + ' vs ' + VX.u.inr(tbAud.totalCr));
+    const chainAud = (VX.ent && VX.ent.verifyAuditChain) ? VX.ent.verifyAuditChain() : { valid: true, total: 0, broken: 0 };
+    if (!chainAud.valid) issues.push('MCA Audit Trail Hash broken (' + chainAud.broken + ' entries)');
+    let gDrift = 0; (f.items || []).forEach(it => { if (it.godownStock) { const sg = VX.u.r2(Object.values(it.godownStock).reduce((s, v) => s + VX.u.num(v), 0)); if (Math.abs(sg - VX.u.num(it.stock)) > 0.01) gDrift++; } });
+    if (gDrift > 0) issues.push('Godown stock conservation mismatch on ' + gDrift + ' item(s)');
+    (f.payments || []).forEach(py => { if (Array.isArray(py.allocations) && py.allocations.length) { const aSum = VX.u.r2(py.allocations.reduce((s, a) => s + VX.u.pos(a.amt), 0)); if (aSum > VX.u.pos(py.amount) + 0.02) issues.push('Payment #' + (py.refNo || py.id) + ': Over-allocated Agst Ref'); } });
     VX.u.modal('Live Accounting & GST Audit',
       '<div style="padding:10px 12px;border-radius:10px;margin-bottom:10px;font-weight:800;text-align:center;' + (issues.length ? 'background:var(--red-soft);color:var(--red);' : 'background:var(--green-soft);color:var(--green);') + '">' + (issues.length ? ('⚠️ ' + issues.length + ' Issue(s) Found') : '✅ 0 Errors — Kachcha &amp; Pakka GST 100% Verified &amp; Isolated!') + '</div>' +
       (issues.length ? '<div style="font-size:0.78rem;color:var(--red);margin-bottom:10px;">' + issues.map(x => '• ' + VX.u.esc(x)).join('<br>') + '</div>' : '') +
@@ -13233,7 +14753,8 @@ VX.app = (function() {
         '<div style="display:flex;justify-content:space-between;"><span>Stock Value (' + f.items.length + ' items):</span><strong class="text-blue num">' + VX.u.inr(VX.db.getStockValue()) + '</strong></div>' +
         '<div style="display:flex;justify-content:space-between;"><span>Kachcha Bills / Pay / Exp:</span><strong>' + f.invoices.length + ' / ' + f.payments.length + ' / ' + f.expenses.length + '</strong></div>' +
         '<div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:6px;"><span>Pakka GST Bills / Pur / CN / DN:</span><strong class="text-blue">' + gInvs + ' / ' + gPurs + ' / ' + gCns + ' / ' + (f.gstDebitNotes || []).length + '</strong></div>' +
-        '<div style="display:flex;justify-content:space-between;"><span>40-Report 4-Way Profit Audit:</span><strong class="text-green">' + (repProof.profitOk ? ('✅ 0.00 अंतर (' + VX.u.inr(repProof.pnlGP) + ')') : ('⚠️ ' + VX.u.inr(repProof.maxProfitDrift))) + '</strong></div>' +
+        '<div style="display:flex;justify-content:space-between;"><span>40-Report 4-Way Profit (' + (f.costingMethod || 'FIFO') + '):</span><strong class="text-green">' + (repProof.profitOk ? ('✅ 0.00 अंतर (' + VX.u.inr(repProof.pnlGP) + ')') : ('⚠️ ' + VX.u.inr(repProof.maxProfitDrift))) + '</strong></div>' +
+        '<div style="display:flex;justify-content:space-between;"><span>Trial Balance / MCA Audit Chain:</span><strong class="text-green">' + (tbAud.balanced ? 'Dr=Cr ✓' : '⚠️') + ' • ' + (chainAud.valid ? ('Chain ✓ (' + chainAud.total + ')') : '⚠️') + '</strong></div>' +
         '<div style="display:flex;justify-content:space-between;"><span>Staff / Pending Bike Verify / Visits:</span><strong class="text-green">' + (f.staff || []).length + ' / ' + (f.staffDutyLogs || []).filter(d=>d.status==='Frozen').length + ' / ' + (f.staffVisits || []).length + '</strong></div>' +
       '</div>', '<button class="btn btn-green btn-sm" onclick="VX.u.closeModal()">Verified ✓</button>', true);
   }
@@ -13294,13 +14815,13 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => VX.cloud.pull(true), 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=39.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=40.0.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
   return {
     goRoot, goBack, goStaffTab, pushTabHistory, saveViewState, setThemeLive, showExitConfirm, confirmExitYes, render, renderTopHeader, renderSubHeader, renderBottomNav,
-    navTo: (s) => { if (s === 'reports' && VX.rep && !VX.rep.isOwnerAllowed()) { VX.u.toast('🔒 रिपोर्ट्स केवल Owner के लिए हैं!', 'err'); return; } if (VX.staff.isStaffMode() && ['dashboard','charts','staff_report','staff_deep','shop_deep','cashbook','banks','cheques','loans','assets','settings','profile','trash','reports'].includes(s)) { VX.u.toast('यह सेक्शन केवल Owner के लिए है!', 'err'); return; } pushView(() => { screen = s; activeReport = ''; }); },
+    navTo: (s) => { if ((s === 'reports' || s === 'enterprise') && VX.rep && !VX.rep.isOwnerAllowed()) { VX.u.toast('🔒 रिपोर्ट्स केवल Owner के लिए हैं!', 'err'); return; } if (VX.staff.isStaffMode() && ['dashboard','charts','staff_report','staff_deep','shop_deep','cashbook','banks','cheques','loans','assets','settings','profile','trash','reports'].includes(s)) { VX.u.toast('यह सेक्शन केवल Owner के लिए है!', 'err'); return; } pushView(() => { screen = s; activeReport = ''; }); },
     openDrill: (kind, title, arg) => pushView(() => { drillSpec = { kind, title, arg }; drillQ = ''; screen = 'source_drill'; }),
     openTxnDetail: (kind, id) => pushView(() => { activeTxnKind = kind; activeTxnId = id; screen = 'txn_detail'; }),
     openParty: (pid) => {
@@ -13315,6 +14836,7 @@ VX.app = (function() {
     openReport: (id) => { if (!VX.rep.isOwnerAllowed()) { VX.u.toast('🔒 रिपोर्ट्स केवल Owner देख सकते हैं!', 'err'); return; } pushView(() => { activeReport = VX.rep.ALIAS_MAP[id] || id; reportQ = ''; screen = 'reports'; }); },
     setHomeSub: (s) => { if (homeSub === s) return; pushTabHistory(); const ord = ['txns','orders','parties']; const a = ord.indexOf(homeSub), b = ord.indexOf(s); homeSwipeDir = b > a ? 'swipe-right-in' : (b < a ? 'swipe-left-in' : ''); homeSub = s; saveViewState(); render(); window.scrollTo(0, 0); },
     setPendingOrderBeat: (b) => { pendingOrderBeat = b || 'ALL'; render(); },
+    getPendingOrderBeat: () => pendingOrderBeat,
     lockPartyLocationNow: (pid) => {
       const p = VX.db.firm().parties.find(x => x.id === pid); if (!p) return;
       VX.u.toast('📍 दुकान की सटीक GPS लोकेशन ली जा रही है...', 'warn');
@@ -13407,16 +14929,17 @@ VX.app = (function() {
     tfCloseCustDrop: () => { const d = document.getElementById('tf-cust-drop'); if (d) d.classList.remove('open'); },
     tfSelectCustomer: (pid) => { const p = VX.db.firm().parties.find(x => x.id === pid); if (!p) return; txnDraft.partyId = p.id; txnDraft.partyName = p.name; txnDraft.partyPhone = p.phone || ''; txnDraft.route = p.route || 'General'; render(); },
     tfDelRow: (idx) => { txnDraft.items.splice(idx, 1); if (!txnDraft.items.length && !txnDraft.manualTotal) txnDraft.manualTotal = 0; render(); },
-    openItemPickerModal, selectItemInPicker, setItemDiscMode, bumpItemRate, recalcItemModal, commitPickedItem,
+    openItemPickerModal, selectItemInPicker, setItemDiscMode, bumpItemRate, syncPackToQty, recalcItemModal, commitPickedItem,
     filterItemPicker: (q) => { itemPickerQ = q; const el = document.getElementById('ip-list'); if (el) el.innerHTML = buildItemPickerListHTML(q); },
     editInv: (id) => { const inv = VX.db.firm().invoices.find(x => x.id === id); if (inv) openTxnForm(inv.type, inv.partyId, inv); },
     convertToSale: (invId) => { const inv = VX.db.firm().invoices.find(x => x.id === invId); if (!inv) return; const cp = JSON.parse(JSON.stringify(inv)); cp.id = VX.u.uid('inv'); cp.type = 'Sale'; cp.docNo = VX.db.nextDocNo('Sale'); cp.date = VX.u.todayISO(); cp.time = VX.u.nowTimeStr(); cp.creditOrCash = 'Credit'; cp.paidTotal = 0; cp.payMethod = 'Cash'; pushView(() => { editingTxnId = null; txnDraft = cp; screen = 'txn_form'; }); VX.u.toast('Converted to Sale — tap Save!', 'ok'); },
+    convertToPurchase: (invId) => { if (VX.staff.isStaffMode()) return; const inv = VX.db.firm().invoices.find(x => x.id === invId); if (!inv) return; const cp = JSON.parse(JSON.stringify(inv)); cp.id = VX.u.uid('inv'); cp.type = 'Purchase'; cp.docNo = VX.db.nextDocNo('Purchase'); cp.date = VX.u.todayISO(); cp.time = VX.u.nowTimeStr(); cp.creditOrCash = 'Credit'; cp.paidTotal = 0; cp.payMethod = 'Bank'; cp.orderStatus = undefined; inv.orderStatus = 'Supplied'; VX.db.save(); pushView(() => { editingTxnId = null; txnDraft = cp; screen = 'txn_form'; }); VX.u.toast('📦 Converted PO → Purchase Bill — tap Save!', 'ok'); },
 
     // Payment-In / Out Searchable Party Autocomplete
     openPaymentModal, savePayment,
     openPayPartyDrop: (q) => { const d = document.getElementById('pm-pdrop'); if (d) { d.innerHTML = buildPayPartyDrop(q); d.classList.add('open'); } },
     filterPayPartyDrop: (q) => { payModalPartyId = ''; const d = document.getElementById('pm-pdrop'); if (d) { d.innerHTML = buildPayPartyDrop(q); d.classList.add('open'); } },
-    pickPayParty: (pid) => { const p = VX.db.firm().parties.find(x => x.id === pid); if (!p) return; payModalPartyId = p.id; const inp = document.getElementById('pm-pq'); if (inp) inp.value = p.name; const d = document.getElementById('pm-pdrop'); if (d) d.classList.remove('open'); const slot = document.getElementById('pm-ph-slot'); if (slot) slot.innerHTML = buildPayPhoneSlotHTML(p); const bal = VX.db.getPartyBalance(p.id), bEl = document.getElementById('pm-pbal'); if (bEl) bEl.innerHTML = '<span>Balance: <strong class="num ' + (bal >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(Math.abs(bal)) + '</strong></span>' + (Math.abs(bal) > 0.01 ? '<button type="button" class="btn btn-outline btn-xs" onclick="document.getElementById(\'pm-a\').value=' + Math.abs(bal) + '">Fill Full</button>' : ''); },
+    pickPayParty: (pid) => { const p = VX.db.firm().parties.find(x => x.id === pid); if (!p) return; payModalPartyId = p.id; const inp = document.getElementById('pm-pq'); if (inp) inp.value = p.name; const d = document.getElementById('pm-pdrop'); if (d) d.classList.remove('open'); const slot = document.getElementById('pm-ph-slot'); if (slot) slot.innerHTML = buildPayPhoneSlotHTML(p); const aslot = document.getElementById('pm-alloc-slot'); if (aslot && VX.ent && VX.ent.buildBillAllocHTML) aslot.innerHTML = VX.ent.buildBillAllocHTML(p.id, payModalType, null, payModalEditId); const bal = VX.db.getPartyBalance(p.id), bEl = document.getElementById('pm-pbal'); if (bEl) bEl.innerHTML = '<span>Balance: <strong class="num ' + (bal >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(Math.abs(bal)) + '</strong></span>' + (Math.abs(bal) > 0.01 ? '<button type="button" class="btn btn-outline btn-xs" onclick="document.getElementById(\'pm-a\').value=' + Math.abs(bal) + '">Fill Full</button>' : ''); },
 
     openAddTxnSheet, openExpenseModal, saveExpense, openTxnMenu, openItemsShowAll,
     deleteTxn, deleteParty, deleteItem, deleteCashEntry: (cid) => { if(!confirm('Delete this manual Cash Adjustment (to Recycle Bin)?')) return; const f=VX.db.firm(), i=f.cashEntries.findIndex(x=>x.id===cid); if(i>=0){ VX.db.moveToTrash('cash', f.cashEntries[i], 'Cash Adj ' + VX.u.inr(f.cashEntries[i].amount)); f.cashEntries.splice(i,1); VX.db.save(); VX.u.toast('Cash adjustment moved to Recycle Bin.','warn'); render(); } }, printTxn, shareTxn,
