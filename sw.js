@@ -1,13 +1,13 @@
-const CACHE_NAME = 'rajvardhan-biz-v40.0.0';
+const CACHE_NAME = 'rajvardhan-biz-v41.0.0';
 const CORE = [
   './',
   './index.html',
-  './styles.css?v=40.0.0',
-  './app.js?v=40.0.0',
-  './manifest.json?v=40.0.0',
-  './icon.svg?v=40.0.0',
-  './icon-192.png?v=40.0.0',
-  './icon-512.png?v=40.0.0'
+  './styles.css?v=41.0.0',
+  './app.js?v=41.0.0',
+  './manifest.json?v=41.0.0',
+  './icon.svg?v=41.0.0',
+  './icon-192.png?v=41.0.0',
+  './icon-512.png?v=41.0.0'
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => Promise.allSettled(CORE.map((u) => c.add(u)))).then(() => self.skipWaiting()));

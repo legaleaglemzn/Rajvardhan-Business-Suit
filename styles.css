@@ -4377,6 +4377,106 @@ body { background: var(--bg-grad) !important; color: var(--text) !important; }
 }
 .ent-alloc-row:last-child { border-bottom: none; }
 
+
+/* ==================== v41.0.0 — DAILY SECRETARY ASSISTANT, HOME PENDENCY, VIBRANT GREEN SUPPLIED ORDERS & INTERACTIVE PROFIT FORMULA ==================== */
+.cdt-orders-done {
+  background: linear-gradient(155deg, #d1fae5 0%, #a7f3d0 100%) !important;
+  border: 1.6px solid #10b981 !important; color: #064e3b !important;
+}
+.vx-dark .cdt-orders-done {
+  background: rgba(16, 185, 129, 0.26) !important;
+  border-color: #34d399 !important; color: #d1fae5 !important;
+}
+.vy-card.order-card-supplied, .vy-txn-card.order-card-supplied {
+  background: linear-gradient(155deg, #dcfce7 0%, #bbf7d0 100%) !important;
+  border: 2px solid #10b981 !important;
+  border-left: 6px solid #059669 !important;
+  box-shadow: 0 8px 22px -8px rgba(5, 150, 105, 0.34) !important;
+}
+.vx-dark .vy-card.order-card-supplied, .vx-dark .vy-txn-card.order-card-supplied {
+  background: linear-gradient(155deg, rgba(16, 185, 129, 0.34) 0%, rgba(5, 150, 105, 0.24) 100%) !important;
+  border: 2px solid #34d399 !important;
+  border-left: 6px solid #10b981 !important;
+}
+
+.pend-home-card {
+  border-radius: 18px; padding: 12px 13px; margin-bottom: 12px;
+  background: var(--surface-card); border: 1.6px solid var(--border-strong);
+  box-shadow: 0 3.5px 0 0 rgba(148, 163, 184, 0.34), 0 10px 22px -12px rgba(15, 23, 42, 0.14);
+}
+.pend-home-card.phc-alert { border-color: #fb7185; border-left: 5px solid #e11d48; }
+.pend-home-card.phc-clear { border-color: #34d399; border-left: 5px solid #059669; }
+.phc-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 9px; }
+.phc-mini-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.phc-tile {
+  border-radius: 12px; padding: 7px 4px; text-align: center; cursor: pointer;
+  border: 1.2px solid transparent; transition: transform 0.12s ease;
+}
+.phc-tile:active { transform: scale(0.95); }
+.phc-tile.pt-red { background: #ffe4e6; border-color: #fda4af; color: #9f1239; }
+.phc-tile.pt-amb { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+.phc-tile.pt-blue { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+.phc-tile.pt-vio { background: #ede9fe; border-color: #c4b5fd; color: #5b21b6; }
+.phc-tile.pt-ok { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+.vx-dark .phc-tile.pt-red { background: rgba(225, 29, 72, 0.28); color: #fecdd3; border-color: #ff5c77; }
+.vx-dark .phc-tile.pt-amb { background: rgba(245, 158, 11, 0.26); color: #fef3c7; border-color: #fbbf24; }
+.vx-dark .phc-tile.pt-blue { background: rgba(59, 130, 246, 0.26); color: #dbeafe; border-color: #60a5fa; }
+.vx-dark .phc-tile.pt-vio { background: rgba(139, 92, 246, 0.26); color: #ede9fe; border-color: #a78bfa; }
+.vx-dark .phc-tile.pt-ok { background: rgba(16, 185, 129, 0.24); color: #d1fae5; border-color: #34d399; }
+.phc-tv { font-size: 1.05rem; font-weight: 950; line-height: 1.1; }
+.phc-tl { font-size: 0.65rem; font-weight: 850; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phc-ts { font-size: 0.62rem; opacity: 0.85; font-weight: 750; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phc-ord-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 8px; border-radius: 10px; background: var(--surface-2);
+  border: 1px solid var(--border); margin-bottom: 6px; cursor: pointer;
+}
+.phc-ord-row:last-child { margin-bottom: 0; }
+
+.diary-tap-box {
+  padding: 9px 10px !important; cursor: pointer !important;
+  border: 1.3px solid var(--blue-border) !important;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.diary-tap-box:active { transform: scale(0.97); background: var(--blue-soft) !important; }
+.diary-link-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 7px 8px; border-radius: 10px; margin-bottom: 5px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 0.82rem; cursor: pointer;
+}
+.diary-link-row:active { background: var(--blue-soft); }
+
+.rep-kpi-tap {
+  cursor: pointer; border-color: var(--blue-border) !important;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.rep-kpi-tap:active { transform: scale(0.97); background: var(--blue-soft) !important; }
+.rep-explain-banner {
+  padding: 10px 12px; border-radius: 13px; margin-bottom: 10px;
+  background: #ede9fe; border: 1.5px solid #a78bfa; color: #4c1d95;
+}
+.vx-dark .rep-explain-banner {
+  background: rgba(124, 58, 237, 0.24); border-color: #a78bfa; color: #ede9fe;
+}
+.pf-hero {
+  border-radius: 14px; padding: 12px 13px; margin-bottom: 10px; color: #ffffff;
+}
+.pf-hero.pf-pos { background: linear-gradient(135deg, #065f46 0%, #059669 60%, #0d9488 100%); }
+.pf-hero.pf-neg { background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 55%, #be123c 100%); }
+.pf-item-card {
+  padding: 10px 11px; border-radius: 12px; margin-bottom: 8px;
+  background: var(--surface-2); border: 1.2px solid var(--border-strong); cursor: pointer;
+}
+.pf-item-card:active { background: var(--blue-soft); }
+.pf-math-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px;
+}
+.pf-math-cell {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 9px; padding: 6px 8px;
+}
+
 #print-root { display: none; }
 @media print {
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
