@@ -2923,6 +2923,142 @@ body, button, input, select, textarea, .vy-pill-tab, .gst-subtab, .vy-bnav-btn, 
 .vxc-shutter span { width: 100%; height: 100%; border-radius: 50%; background: #ffffff; display: block; transition: transform 0.1s ease; }
 .vxc-shutter:active span { transform: scale(0.84); background: #38bdf8; }
 
+
+/* ==================== v31.0 — GIANT ZERO-CONFUSION SALESMAN MISSION HERO + LIVE OWNER RADAR + SHOP-TO-SHOP TIMER JOURNEY ==================== */
+
+/* 1. Giant Expressive Salesman Mission Hero Card (Impossible to miss even for a first-time user!) */
+.sm-mission-card {
+  border-radius: 24px; padding: 17px 16px; margin-bottom: 14px; color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.36);
+  box-shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.36), inset 0 2px 0 rgba(255, 255, 255, 0.36);
+}
+.sm-next-shop {
+  background: linear-gradient(135deg, #065f46 0%, #059669 48%, #0284c7 100%);
+  box-shadow: 0 18px 40px -12px rgba(5, 150, 105, 0.48), inset 0 2px 0 rgba(255, 255, 255, 0.38);
+}
+.sm-start {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #0891b2 100%);
+}
+.sm-photo {
+  background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 52%, #0b74de 100%);
+}
+.sm-done {
+  background: linear-gradient(135deg, #0f2557 0%, #047857 100%);
+}
+.sm-top-badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.36);
+  font-size: 0.78rem; font-weight: 850; margin-bottom: 8px;
+}
+.sm-live-clock-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 99px;
+  background: rgba(9, 16, 31, 0.34); border: 1px solid rgba(255, 255, 255, 0.35);
+  font-size: 0.80rem; font-weight: 900; color: #ffffff; font-family: "Plus Jakarta Sans", sans-serif !important;
+}
+.sm-prev-done {
+  padding: 8px 11px; border-radius: 12px; margin-bottom: 9px;
+  background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(167, 243, 208, 0.45);
+  font-size: 0.80rem; font-weight: 750; line-height: 1.38; color: #ecfdf5;
+}
+.sm-title {
+  font-size: 1.34rem; font-weight: 900; line-height: 1.22; letter-spacing: 0.01em; color: #ffffff;
+}
+.sm-sub {
+  font-size: 0.86rem; opacity: 0.93; margin-top: 4px; margin-bottom: 13px; line-height: 1.4;
+}
+.sm-giant-btn {
+  width: 100% !important; min-height: 56px !important; border-radius: 16px !important;
+  background: #ffffff !important; color: #065f46 !important;
+  font-size: 1.12rem !important; font-weight: 950 !important;
+  border: 2px solid rgba(255, 255, 255, 0.96) !important;
+  box-shadow: 0 12px 26px -6px rgba(0, 0, 0, 0.30), inset 0 -3px 0 rgba(5, 150, 105, 0.16) !important;
+  animation: vxBreathePill 2.8s ease-in-out infinite;
+}
+.sm-start .sm-giant-btn { color: #1d4ed8 !important; }
+.sm-photo .sm-giant-btn { color: #6d28d9 !important; }
+.sm-beat-mini {
+  margin-top: 12px; padding: 9px 11px; border-radius: 13px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.28);
+}
+.sm-beat-track {
+  height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.25); overflow: hidden; margin-top: 6px;
+}
+.sm-beat-fill {
+  height: 100%; border-radius: 99px; background: linear-gradient(90deg, #67e8f9, #a7f3d0); transition: width 0.3s ease;
+}
+.sm-shop-quick-chip {
+  border: 1px solid rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.18);
+  color: #ffffff; border-radius: 99px; padding: 6px 12px; font-size: 0.80rem; font-weight: 850;
+  cursor: pointer; backdrop-filter: blur(8px);
+}
+.sm-shop-quick-chip:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.34); }
+
+/* 2. Owner Statistics Live Real-Time Radar Banner + Command Center Live Ticker */
+.live-radar-card {
+  border-radius: 20px; padding: 14px 15px; margin-bottom: 13px; color: #ffffff;
+  border: 1.4px solid rgba(255, 255, 255, 0.34);
+  box-shadow: 0 14px 32px -10px rgba(15, 23, 42, 0.34), inset 0 1.5px 0 rgba(255, 255, 255, 0.35);
+}
+.lrc-shop { background: linear-gradient(135deg, #065f46 0%, #059669 55%, #0d9488 100%); }
+.lrc-transit { background: linear-gradient(135deg, #9a3412 0%, #d97706 55%, #ea580c 100%); }
+.lrc-duty { background: linear-gradient(135deg, #1e3a8a 0%, #0b74de 100%); }
+.lrc-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.32);
+  font-size: 0.74rem; font-weight: 900;
+}
+.lrc-timer-box {
+  background: rgba(9, 16, 31, 0.36); border: 1.4px solid rgba(255, 255, 255, 0.38);
+  border-radius: 15px; padding: 8px 12px; text-align: center; flex-shrink: 0; min-width: 92px;
+}
+.lrc-timer-val {
+  font-size: 1.28rem; font-weight: 950; color: #ffffff;
+  font-family: "Plus Jakarta Sans", sans-serif !important; font-variant-numeric: tabular-nums;
+}
+
+.cmd-live-ticker {
+  display: flex; align-items: center; gap: 8px; padding: 9px 11px; margin: 9px 0 4px;
+  border-radius: 13px; font-size: 0.82rem; font-weight: 800; color: #ffffff;
+}
+.clt-shop { background: linear-gradient(90deg, #047857, #0d9488); }
+.clt-transit { background: linear-gradient(90deg, #c2410c, #ea580c); }
+.clt-clock {
+  padding: 3px 9px; border-radius: 99px; background: rgba(0, 0, 0, 0.28);
+  font-family: "Plus Jakarta Sans", sans-serif !important; font-size: 0.84rem; white-space: nowrap;
+}
+
+/* 3. Shop-to-Shop Visual Timer Journey Card inside Owner Statistics & Deep Logs */
+.st-journey-box {
+  background: rgba(255, 255, 255, 0.84); border: 1.3px solid rgba(148, 163, 184, 0.32);
+  border-radius: 16px; padding: 12px 12px; margin: 10px 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+[data-theme="midnight_dark"] .st-journey-box {
+  background: rgba(15, 23, 42, 0.58); border-color: rgba(148, 163, 184, 0.25); box-shadow: none;
+}
+.st-j-start {
+  padding: 7px 10px; border-radius: 10px; background: var(--blue-soft); color: var(--blue);
+  font-size: 0.80rem; font-weight: 800; margin-bottom: 8px;
+}
+.st-j-shop {
+  padding: 10px 11px; border-radius: 13px; background: var(--surface);
+  border: 1.3px solid var(--border-strong); border-left: 4px solid #059669;
+  cursor: pointer; margin-bottom: 6px;
+}
+.st-j-gap {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 6px 11px; margin: 5px 8px; border-radius: 10px;
+  background: rgba(11, 116, 222, 0.10); border: 1px dashed rgba(11, 116, 222, 0.40);
+  font-size: 0.78rem; font-weight: 800; color: var(--blue);
+}
+.st-j-gap.gap-warn {
+  background: rgba(225, 29, 72, 0.12); border-color: rgba(225, 29, 72, 0.50); color: var(--red);
+}
+.st-j-gap.gap-live {
+  background: rgba(234, 88, 12, 0.14); border-color: rgba(234, 88, 12, 0.55); color: #c2410c;
+}
+[data-theme="midnight_dark"] .st-j-gap.gap-live { color: #fdba74; }
+
 #print-root { display: none; }
 @media print {
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
