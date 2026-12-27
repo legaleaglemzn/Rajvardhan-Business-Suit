@@ -3630,6 +3630,73 @@ body { background: var(--bg-grad) !important; color: var(--text) !important; }
 }
 .sec-brief-strip:active { transform: scale(0.98); }
 
+
+/* ==================== v34.0 — EXPRESSIVE GIANT CHECK-OUT BOX, NEXT-SHOP GUIDE & CLICKABLE LIVE OWNER STATS ==================== */
+.st-inshop-banner {
+  padding: 11px 12px; border-radius: 14px; margin-bottom: 10px;
+  background: var(--green-soft); border: 1.6px solid var(--green-border);
+  color: var(--text);
+}
+.st-checkout-giant-box {
+  margin-top: 13px; padding: 13px 12px; border-radius: 16px;
+  background: linear-gradient(145deg, rgba(225, 29, 72, 0.10), rgba(13, 148, 136, 0.10));
+  border: 2px solid #e11d48;
+  box-shadow: 0 8px 22px -8px rgba(225, 29, 72, 0.30);
+}
+.vx-dark .st-checkout-giant-box {
+  background: linear-gradient(145deg, rgba(225, 29, 72, 0.24), rgba(13, 148, 136, 0.16));
+  border-color: #ff4d6d;
+}
+.st-checkout-giant-btn {
+  width: 100% !important; min-height: 54px !important; border-radius: 14px !important;
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%) !important;
+  color: #ffffff !important; font-size: 1.04rem !important; font-weight: 950 !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.45) !important;
+  box-shadow: 0 4px 0 0 rgba(136, 19, 55, 0.65), 0 12px 24px -6px rgba(225, 29, 72, 0.48) !important;
+  animation: vxBreathePill 2.6s ease-in-out infinite;
+}
+.st-checkout-giant-btn:active { animation: none !important; transform: translateY(2px) scale(0.97) !important; }
+
+.st-checkin-giant-box {
+  padding: 14px 12px; border-radius: 16px; text-align: center;
+  background: var(--green-soft); border: 2px dashed var(--green);
+}
+.st-checkin-giant-btn, .co-giant-next-btn {
+  min-height: 54px !important; border-radius: 14px !important;
+  font-size: 1.04rem !important; font-weight: 950 !important;
+  animation: vxBreathePill 2.6s ease-in-out infinite;
+}
+
+.co-done-banner {
+  background: linear-gradient(135deg, #047857 0%, #0d9488 100%);
+  color: #ffffff; border-radius: 16px; padding: 14px 13px;
+  text-align: center; margin-bottom: 12px;
+  box-shadow: 0 10px 24px -8px rgba(5, 150, 105, 0.45);
+}
+.co-next-guide {
+  padding: 12px 12px; border-radius: 15px;
+  background: var(--blue-soft); border: 1.6px solid var(--blue-border);
+  text-align: center;
+}
+
+.lrc-live-work {
+  margin-top: 10px; padding-top: 9px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.36);
+}
+.lrc-live-chip {
+  border: 1px solid rgba(255, 255, 255, 0.48); background: rgba(255, 255, 255, 0.18);
+  color: #ffffff; border-radius: 99px; padding: 5px 10px;
+  font-size: 0.76rem; font-weight: 850; cursor: pointer;
+}
+.lrc-live-chip:active { background: rgba(255, 255, 255, 0.34); transform: scale(0.96); }
+
+.act-log-row.act-clickable:active { transform: scale(0.985); background: var(--blue-soft) !important; }
+.act-open-pill {
+  display: inline-block; padding: 2px 9px; border-radius: 99px;
+  background: var(--blue-soft); color: var(--blue); border: 1px solid var(--blue-border);
+  font-size: 0.72rem; font-weight: 850;
+}
+
 #print-root { display: none; }
 @media print {
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
