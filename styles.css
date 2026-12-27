@@ -4233,6 +4233,12 @@ body { background: var(--bg-grad) !important; color: var(--text) !important; }
   box-shadow: 0 4px 0 0 rgba(5, 150, 105, 0.26);
 }
 
+
+/* v37.2 — Fresh GPS Warning Pill on Step 2 */
+.s2-loc-pill.warn {
+  background: var(--red-soft); border: 1.3px solid var(--red-border); color: var(--red);
+}
+
 #print-root { display: none; }
 @media print {
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
