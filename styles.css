@@ -3059,6 +3059,224 @@ body, button, input, select, textarea, .vy-pill-tab, .gst-subtab, .vy-bnav-btn, 
 }
 [data-theme="midnight_dark"] .st-j-gap.gap-live { color: #fdba74; }
 
+
+/* ==================== v32.0 — 3D CUT-DIAMOND CRYSTAL EDITION + 12 GPU 3D EFFECTS + ROSE-PETAL DELICACY + 2GB-RAM 60FPS ==================== */
+
+:root {
+  --font-display: "Aparajita", "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif;
+  --font-ui: "Noto Sans Devanagari", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-num: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+body, button, input, select, textarea, .btn, .vy-pill-tab, .gst-subtab, .vy-bnav-btn, .vy-ql-lbl, .vy-chip, .route-chk-chip, .staff-sel-pill {
+  font-family: var(--font-ui) !important;
+}
+.vy-firm-name, .vy-card-title, .vy-txn-name, .vy-subbar-title, .vy-modal-title, .st-step-num, .sm-title, .asc-shop-name, .staff-portal-hero, .cmd-hero-bar, .gst-hero, .staff-hero {
+  font-family: var(--font-display) !important;
+  letter-spacing: 0.015em;
+}
+.num, .vy-m-val, .vy-kpi-val, .cdt-val, .sti-v, .sph-mv, .office-code-digits, .sup-code-giant, .lrc-timer-val, .clt-clock, .sm-live-clock-pill {
+  font-family: var(--font-num) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 2GB-RAM 60FPS GPU OPTIMIZATION: Zero heavy stacked blur on scrolling cards & modals */
+.vy-card, .vy-txn-card, .vy-item-card, .vy-kpi-card, .cmd-staff-card, .st-step-card, .vy-menu-card, .st-stepper-bar, .vy-pill-strip, .staff-glass-tabs, .ci-step-card, .vy-modal-bg, .vy-modal {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.vy-topbar { backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important; }
+.vy-bottom-nav { backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important; }
+.vy-modal-bg { background: rgba(7, 15, 34, 0.62) !important; }
+.vy-modal { background: linear-gradient(162deg, #ffffff 0%, #f4f9ff 100%) !important; }
+[data-theme="midnight_dark"] .vy-modal { background: linear-gradient(162deg, #13203d 0%, #0b1428 100%) !important; }
+
+/* Static Silky Rose-Petal + Glacier-Pearl Canvas (Zero CPU full-page repaint on 2GB RAM!) */
+body {
+  background: linear-gradient(135deg, #fff5f8 0%, #eef6ff 36%, #ecfdf7 70%, #f3f0ff 100%) !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
+}
+[data-theme="midnight_dark"] body,
+html[data-theme="midnight_dark"] body {
+  background: linear-gradient(135deg, #060b18 0%, #0b1630 42%, #131633 74%, #071826 100%) !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
+}
+
+/* 3D EFFECT #1: Delicate Floating Rose Petals & Cut-Diamond Crystals (100% GPU transform3d!) */
+.vx-bg-orbs .pt-1, .vx-bg-orbs .pt-2, .vx-bg-orbs .pt-3 {
+  position: absolute; display: block; pointer-events: none;
+  border-radius: 75% 15% 75% 15% !important;
+  border: 1.2px solid rgba(255, 255, 255, 0.85) !important;
+  background: linear-gradient(135deg, rgba(255, 228, 238, 0.72), rgba(251, 182, 206, 0.34)) !important;
+  box-shadow: 0 6px 16px rgba(244, 114, 182, 0.16), inset 0 1px 3px rgba(255, 255, 255, 0.92) !important;
+  will-change: transform, opacity;
+}
+.vx-bg-orbs .pt-1 { width: 34px; height: 22px; left: 10%; bottom: -40px; animation: vxPetalDrift 13s linear infinite; }
+.vx-bg-orbs .pt-2 { width: 26px; height: 17px; left: 56%; bottom: -36px; animation: vxPetalDrift 16s linear 4s infinite; }
+.vx-bg-orbs .pt-3 { width: 30px; height: 20px; left: 82%; bottom: -42px; animation: vxPetalDrift 14s linear 8s infinite; }
+
+.vx-bg-orbs .dm-1, .vx-bg-orbs .dm-2, .vx-bg-orbs .dm-3 {
+  position: absolute; display: block; pointer-events: none;
+  border-radius: 6px !important;
+  border: 1.4px solid rgba(255, 255, 255, 0.88) !important;
+  background: linear-gradient(135deg, rgba(224, 247, 255, 0.78), rgba(56, 189, 248, 0.28)) !important;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.18), inset 0 1.5px 4px rgba(255, 255, 255, 0.95) !important;
+  will-change: transform, opacity;
+}
+.vx-bg-orbs .dm-1 { width: 24px; height: 24px; left: 26%; bottom: -40px; animation: vxDiamondRise 12s linear 1.5s infinite; }
+.vx-bg-orbs .dm-2 { width: 18px; height: 18px; left: 70%; bottom: -34px; animation: vxDiamondRise 15s linear 6s infinite; }
+.vx-bg-orbs .dm-3 { width: 28px; height: 28px; left: 42%; bottom: -44px; animation: vxDiamondRise 17s linear 9.5s infinite; }
+
+[data-theme="midnight_dark"] .vx-bg-orbs .pt-1,
+[data-theme="midnight_dark"] .vx-bg-orbs .pt-2,
+[data-theme="midnight_dark"] .vx-bg-orbs .pt-3 {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.28), rgba(167, 139, 250, 0.16)) !important;
+  border-color: rgba(251, 207, 232, 0.35) !important; box-shadow: none !important;
+}
+[data-theme="midnight_dark"] .vx-bg-orbs .dm-1,
+[data-theme="midnight_dark"] .vx-bg-orbs .dm-2,
+[data-theme="midnight_dark"] .vx-bg-orbs .dm-3 {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(16, 185, 129, 0.16)) !important;
+  border-color: rgba(186, 230, 253, 0.38) !important; box-shadow: none !important;
+}
+
+@keyframes vxPetalDrift {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg) scale(0.88); opacity: 0; }
+  12%  { opacity: 0.78; }
+  50%  { transform: translate3d(26px, -54vh, 0) rotate(140deg) scale(1.04); opacity: 0.68; }
+  88%  { opacity: 0.45; }
+  100% { transform: translate3d(-14px, -108vh, 0) rotate(290deg) scale(0.92); opacity: 0; }
+}
+@keyframes vxDiamondRise {
+  0%   { transform: translate3d(0, 0, 0) rotate(45deg) scale(0.82); opacity: 0; }
+  15%  { opacity: 0.76; }
+  55%  { transform: translate3d(-18px, -56vh, 0) rotate(135deg) scale(1.08); opacity: 0.64; }
+  88%  { opacity: 0.42; }
+  100% { transform: translate3d(16px, -108vh, 0) rotate(225deg) scale(0.9); opacity: 0; }
+}
+
+/* 3D EFFECT #2 & #3: Multi-Layer Sculpted Embossed 3D Pearl Cards + Touch-Tilt */
+.vy-card, .vy-kpi-card, .cmd-staff-card, .st-step-card, .vy-menu-card {
+  background: linear-gradient(162deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 251, 255, 0.90) 60%, rgba(255, 248, 251, 0.92) 100%) !important;
+  border: 1.2px solid rgba(255, 255, 255, 0.98) !important;
+  box-shadow:
+    0 12px 26px -12px rgba(15, 23, 42, 0.16),
+    0 3px 0 0 rgba(203, 213, 225, 0.65),
+    inset 0 2px 0 rgba(255, 255, 255, 1),
+    inset 0 -1.5px 0 rgba(148, 163, 184, 0.22) !important;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease !important;
+  will-change: transform;
+}
+[data-theme="midnight_dark"] .vy-card,
+[data-theme="midnight_dark"] .vy-kpi-card,
+[data-theme="midnight_dark"] .cmd-staff-card,
+[data-theme="midnight_dark"] .st-step-card,
+[data-theme="midnight_dark"] .vy-menu-card {
+  background: linear-gradient(162deg, #162544 0%, #101c36 100%) !important;
+  border: 1.2px solid rgba(148, 163, 184, 0.28) !important;
+  box-shadow:
+    0 12px 26px -10px rgba(0, 0, 0, 0.62),
+    0 3px 0 0 rgba(7, 13, 26, 0.85),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.12) !important;
+}
+.vx-tilting { transition: transform 0.08s ease-out !important; animation: none !important; }
+
+/* 3D EFFECT #4: Physical 3D Extruded Tactile Push-Buttons */
+.btn-blue, .btn-green, .btn-red, .btn-wa {
+  box-shadow:
+    0 4px 0 0 rgba(15, 23, 42, 0.24),
+    0 10px 20px -6px rgba(15, 23, 42, 0.26),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.44) !important;
+}
+.btn-blue:active, .btn-green:active, .btn-red:active, .btn-wa:active {
+  transform: translateY(2px) scale(0.97) !important;
+  box-shadow:
+    0 1px 0 0 rgba(15, 23, 42, 0.24),
+    0 4px 10px -4px rgba(15, 23, 42, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+.btn-outline {
+  box-shadow:
+    0 3px 0 0 rgba(203, 213, 225, 0.72),
+    0 6px 14px -6px rgba(15, 23, 42, 0.10),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96) !important;
+}
+.btn-outline:active { transform: translateY(2px) scale(0.97) !important; box-shadow: 0 1px 0 0 rgba(203, 213, 225, 0.6) !important; }
+
+/* 3D EFFECT #5 (B8 FIX): Centered 3D Breathing FAB */
+@keyframes vxFabBreathe {
+  0%, 100% { transform: translateX(-50%) scale(1); box-shadow: 0 4px 0 0 rgba(159, 18, 57, 0.55), 0 12px 24px -4px rgba(225, 29, 72, 0.45); }
+  50%      { transform: translateX(-50%) scale(1.035); box-shadow: 0 5px 0 0 rgba(159, 18, 57, 0.55), 0 16px 32px -2px rgba(225, 29, 72, 0.60); }
+}
+.vy-fab { animation: vxFabBreathe 3.2s ease-in-out infinite !important; }
+.vy-fab:active { animation: none !important; transform: translateX(-50%) translateY(2px) scale(0.96) !important; }
+
+/* 3D EFFECT #6: Diamond Crest Medallion in Topbar */
+.vy-shop-ring {
+  width: 38px !important; height: 38px !important; border-radius: 12px !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.65) !important;
+  box-shadow: 0 4px 12px -3px rgba(11, 116, 222, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+}
+.vx-diamond-crest {
+  width: 100%; height: 100%; object-fit: cover; border-radius: 10px;
+  animation: vxCrestPulse 4.5s ease-in-out infinite;
+}
+@keyframes vxCrestPulse {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50%      { transform: scale(1.06); filter: brightness(1.12); }
+}
+
+/* 3D EFFECT #7: Silky Rose-Petal 3D Screen Unfurl */
+@keyframes vxPetalIn {
+  0%   { opacity: 0.4; transform: perspective(900px) rotateX(-5deg) translate3d(0, 12px, 0); }
+  100% { opacity: 1;   transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0); }
+}
+.vx-petal-in { animation: vxPetalIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* 3D EFFECT #8: Recessed Engraved Crystal Wells + Raised 3D Tabs */
+.vx-3d-well {
+  background: rgba(9, 16, 31, 0.22); border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 13px; padding: 7px 6px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.26), 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.sti-box, .sph-mini {
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.22), 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+.vy-pill-tab, .gst-subtab, .staff-sel-pill {
+  box-shadow: 0 2.5px 0 0 rgba(203, 213, 225, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+[data-theme="midnight_dark"] .vy-pill-tab,
+[data-theme="midnight_dark"] .gst-subtab,
+[data-theme="midnight_dark"] .staff-sel-pill {
+  box-shadow: 0 2.5px 0 0 rgba(4, 9, 20, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* 3D EFFECT #9: Animated Liquid-Gloss Striped Progress Bars */
+@keyframes vxLiquidBar {
+  0%   { background-position: 0 0; }
+  100% { background-position: 28px 0; }
+}
+.duty-hrs-fill, .target-bar-fill, .sm-beat-fill, .photo-prog-fill {
+  background-image: linear-gradient(45deg, rgba(255,255,255,0.22) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.22) 50%, rgba(255,255,255,0.22) 75%, transparent 75%, transparent) !important;
+  background-size: 28px 28px !important;
+  animation: vxLiquidBar 1.6s linear infinite !important;
+}
+.duty-hrs-fill { background-color: #059669 !important; }
+.duty-hrs-fill.short { background-color: #e11d48 !important; }
+.tbf-hit { background-color: #059669 !important; }
+.tbf-mid { background-color: #0b74de !important; }
+.tbf-low { background-color: #e11d48 !important; }
+.sm-beat-fill { background-color: #34d399 !important; }
+.photo-prog-fill { background-color: #0b74de !important; }
+
+.mdm-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 9px 11px; border-radius: 12px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 0.84rem; font-weight: 750;
+}
+
 #print-root { display: none; }
 @media print {
   html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
