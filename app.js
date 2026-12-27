@@ -623,10 +623,7 @@ VX.geo = (function() {
       loc.label = loc.placeName;
       cb(loc);
     };
-    if (!navigator.geolocation) {
-      fetchNetworkPlace().then(finish);
-      return;
-    }
+    if (!navigator.geolocation) { fetchNetworkPlace().then(finish); return; }
     let done = false, wid = null, bestPos = null, t1 = null, t2 = null;
     const clearAll = () => {
       if (wid != null) { try { navigator.geolocation.clearWatch(wid); } catch (e) {} wid = null; }
@@ -654,9 +651,7 @@ VX.geo = (function() {
         );
       } catch (e) { clearTimeout(lpTimer); fetchNetworkPlace().then(once); }
     };
-    t1 = setTimeout(() => {
-      if (!done) { if (bestPos) finalizePos(bestPos, 'GPS'); else tryLowPowerCellGeo(); }
-    }, 3200);
+    t1 = setTimeout(() => { if (!done) { if (bestPos) finalizePos(bestPos, 'GPS'); else tryLowPowerCellGeo(); } }, 3200);
     t2 = setTimeout(() => { if (!done) fetchNetworkPlace().then(once); }, 6400);
     try {
       wid = navigator.geolocation.watchPosition(
@@ -671,9 +666,7 @@ VX.geo = (function() {
         },
         { enableHighAccuracy: true, timeout: 3200, maximumAge: 15000 }
       );
-    } catch (e) {
-      tryLowPowerCellGeo();
-    }
+    } catch (e) { tryLowPowerCellGeo(); }
   }
 
   function parseAnyMapsLink(raw) {
@@ -818,10 +811,9 @@ VX.cam = (function() {
   return { open, shoot, flip, close, isOpen, triggerFallback };
 })();
 
-/* ==================== 1F. 6-LAYER MDM / EMI WORK-POLICY BREAKTHROUGH ENGINE (`VX.mdm`) + GPU 3D TOUCH-TILT ENGINE (`VX.fx`) ==================== */
+/* ==================== 1F. 6-LAYER MDM / EMI WORK-POLICY SHIELD (`VX.mdm`) + GPU 3D TOUCH-TILT (`VX.fx`) ==================== */
 VX.mdm = (function() {
   let wakeLock = null;
-
   async function keepAwake() {
     try {
       if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wakeLock) {
@@ -830,16 +822,14 @@ VX.mdm = (function() {
       }
     } catch (e) {}
   }
+  function releaseAwake() {
+    try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) { wakeLock = null; }
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && VX.staff && VX.staff.isStaffMode()) keepAwake();
   });
-
-  function isMdmCamNative() {
-    try { return localStorage.getItem('RBA_MDM_CAM_NATIVE') === '1'; } catch (e) { return false; }
-  }
-  function setMdmCamNative(flag) {
-    try { if (flag) localStorage.setItem('RBA_MDM_CAM_NATIVE', '1'); else localStorage.removeItem('RBA_MDM_CAM_NATIVE'); } catch (e) {}
-  }
+  function isMdmCamNative() { try { return localStorage.getItem('RBA_MDM_CAM_NATIVE') === '1'; } catch (e) { return false; } }
+  function setMdmCamNative(flag) { try { if (flag) localStorage.setItem('RBA_MDM_CAM_NATIVE', '1'); else localStorage.removeItem('RBA_MDM_CAM_NATIVE'); } catch (e) {} }
 
   function openDiagnosticModal() {
     const camNat = isMdmCamNative();
@@ -859,15 +849,11 @@ VX.mdm = (function() {
       '<button class="btn btn-blue btn-sm" onclick="VX.mdm.runLiveTest()">🔄 दोबारा जाँचें</button><button class="btn btn-green btn-sm" onclick="VX.u.closeModal()">समझ गया ✓</button>', true);
     setTimeout(runLiveTest, 120);
   }
-
   function runLiveTest() {
     const setPill = (id, cls, txt) => { const el = document.getElementById(id); if (el) { el.className = 'status-pill ' + cls; el.textContent = txt; } };
-    setPill('mdm-r1', 'st-open', '⏳ जाँच...');
-    setPill('mdm-r2', 'st-open', '⏳ जाँच...');
-    setPill('mdm-r3', 'st-open', '⏳ जाँच...');
+    setPill('mdm-r1', 'st-open', '⏳ जाँच...'); setPill('mdm-r2', 'st-open', '⏳ जाँच...'); setPill('mdm-r3', 'st-open', '⏳ जाँच...');
     if (!navigator.geolocation) {
-      setPill('mdm-r1', 'st-rejected', 'MDM/ब्राउज़र बंद');
-      setPill('mdm-r2', 'st-rejected', 'MDM/ब्राउज़र बंद');
+      setPill('mdm-r1', 'st-rejected', 'MDM/ब्राउज़र बंद'); setPill('mdm-r2', 'st-rejected', 'MDM/ब्राउज़र बंद');
     } else {
       navigator.geolocation.getCurrentPosition(
         (p) => setPill('mdm-r1', 'st-verified', '✅ चालू (±' + Math.round(p.coords.accuracy || 0) + 'm)'),
@@ -885,8 +871,7 @@ VX.mdm = (function() {
       else setPill('mdm-r3', 'st-frozen', '⚠️ ऑफलाइन (दुकान एंकर सक्रिय)');
     });
   }
-
-  return { keepAwake, isMdmCamNative, setMdmCamNative, openDiagnosticModal, runLiveTest };
+  return { keepAwake, releaseAwake, isMdmCamNative, setMdmCamNative, openDiagnosticModal, runLiveTest };
 })();
 
 VX.fx = (function() {
@@ -903,11 +888,9 @@ VX.fx = (function() {
       activeEl = el; pStartX = e.clientX; pStartY = e.clientY;
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      const nx = ((e.clientX - r.left) / r.width) - 0.5;
-      const ny = ((e.clientY - r.top) / r.height) - 0.5;
-      const rx = (-ny * 7.5).toFixed(2), ry = (nx * 7.5).toFixed(2);
+      const nx = ((e.clientX - r.left) / r.width) - 0.5, ny = ((e.clientY - r.top) / r.height) - 0.5;
       el.classList.add('vx-tilting');
-      el.style.transform = 'perspective(760px) rotateX(' + rx + 'deg) rotateY(' + ry + 'deg) scale(0.985)';
+      el.style.transform = 'perspective(760px) rotateX(' + (-ny * 7.5).toFixed(2) + 'deg) rotateY(' + (nx * 7.5).toFixed(2) + 'deg) scale(0.985)';
     }, { passive: true });
     document.addEventListener('pointermove', (e) => {
       if (!activeEl) return;
@@ -4301,7 +4284,7 @@ VX.staff = (function() {
       session = { role: 'owner', staffId: '', staffName: 'Owner', previewing: false };
       subTab = 'team'; VX.u.toast('Returned to Owner Mode ✓', 'ok'); VX.app.goRoot('staff');
     } else {
-      clearVisitDraft();
+      clearVisitDraft(); if (VX.mdm) VX.mdm.releaseAwake();
       forceLockSession();
       VX.app.render();
     }
