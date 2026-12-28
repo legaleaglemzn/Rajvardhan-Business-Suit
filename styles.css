@@ -5632,3 +5632,301 @@ html.vx-anim-paused .vx-fg-canvas { display: none !important; }
 .vx-petal-in > *:nth-child(3) { animation-delay: 0.10s; }
 .vx-petal-in > *:nth-child(4) { animation-delay: 0.15s; }
 .vx-petal-in > *:nth-child(5) { animation-delay: 0.20s; }
+
+/* ==================== v49.0.0 — AETHERIA 8K SPATIAL CERAMIC-GLASS, PRESTIGIOUS MOTION & HYPER-HD MAP STUDIO ==================== */
+
+/* 1. KILL ALL CHEAP BOUNCING / WOBBLING FROM EARLIER BUILDS — REPLACE WITH SERENE PRESTIGIOUS PRECISION! */
+.vy-ql-ico, .mn-q-ico, .s3-at-plus, .at-ic, .s2-cam-ico, .mn-acc-ico,
+.vy-bnav-btn.active .bnav-ico-wrap,
+.po-cnt-pill, .st-step-circle, .ci-num-badge,
+.vy-pill-tab.active, .st-emboss-tab.active, .gst-subtab.active {
+  animation: none !important;
+}
+
+/* 2. VOLUMETRIC SILK-LIGHT RIBBON CANVAS (BACKGROUND) + GOSSAMER CRYSTAL TOUCH-HALO (FOREGROUND) */
+.vx-bg-canvas {
+  position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+  pointer-events: none !important; display: block !important;
+}
+.vx-bg-orbs span { opacity: 0.52 !important; }
+.vx-dark .vx-bg-orbs span { opacity: 0.42 !important; }
+.vx-bg-orbs .aurora-wave { opacity: 0.45 !important; }
+
+/* 3. AETHERIA 8K DELICATE PORCELAIN-CRYSTAL 3D EMBOSS (OWNER + SALESMAN + DISTRIBUTOR — ALL 6 THEMES!) */
+.vy-topbar {
+  background: linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(246,250,255,0.92) 100%) !important;
+  border-bottom: 1px solid rgba(203, 213, 225, 0.72) !important;
+  box-shadow: 0 8px 26px -14px rgba(15, 23, 42, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+.vx-dark .vy-topbar {
+  background: linear-gradient(180deg, rgba(20, 32, 56, 0.96) 0%, rgba(14, 24, 44, 0.94) 100%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22) !important;
+  box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+.vy-card, .vy-txn-card, .vy-item-card, .mn-acc-card, .mn-set-card, .cmd-staff-card, .st-step-card, .s1-list-card, .s2-card, .sup-staff-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.94) 0%, rgba(247, 251, 255, 0.88) 58%, rgba(252, 248, 255, 0.90) 100%) !important;
+  border: 1.15px solid rgba(255, 255, 255, 0.98) !important;
+  border-radius: 20px !important;
+  box-shadow:
+    0 14px 32px -16px rgba(15, 23, 42, 0.16),
+    0 3px 10px -4px rgba(15, 23, 42, 0.06),
+    0 2.5px 0 0 rgba(203, 213, 225, 0.52),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(148, 163, 184, 0.16) !important;
+}
+.vx-dark .vy-card, .vx-dark .vy-txn-card, .vx-dark .vy-item-card, .vx-dark .mn-acc-card, .vx-dark .mn-set-card, .vx-dark .cmd-staff-card, .vx-dark .st-step-card, .vx-dark .s1-list-card, .vx-dark .s2-card, .vx-dark .sup-staff-card {
+  background: linear-gradient(160deg, rgba(24, 38, 66, 0.90) 0%, rgba(16, 27, 49, 0.86) 100%) !important;
+  border: 1.15px solid rgba(148, 163, 184, 0.24) !important;
+  box-shadow:
+    0 16px 34px -12px rgba(0, 0, 0, 0.62),
+    0 2.5px 0 0 rgba(5, 10, 22, 0.78),
+    inset 0 1.2px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Preserve Eye-Comfort Theme Personalities (Ivory Linen, Mint Glacier, Deep Forest, Velvet Indigo) */
+html[data-theme="ivory_linen"] .vy-card, html[data-theme="ivory_linen"] .mn-acc-card {
+  background: linear-gradient(160deg, rgba(255,254,251,0.95) 0%, rgba(249,245,237,0.90) 100%) !important;
+}
+html[data-theme="mint_glacier"] .vy-card, html[data-theme="mint_glacier"] .mn-acc-card {
+  background: linear-gradient(160deg, rgba(255,255,255,0.95) 0%, rgba(238,252,247,0.90) 100%) !important;
+}
+html[data-theme="deep_forest"] .vy-card, html[data-theme="deep_forest"] .mn-acc-card {
+  background: linear-gradient(160deg, rgba(28,50,47,0.92) 0%, rgba(20,38,35,0.88) 100%) !important;
+}
+html[data-theme="velvet_indigo"] .vy-card, html[data-theme="velvet_indigo"] .mn-acc-card {
+  background: linear-gradient(160deg, rgba(39,43,78,0.92) 0%, rgba(29,33,62,0.88) 100%) !important;
+}
+
+/* 4. SERENE LUXURY TITANIUM-SILK SHEEN & PRECISION ORBITAL HAIRLINE (ZERO GIMMICK, PURE CLASS!) */
+@keyframes vxLuxurySheen49 {
+  0%, 52% { transform: translate3d(-150%, 0, 0) skewX(-22deg); }
+  100%    { transform: translate3d(280%, 0, 0) skewX(-22deg); }
+}
+.vy-card::after, .mn-acc-card::after { display: none !important; } /* Keep regular cards calm & delicate; shine ONLY on heroes & primary tiles! */
+.vx-sheen::after,
+.vy-kpi-card::after,
+.mn-q-tile::after,
+.s3-act-tile::after,
+.asc-tile::after,
+.s1-beat-hero::after,
+.staff-portal-hero::after,
+.gst-hero::after,
+.live-radar-card::after,
+.pend-home-card::after,
+.sup-code-card::after,
+.sup-kpi-big::after {
+  content: "" !important; display: block !important;
+  position: absolute !important; top: 0 !important; left: 0 !important;
+  width: 44% !important; height: 100% !important; pointer-events: none !important; z-index: 2 !important;
+  background: linear-gradient(108deg, rgba(255,255,255,0) 0%, rgba(186,230,253,0.14) 34%, rgba(255,255,255,0.34) 50%, rgba(167,243,208,0.12) 66%, rgba(255,255,255,0) 100%) !important;
+  transform: translate3d(-150%, 0, 0) skewX(-22deg) !important;
+  animation: vxLuxurySheen49 5.4s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+  will-change: transform !important;
+}
+
+/* Calm, Executive Optical Micro-Breathing (Zero Bouncing — Pure Prestige!) */
+@keyframes vxSereneBreathe49 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(0, -1.5px, 0) scale(1.006); }
+}
+.s1-beat-hero,
+.staff-portal-hero,
+.gst-hero,
+.cmd-hero-bar,
+.live-radar-card,
+.staff-today-idx,
+.sup-code-card,
+.po-hero-card,
+.s3-shop-hero,
+.active-shop-cockpit {
+  animation: vxSereneBreathe49 4.8s ease-in-out infinite !important;
+  will-change: transform !important;
+  border-radius: 22px !important;
+  box-shadow: 0 18px 38px -14px rgba(11, 25, 54, 0.38), inset 0 1.5px 0 rgba(255, 255, 255, 0.34) !important;
+}
+.pend-home-card, .vy-kpi-card, .mn-acc-card.open {
+  animation: vxOrbitBorder48 6.5s linear infinite !important;
+  border-width: 1.6px !important;
+}
+
+/* Serene Breathing Glow for Primary CTA & FAB (Steady, Never Jumping Away From Finger!) */
+@keyframes vxBtnBreathe49 {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.015); }
+}
+.vx-breathe-soft, .s2-confirm-btn, .s3-co-btn, .sm-giant-btn, .s2-cam-dropzone {
+  animation: vxBtnBreathe49 3.2s ease-in-out infinite !important;
+}
+@keyframes vxFabSerene49 {
+  0%, 100% { transform: translateX(-50%) translate3d(0, 0, 0); }
+  50%      { transform: translateX(-50%) translate3d(0, -3px, 0); }
+}
+.vy-fab {
+  animation: vxFabSerene49 3.6s ease-in-out infinite !important;
+  box-shadow: 0 4px 0 0 rgba(159, 18, 57, 0.45), 0 14px 28px -6px rgba(225, 29, 72, 0.46), inset 0 1.5px 0 rgba(255, 255, 255, 0.42) !important;
+}
+
+/* Crisp Apple-Caliber Shared-Axis Spatial Entrance */
+@keyframes vxSpatialIn49 {
+  0%   { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.vx-petal-in > *, .vy-content > .vy-card, .vy-content > .mn-acc-card, .vy-content > .mn-quick-4 {
+  animation: vxSpatialIn49 0.36s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+}
+
+/* 5. SALESMAN PORTAL ("लौंडे की ऐप") — WORLD-CLASS EXECUTIVE FIELD COCKPIT POLISH */
+.staff-portal-hero {
+  background: linear-gradient(140deg, #071738 0%, #0e3a6e 48%, #0b7a75 100%) !important;
+  border: 1.4px solid rgba(125, 211, 252, 0.36) !important;
+}
+.sph-mini {
+  background: linear-gradient(160deg, rgba(255,255,255,0.18), rgba(255,255,255,0.08)) !important;
+  border: 1px solid rgba(255,255,255,0.28) !important;
+  border-radius: 14px !important;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sph-mini:active { transform: scale(0.96); }
+.st-emboss-dock {
+  background: var(--topbar-bg) !important;
+  box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.22);
+}
+.st-emboss-tab {
+  border-radius: 15px !important;
+  background: linear-gradient(165deg, var(--surface) 0%, var(--surface-2) 100%) !important;
+  border: 1.2px solid var(--border-strong) !important;
+  box-shadow: 0 3px 0 0 rgba(148, 163, 184, 0.35), 0 6px 14px -8px rgba(15, 23, 42, 0.14), inset 0 1.5px 0 rgba(255, 255, 255, 0.90) !important;
+}
+.st-emboss-tab.active {
+  background: linear-gradient(135deg, #0369a1 0%, #0d9488 100%) !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  box-shadow: 0 3.5px 0 0 rgba(7, 89, 133, 0.55), 0 10px 22px -6px rgba(13, 148, 136, 0.48), inset 0 1.5px 0 rgba(255, 255, 255, 0.45) !important;
+}
+.s3-act-tile {
+  border-radius: 18px !important;
+  border: 1.4px solid rgba(255, 255, 255, 0.42) !important;
+  box-shadow: 0 4px 0 0 rgba(15, 23, 42, 0.28), 0 12px 22px -8px rgba(15, 23, 42, 0.32), inset 0 1.5px 0 rgba(255, 255, 255, 0.45) !important;
+}
+.s1-shop-row {
+  border-radius: 16px !important;
+  border: 1.2px solid var(--border) !important;
+  box-shadow: 0 3px 12px -8px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.90) !important;
+}
+
+/* 6. DISTRIBUTOR PORTAL — EXECUTIVE CRYSTAL VAULT & MONOLITHS */
+.sup-hdr {
+  background: linear-gradient(135deg, #071738 0%, #0f3d7a 55%, #0c6e78 100%) !important;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 13px 13px !important;
+  border-bottom: 1px solid rgba(125, 211, 252, 0.28);
+  box-shadow: 0 10px 28px -10px rgba(7, 23, 56, 0.45);
+}
+.sup-crest {
+  width: 38px; height: 38px; border-radius: 12px; overflow: hidden; flex-shrink: 0;
+  border: 1.5px solid rgba(125, 211, 252, 0.55); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+.sup-crest img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sup-hbtn {
+  background: rgba(255, 255, 255, 0.16) !important; color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important; min-height: 32px;
+}
+.sup-code-card {
+  background: linear-gradient(140deg, #052e2b 0%, #065f46 48%, #0284c7 100%) !important;
+  border: 1.5px solid rgba(167, 243, 208, 0.42) !important;
+  padding: 18px 15px !important;
+}
+.sup-vault-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.30);
+  font-size: 0.78rem; font-weight: 850; color: #ecfdf5;
+}
+.sup-code-giant {
+  display: inline-block; margin: 12px 0 8px !important; padding: 10px 30px !important; border-radius: 16px !important;
+  background: rgba(7, 23, 56, 0.34) !important; border: 1.8px solid rgba(125, 211, 252, 0.55) !important;
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.34), 0 8px 20px -6px rgba(0, 0, 0, 0.30);
+  font-size: 2.35rem !important; font-weight: 950 !important; letter-spacing: 11px !important; color: #ffffff !important;
+}
+.sup-kpi-big {
+  position: relative; overflow: hidden; border-radius: 20px !important; padding: 14px 11px !important;
+  background: linear-gradient(160deg, rgba(255,255,255,0.95) 0%, rgba(244,249,255,0.88) 100%) !important;
+  border: 1.2px solid rgba(255,255,255,0.98) !important;
+  box-shadow: 0 12px 26px -14px rgba(15,23,42,0.18), 0 3px 0 0 rgba(203,213,225,0.52), inset 0 1.5px 0 #ffffff !important;
+}
+.vx-dark .sup-kpi-big {
+  background: linear-gradient(160deg, rgba(24,38,66,0.92), rgba(16,27,49,0.88)) !important;
+  border-color: rgba(148,163,184,0.24) !important;
+  box-shadow: 0 12px 26px -10px rgba(0,0,0,0.58), 0 3px 0 0 rgba(5,10,22,0.75) !important;
+}
+.sup-kpi-ico {
+  width: 36px; height: 36px; border-radius: 12px; margin: 0 auto 6px;
+  display: flex; align-items: center; justify-content: center; font-size: 1.15rem;
+}
+.ski-b { background: var(--blue-soft); border: 1px solid var(--blue-border); }
+.ski-g { background: var(--green-soft); border: 1px solid var(--green-border); }
+.sup-avatar {
+  width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+  background: linear-gradient(135deg, #0b74de, #0d9488); color: #ffffff;
+  font-size: 1.05rem; font-weight: 950; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 5px 14px -4px rgba(11, 116, 222, 0.42);
+}
+.sup-staff-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.sup-sm-well {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 8px 4px; text-align: center;
+  box-shadow: inset 0 1.5px 3px rgba(15, 23, 42, 0.05);
+}
+.sup-sm-l { font-size: 0.68rem; font-weight: 750; color: var(--text-muted); }
+.sup-sm-v { font-size: 0.88rem; font-weight: 950; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sup-places-strip { margin-top: 9px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 0.76rem; color: var(--text-muted); font-weight: 750; }
+.sup-place-chip { padding: 2px 8px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); border: 1px solid var(--blue-border); font-size: 0.72rem; font-weight: 850; }
+.sup-alert-strip { display: flex; justify-content: space-around; gap: 8px; flex-wrap: wrap; padding: 10px 12px !important; }
+
+/* 7. HYPER-MODERN 4-STYLE HD MAP STUDIO, 3D TEARDROP PRECISION PINS, FULLSCREEN & SHOP MINI-MAP */
+.vxm-layer-bar.vxm-lb-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 5px !important; }
+.vxm-lb-4 .vxm-lbtn { font-size: 0.70rem !important; padding: 6px 2px !important; white-space: nowrap; }
+.vx-live-map-box {
+  height: 390px !important; border-radius: 18px !important;
+  border: 1.8px solid rgba(56, 189, 248, 0.55) !important;
+  box-shadow: 0 14px 32px -12px rgba(15, 23, 42, 0.28) !important;
+}
+.vxm-fullscreen {
+  position: fixed !important; inset: 0 !important; z-index: 250 !important;
+  margin: 0 !important; border-radius: 0 !important; overflow-y: auto !important;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 10px 18px !important;
+  background: var(--surface) !important;
+}
+.vxm-fullscreen .vx-live-map-box { height: calc(100vh - 210px) !important; min-height: 440px !important; }
+.vxm-mini-box {
+  width: 100%; height: 175px; border-radius: 14px; overflow: hidden; margin-top: 9px;
+  border: 1.5px solid var(--green-border); background: var(--surface-2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.78rem; font-weight: 800; color: var(--text-muted);
+  box-shadow: 0 8px 20px -10px rgba(5, 150, 105, 0.30);
+}
+
+/* Precision 3D Teardrop Shop Marker (Exact Pointer Anchor on Building!) */
+.vxm-drop {
+  position: relative; display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px 3px 4px; border-radius: 99px;
+  color: #ffffff; font-size: 11px; font-weight: 900; white-space: nowrap;
+  border: 1.8px solid #ffffff;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.38);
+  font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", sans-serif;
+}
+.vxm-drop-dot {
+  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.28);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 950;
+}
+.vxm-drop-lbl { max-width: 105px; overflow: hidden; text-overflow: ellipsis; }
+.vxm-drop-tip {
+  position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 6px solid transparent; border-right: 6px solid transparent;
+  border-top: 7px solid #ffffff;
+}
+.vxm-drop.vxm-green  { background: linear-gradient(135deg, #059669, #0d9488); }
+.vxm-drop.vxm-amber  { background: linear-gradient(135deg, #d97706, #ea580c); }
+.vxm-drop.vxm-red    { background: linear-gradient(135deg, #dc2626, #be123c); }
+.vxm-drop.vxm-office { background: linear-gradient(135deg, #1e3a8a, #0284c7); }
