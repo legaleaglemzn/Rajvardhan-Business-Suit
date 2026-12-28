@@ -4682,3 +4682,34 @@ body { background: var(--bg-grad) !important; color: var(--text) !important; }
   color: #ffffff !important; border-color: transparent !important;
   box-shadow: 0 4px 12px -3px rgba(5, 150, 105, 0.45);
 }
+
+
+/* ==================== v42.1.0 — MOTORCYCLE DRIVE & HOME-STOP AUDIT STYLES ==================== */
+.lrc-bike {
+  background: linear-gradient(135deg, #0369a1 0%, #0284c7 52%, #0d9488 100%) !important;
+}
+.lrc-halt {
+  background: linear-gradient(135deg, #9f1239 0%, #dc2626 55%, #b91c1c 100%) !important;
+}
+.bike-audit-box {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1.5px solid var(--blue-border);
+  border-radius: 15px;
+  padding: 11px 12px;
+  margin: 10px 0;
+}
+.vx-dark .bike-audit-box {
+  background: rgba(15, 23, 42, 0.62);
+  border-color: rgba(96, 165, 250, 0.40);
+}
+.bike-log-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: 11px; margin-bottom: 6px;
+  background: var(--surface); border: 1.2px solid var(--border);
+}
+.bike-log-row.blr-ride { border-left: 4px solid #0284c7; }
+.bike-log-row.blr-halt { border-left: 4px solid #dc2626; background: var(--red-soft); }
+.bike-suspect-row {
+  padding: 9px 10px; border-radius: 11px; margin-bottom: 6px;
+  background: var(--red-soft); border: 1.4px solid var(--red-border);
+}
