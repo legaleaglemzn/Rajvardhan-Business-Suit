@@ -1439,7 +1439,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '44.0.1', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '44.1.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -1533,6 +1533,13 @@ VX.db = (function() {
       _lastLsStr = s;
       idbPut('main', state);
       localStorage.setItem(LS_KEY, s);
+      try {
+        const fmOwn = state && state.firms && state.firms[0];
+        const isStDev = localStorage.getItem('RBA_DEVICE_ROLE') === 'staff' || localStorage.getItem('RBA_SUPERVISOR_DEVICE') === '1';
+        if (!isStDev && fmOwn && ((fmOwn.parties && fmOwn.parties.length > 0) || (fmOwn.invoices && fmOwn.invoices.length > 0) || (fmOwn.staff && fmOwn.staff.length > 0))) {
+          localStorage.setItem('RBA_OWNER_DEVICE', '1');
+        }
+      } catch (eOwn) {}
       if (s.length < 2200000) localStorage.setItem(LS_REC, s);
     } catch (e) {
       // QuotaExceeded fallback: store lightweight copy without base64 photos/audio in LS while IndexedDB keeps 100% full media!
@@ -2218,9 +2225,28 @@ VX.cloud = (function() {
     return isStaffDev ? remRec : (remRec && !locRec ? remRec : locRec);
   }
 
+  function firmDataScore(fm) {
+    if (!fm || typeof fm !== 'object') return 0;
+    return (Array.isArray(fm.parties) ? fm.parties.length : 0) +
+      (Array.isArray(fm.items) ? fm.items.length : 0) +
+      (Array.isArray(fm.invoices) ? fm.invoices.length : 0) +
+      (Array.isArray(fm.payments) ? fm.payments.length : 0) +
+      (Array.isArray(fm.expenses) ? fm.expenses.length : 0) +
+      (Array.isArray(fm.staff) ? fm.staff.length : 0) +
+      (Array.isArray(fm.staffVisits) ? fm.staffVisits.length : 0) +
+      (Array.isArray(fm.staffDutyLogs) ? fm.staffDutyLogs.length : 0) +
+      (Array.isArray(fm.gstInvoices) ? fm.gstInvoices.length : 0);
+  }
+
   function mergeFirmClean(locF, remF, delSet, delRouteSet) {
     if (!locF || !remF) return false;
     const isStaffDev = Boolean(VX.staff && VX.staff.isStaffMode());
+    const isFreshLocal = firmDataScore(locF) === 0;
+    if (isFreshLocal && remF.id && VX.db && VX.db.state) {
+      locF.id = remF.id;
+      VX.db.state.activeFirmId = remF.id;
+      VX.db.state.setupDone = true;
+    }
     const mergeArr = (k) => {
       const map = new Map();
       (locF[k] || []).forEach(x => { if (x && x.id && !delSet.has(x.id) && (!x.staffId || !delSet.has(x.staffId))) map.set(x.id, x); });
@@ -2231,9 +2257,11 @@ VX.cloud = (function() {
       });
       return Array.from(map.values());
     };
-    ['staff','staffVisits','staffDutyLogs','staffLocationPings','staffRideLogs','staffActivityLogs','staffChangeRequests','staffSettlements','staffCallLogs','paymentSchedules','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','taxEntries','bankTxns','loanTxns','itemBatches','itemSerials','schemes','stockTransfers','editLogs','businessTimeline','undoStack'].forEach(k => {
+    ['staff','staffVisits','staffDutyLogs','staffLocationPings','staffRideLogs','staffActivityLogs','staffChangeRequests','staffSettlements','staffCallLogs','paymentSchedules','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','taxEntries','banks','bankTxns','cheques','loans','loanTxns','fixedAssets','cashEntries','itemBatches','itemSerials','schemes','stockTransfers','editLogs','businessTimeline','undoStack','trash','archivedFYs','staffPayroll','savedTransporters'].forEach(k => {
       locF[k] = mergeArr(k);
     });
+    if (Array.isArray(remF.godowns) && remF.godowns.length) locF.godowns = Array.from(new Set((locF.godowns || []).concat(remF.godowns)));
+    if (Array.isArray(remF.expenseCategories) && remF.expenseCategories.length) locF.expenseCategories = Array.from(new Set((locF.expenseCategories || []).concat(remF.expenseCategories)));
     if (Array.isArray(locF.editLogs) && locF.editLogs.length > 1) locF.editLogs.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     if (Array.isArray(locF.businessTimeline) && locF.businessTimeline.length > 1) locF.businessTimeline.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     if (Array.isArray(locF.undoStack) && locF.undoStack.length > 1) locF.undoStack.sort((a, b) => (b.ts || 0) - (a.ts || 0));
@@ -2247,15 +2275,16 @@ VX.cloud = (function() {
       });
       locF.staffDutyLogs = Array.from(dm.values());
     }
-    // Authoritative Sir Settings & Routes ALWAYS sync to Staff immediately!
-    if (isStaffDev || (remF._ownerRev || 0) >= (locF._ownerRev || 0)) {
+    // Authoritative Sir Settings, Firm Profile & Routes ALWAYS restore on fresh device or sync to Staff!
+    if (isFreshLocal || isStaffDev || (remF._ownerRev || 0) >= (locF._ownerRev || 0)) {
+      ['name','businessType','businessCategory','tagline','phone','phone2','email','gstin','state','address','pincode','bankName','bankAcc','bankIfsc','upiId','upiQrDataUrl','logoDataUrl','signDataUrl','invoicePrefix','purchasePrefix','estimatePrefix','challanPrefix','gstPrefix','gstPurPrefix','gstCnPrefix','gstDnPrefix','printTerms','loyaltyRate','costingMethod','backupFreezeEnabled','autoArchive90'].forEach(pk => {
+        if (remF[pk] !== undefined && remF[pk] !== '' && (isFreshLocal || pk !== 'name' || locF.name === 'My Business' || isStaffDev)) {
+          locF[pk] = remF[pk];
+        }
+      });
       if (Array.isArray(remF.routes)) locF.routes = remF.routes.filter(r => !delRouteSet.has(String(r).toLowerCase()));
       if (remF.routeConfig) locF.routeConfig = Object.assign({}, remF.routeConfig);
       if (remF.officeConfig) locF.officeConfig = Object.assign({}, remF.officeConfig);
-      if (remF.upiQrDataUrl !== undefined) locF.upiQrDataUrl = remF.upiQrDataUrl;
-      if (remF.upiId !== undefined) locF.upiId = remF.upiId;
-      if (remF.bankName !== undefined) locF.bankName = remF.bankName;
-      if (remF.bankAcc !== undefined) locF.bankAcc = remF.bankAcc;
       if (Array.isArray(remF.favoriteReports) && !isStaffDev) locF.favoriteReports = remF.favoriteReports.slice();
       if (remF._ownerRev) locF._ownerRev = remF._ownerRev;
     }
@@ -2310,15 +2339,44 @@ VX.cloud = (function() {
         locF._ownerRev = Date.now();
       }
 
-      const [remDels, rCur] = await Promise.all([
+      const [remDels, rCur, remDeltaNow] = await Promise.all([
         fetchRemoteDeletedIds(),
-        isSir ? Promise.resolve(null) : fetch(base() + '/rba11/' + key() + '/master.json').then(r => r.ok ? r.json() : null).catch(() => null)
+        fetch(base() + '/rba11/' + key() + '/master.json').then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch(base() + '/rba11/' + key() + '/delta.json').then(r => r.ok ? r.json() : null).catch(() => null)
       ]);
       const remF = (rCur && rCur.firms && rCur.firms.length) ? (rCur.firms.find(x => x.id === locF.id) || rCur.firms[0]) : null;
+      const locScore = firmDataScore(locF), remScore = firmDataScore(remF);
+      // IRONCLAD SHIELD: NEVER let a freshly reinstalled / empty phone overwrite real Firebase Cloud data!
+      if (locScore === 0 && (remScore > 0 || (remDeltaNow && Object.keys(remDeltaNow).length > 0))) {
+        if (!silent) VX.u.toast('🛡️ खाली फ़ोन से क्लाउड ओवरराइट रोका गया — पूरा डेटा रिस्टोर हो रहा है!', 'ok');
+        await smartRestoreFromCloud(true);
+        return;
+      }
+      if (isSir && locF.name === 'My Business' && locScore < 5 && remScore >= 15) {
+        if (!silent) VX.u.toast('🛡️ क्लाउड में बड़ा डेटा मिला — ओवरराइट रोककर पहले मर्ज किया जा रहा है!', 'warn');
+        await smartRestoreFromCloud(true);
+        return;
+      }
       const delSet = new Set((locF.deletedIds || []).concat(remDels, (remF && remF.deletedIds) || []));
       const delRouteSet = new Set((locF.deletedRoutes || []).concat((remF && remF.deletedRoutes) || []).map(x => String(x).toLowerCase()));
-      if (!isSir && remF) mergeFirmClean(locF, remF, delSet, delRouteSet);
-      else applyTombstonesToFirm(locF, delSet, delRouteSet);
+      // Always merge any unpulled live delta (e.g. salesman's latest recovery & photos!) BEFORE full snapshot overwrite!
+      if (remDeltaNow && typeof remDeltaNow === 'object') {
+        const synDeltaF = {};
+        Object.keys(remDeltaNow).forEach(col => {
+          const b = remDeltaNow[col];
+          if (b && typeof b === 'object') synDeltaF[col] = Object.values(b).filter(x => x && x.id && !delSet.has(x.id));
+        });
+        mergeFirmClean(locF, synDeltaF, delSet, delRouteSet);
+      }
+      if (!isSir && remF) {
+        mergeFirmClean(locF, remF, delSet, delRouteSet);
+        // Also keep a dedicated Staff Safety Mirror so Sir can ALWAYS recover Sagar's work even if master.json was reset!
+        fetch(base() + '/rba11/' + key() + '/staff_recovery_push.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _savedAt: Date.now(), firms: VX.db.state.firms }) }).catch(() => {});
+      } else if (isSir && remF && remScore > locScore + 25) {
+        mergeFirmClean(locF, remF, delSet, delRouteSet);
+      } else {
+        applyTombstonesToFirm(locF, delSet, delRouteSet);
+      }
 
       await fetch(base() + '/rba11/' + key() + '/deletedIds.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(locF.deletedIds || []) });
       if (isSir) {
@@ -2474,12 +2532,128 @@ VX.cloud = (function() {
     setInterval(() => {
       const c = VX.db.state && VX.db.state.cloud; if (!c || !ready()) return;
       const today = VX.u.todayISO();
-      if (new Date().getHours() >= 18 && c.lastDailyBackupDate !== today) {
+      const isSupOrSt = Boolean((VX.ops && VX.ops.isSupervisorMode()) || (VX.staff && VX.staff.isStaffMode()));
+      if (!isSupOrSt && firmDataScore(VX.db.firm()) > 0 && new Date().getHours() >= 18 && c.lastDailyBackupDate !== today) {
         fetch(base() + '/rba11/' + key() + '/daily_backup_latest.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: today, at: Date.now(), firms: VX.db.state.firms }) })
           .then(() => { c.lastDailyBackupDate = today; c.lastDailyBackupAt = Date.now(); VX.db.saveLocal(); }).catch(() => {});
       }
     }, 60000);
   }
+
+  function parseCloudFromAnyLink(rawText) {
+    const s = String(rawText || '').trim();
+    if (!s) return null;
+    try {
+      const u = new URL(s.startsWith('http') ? s : ('https://x.local/' + (s.startsWith('?') ? s : '?' + s)));
+      const qs = u.searchParams;
+      const cc = qs.get('d') || qs.get('c') || '';
+      if (cc && cc !== '1') {
+        const dec = decodeCompactCloud(cc);
+        if (dec) return dec;
+      }
+      const fb = qs.get('fb'), ky = qs.get('key');
+      if (fb && ky) {
+        const decUrl = atob(fb);
+        if (decUrl.startsWith('http')) return { firebaseUrl: decUrl, syncKey: ky };
+      }
+    } catch (e) {}
+    const mComp = s.match(/([abcdz]\.[a-z0-9-]+\.[a-zA-Z0-9_-]+)/i);
+    if (mComp) {
+      const dec2 = decodeCompactCloud(mComp[1]);
+      if (dec2) return dec2;
+    }
+    return null;
+  }
+
+  async function connectFromAnyLink(rawLink) {
+    const txt = String(rawLink || '').trim();
+    if (!txt) { VX.u.toast('कृपया डिस्ट्रीब्यूटर या स्टाफ का लिंक पेस्ट करें!', 'warn'); return; }
+    if (/tinyurl\.com|is\.gd|bit\.ly/i.test(txt)) {
+      VX.u.toast('यह शॉर्ट (TinyURL) लिंक है — कृपया लंबा लिंक (?d=... या ?s=...) पेस्ट करें या नीचे Firebase URL व Sync Code भरें।', 'warn');
+      return;
+    }
+    const parsed = parseCloudFromAnyLink(txt);
+    if (!parsed) {
+      VX.u.toast('इस लिंक में Firebase कोड नहीं मिला — कृपया सीधे नीचे Firebase URL और Secret Sync Code भरें।', 'err');
+      return;
+    }
+    const c = VX.db.state.cloud;
+    c.enabled = true; c.firebaseUrl = parsed.firebaseUrl; c.syncKey = parsed.syncKey;
+    try { localStorage.removeItem('RBA_SUPERVISOR_DEVICE'); localStorage.removeItem('RBA_DEVICE_ROLE'); localStorage.setItem('RBA_OWNER_DEVICE', '1'); } catch (e) {}
+    VX.db.saveLocal();
+    const uEl = document.getElementById('cl-url'), kEl = document.getElementById('cl-key'), enEl = document.getElementById('cl-en');
+    if (uEl) uEl.value = c.firebaseUrl;
+    if (kEl) kEl.value = c.syncKey;
+    if (enEl) enEl.value = '1';
+    VX.u.toast('✅ क्लाउड जुड़ गया! अब पूरा डेटा + आज की रिकवरी व फोटो रिस्टोर हो रहे हैं...', 'ok');
+    await smartRestoreFromCloud(false);
+  }
+
+  async function smartRestoreFromCloud(silent) {
+    const uIn = document.getElementById('cl-url'), kIn = document.getElementById('cl-key');
+    if (uIn && uIn.value.trim()) VX.db.state.cloud.firebaseUrl = uIn.value.trim();
+    if (kIn && kIn.value.trim()) VX.db.state.cloud.syncKey = kIn.value.trim();
+    if (VX.db.state.cloud.firebaseUrl && VX.db.state.cloud.syncKey) VX.db.state.cloud.enabled = true;
+    if (!ready()) { VX.u.toast('कृपया पहले Firebase Database URL और Secret Sync Code भरें!', 'err'); return false; }
+    if (!navigator.onLine) { VX.u.toast('इंटरनेट चालू करें!', 'err'); return false; }
+    if (!silent) VX.u.toast('🛟 क्लाउड के सभी 4 स्रोतों (Master + Delta + 6PM Backup + Staff Mirror) की जाँच हो रही है...', 'warn');
+    try {
+      const [remDels, rMaster, rDelta, rDaily, rStaffMir] = await Promise.all([
+        fetchRemoteDeletedIds(),
+        fetch(base() + '/rba11/' + key() + '/master.json').then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch(base() + '/rba11/' + key() + '/delta.json').then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch(base() + '/rba11/' + key() + '/daily_backup_latest.json').then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch(base() + '/rba11/' + key() + '/staff_recovery_push.json').then(r => r.ok ? r.json() : null).catch(() => null)
+      ]);
+      const pickFirm = (doc) => (doc && Array.isArray(doc.firms) && doc.firms.length) ? doc.firms[0] : null;
+      const fMaster = pickFirm(rMaster), fDaily = pickFirm(rDaily), fStaff = pickFirm(rStaffMir);
+      const locF = VX.db.firm();
+      const delSet = new Set((locF.deletedIds || []).concat(remDels || [], (fMaster && fMaster.deletedIds) || []));
+      const delRouteSet = new Set((locF.deletedRoutes || []).concat((fMaster && fMaster.deletedRoutes) || []).map(x => String(x).toLowerCase()));
+
+      // Merge in richest-base-first order: Daily 6PM Backup -> Staff Safety Mirror -> Master -> Live Delta!
+      // That way, even if master.json was accidentally emptied, Daily Backup + Staff Mirror + Live Delta recover 100%!
+      const sources = [];
+      if (fDaily && firmDataScore(fDaily) > 0) { mergeFirmClean(locF, fDaily, delSet, delRouteSet); sources.push('6PM Backup'); }
+      if (fStaff && firmDataScore(fStaff) > 0) { mergeFirmClean(locF, fStaff, delSet, delRouteSet); sources.push('Staff Mirror'); }
+      if (fMaster && firmDataScore(fMaster) > 0) { mergeFirmClean(locF, fMaster, delSet, delRouteSet); sources.push('Live Master'); }
+      if (rDelta && typeof rDelta === 'object') {
+        const synD = {};
+        let dCnt = 0;
+        Object.keys(rDelta).forEach(col => {
+          const b = rDelta[col];
+          if (b && typeof b === 'object') {
+            const arr = Object.values(b).filter(x => x && x.id && (col === 'editLogs' || !delSet.has(x.id)));
+            if (arr.length) { synD[col] = arr; dCnt += arr.length; }
+          }
+        });
+        if (dCnt > 0) { mergeFirmClean(locF, synD, delSet, delRouteSet); sources.push('Live Delta (' + dCnt + ')'); }
+      }
+      const totalNow = firmDataScore(locF);
+      if (totalNow === 0) {
+        VX.u.toast('इस Firebase URL / Sync Code पर कोई डेटा नहीं मिला — कृपया URL और Sync Code की स्पेलिंग जाँचें।', 'err');
+        return false;
+      }
+      VX.db.state.setupDone = true;
+      VX.db.state.cloud.lastSyncAt = Date.now();
+      try { localStorage.removeItem('RBA_SUPERVISOR_DEVICE'); localStorage.setItem('RBA_OWNER_DEVICE', '1'); } catch (e) {}
+      VX.db.saveLocal();
+      // If master.json was empty/damaged while Daily/Staff/Delta rescued the data, heal master.json back to cloud!
+      if (firmDataScore(fMaster) < totalNow) {
+        await push(true, true);
+      }
+      const td = VX.u.todayISO();
+      const tdPays = (locF.payments || []).filter(p => p.date === td).length;
+      const tdVis = (locF.staffVisits || []).filter(v => v.date === td).length;
+      VX.u.toast('🎉 पूरा डेटा 100% रिस्टोर हो गया! (' + locF.parties.length + ' पार्टियाँ, ' + locF.invoices.length + ' बिल, आज ' + tdPays + ' उगाही, ' + tdVis + ' विजिट)', 'ok');
+      if (VX.app) VX.app.goRoot('home');
+      return true;
+    } catch (e) {
+      VX.u.toast('क्लाउड रिस्टोर त्रुटि: ' + e.message, 'err');
+      return false;
+    }
+  }
+
   async function pushLiveLoc(staffId, payload) {
     if (!ready() || !navigator.onLine || !staffId || !payload) return;
     if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return;
@@ -2500,7 +2674,7 @@ VX.cloud = (function() {
       return ll;
     } catch (e) { return null; }
   }
-  return { ready, encodeCompactCloud, decodeCompactCloud, markDirty, getSyncStats, push, pull, pushLiveLoc, pullLiveLocNow, pausePull, test, schedulePush, startDaily6PM };
+  return { ready, firmDataScore, encodeCompactCloud, decodeCompactCloud, parseCloudFromAnyLink, connectFromAnyLink, smartRestoreFromCloud, markDirty, getSyncStats, push, pull, pushLiveLoc, pullLiveLocNow, pausePull, test, schedulePush, startDaily6PM };
 })();
 
 /* ==================== 5B. BANK-GRADE SECURITY: AES-256-GCM ENCRYPTED BACKUP + 4-DIGIT OWNER PIN LOCK ==================== */
@@ -2551,7 +2725,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=44.0.1" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=44.1.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -2586,7 +2760,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v44.0.1';
+  const VERSION = 'v44.1.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -2607,7 +2781,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=44.0.1&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=44.1.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -3528,7 +3702,18 @@ VX.ops = (function() {
           if (dec.startsWith('http')) { VX.db.state.cloud.enabled = true; VX.db.state.cloud.firebaseUrl = dec; VX.db.state.cloud.syncKey = sKey; VX.db.saveLocal(); }
         } catch (e) {}
       }
-      if (isSup) { localStorage.setItem('RBA_SUPERVISOR_DEVICE', '1'); try { history.replaceState({}, '', location.pathname); } catch (e) {} }
+      const locFirmChk = VX.db && VX.db.firm ? VX.db.firm() : null;
+      const isAlreadyOwner = Boolean(localStorage.getItem('RBA_OWNER_DEVICE') === '1' || (locFirmChk && ((locFirmChk.parties && locFirmChk.parties.length > 0) || (locFirmChk.invoices && locFirmChk.invoices.length > 0) || (locFirmChk.staff && locFirmChk.staff.length > 0))));
+      if (isSup) {
+        try { history.replaceState({}, '', location.pathname); } catch (e) {}
+        if (isAlreadyOwner && localStorage.getItem('RBA_SUPERVISOR_DEVICE') !== '1') {
+          // NEVER permanently trap the Owner's main phone in Distributor mode! Open temporary preview only!
+          supervisorMode = true; supPreview = true;
+          setTimeout(() => { if (VX.u) VX.u.toast('👁️ यह आपका मेन (सर) फ़ोन है — डिस्ट्रीब्यूटर पोर्टल केवल प्रीव्यू में खुला है। ऊपर "← सर मोड" दबाकर वापस जाएँ!', 'warn'); }, 700);
+          return;
+        }
+        localStorage.setItem('RBA_SUPERVISOR_DEVICE', '1');
+      }
       if (localStorage.getItem('RBA_SUPERVISOR_DEVICE') === '1') supervisorMode = true;
     } catch (e) {}
   }
@@ -3536,9 +3721,21 @@ VX.ops = (function() {
   function enterSupervisorPreview() { if (VX.staff.isStaffMode()) { VX.u.toast('केवल सर के लिए।', 'err'); return; } supervisorMode = true; supPreview = true; VX.app.render(); }
   function exitSupervisorMode() {
     if (supPreview) { supervisorMode = false; supPreview = false; VX.app.render(); return; }
-    if (!confirm('सुपरवाइज़र मोड से बाहर निकलें?')) return;
+    if (!confirm('क्या आप डिस्ट्रीब्यूटर पोर्टल से बाहर निकलकर सर (Owner) ऐप पर जाना चाहते हैं?')) return;
     localStorage.removeItem('RBA_SUPERVISOR_DEVICE');
-    supervisorMode = false; VX.app.goRoot('home');
+    supervisorMode = false; supPreview = false;
+    VX.app.goRoot('home');
+  }
+  function copyCloudCredentialsFromDistributor() {
+    const c = (VX.db && VX.db.state && VX.db.state.cloud) || {};
+    if (!c.firebaseUrl || !c.syncKey) { VX.u.toast('क्लाउड सेटिंग्स अभी सेव नहीं हैं।', 'warn'); return; }
+    const txt = 'Firebase URL: ' + c.firebaseUrl + '\nSecret Sync Code: ' + c.syncKey + '\nRestore Link: ' + buildSupervisorLink();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+    VX.u.modal('🔑 क्लाउड सिंक विवरण (मेन फ़ोन रिस्टोर हेतु)',
+      '<div style="font-size:0.84rem;margin-bottom:8px;">अपने मेन फ़ोन में <b>Backup/Sync</b> खोलकर ये दोनों भरें या नीचे दिया लिंक पेस्ट करके <b>1-क्लिक रिस्टोर</b> दबाएँ:</div>' +
+      '<div class="vy-field"><label>Firebase URL</label><input class="vy-input vy-input-sm" value="' + VX.u.esc(c.firebaseUrl) + '" readonly onclick="this.select()"></div>' +
+      '<div class="vy-field"><label>Secret Sync Code</label><input class="vy-input vy-input-sm" value="' + VX.u.esc(c.syncKey) + '" readonly onclick="this.select()"></div>',
+      '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
   }
   function buildSupervisorLink() {
     const base = location.href.split('?')[0].split('#')[0], cl = VX.db.state.cloud || {};
@@ -3594,7 +3791,7 @@ VX.ops = (function() {
     const f = VX.db.firm(), cfg = f.officeConfig || {}, url = buildSupervisorLink(), cl = VX.db.state.cloud || {};
     const td = VX.u.todayISO(), todayCode = VX.staff.getDailyOfficeCode(td);
     VX.u.modal('🏢 डिस्ट्रीब्यूटर पोर्टल — छोटा इंस्टॉल लिंक',
-      (!cl.enabled ? '<div class="ewb-alert-box" style="margin-bottom:10px;"><span><b>ध्यान दें:</b> लाइव बिक्री व स्टाफ रिपोर्ट दिखने के लिए पहले <b>Backup / Sync</b> में मुफ़्त Firebase Sync चालू करें।</span></div>' : '<div style="padding:9px 11px;background:var(--green-soft);color:var(--green);border-radius:11px;font-size:0.84rem;font-weight:800;margin-bottom:10px;">✅ छोटा स्मार्ट लिंक तैयार है — खुलते ही डिस्ट्रीब्यूटर के फ़ोन में ऐप इंस्टॉल हो जाएगी!</div>') +
+      (!cl.enabled ? '<div class="ewb-alert-box" style="margin-bottom:10px;"><span><b>ध्यान दें:</b> लाइव बिक्री व स्टाफ रिपोर्ट दिखने के लिए पहले <b>Backup / Sync</b> में मुफ़्त Firebase Sync चालू करें।</span></div>' : '<div style="padding:9px 11px;background:var(--green-soft);color:var(--green);border-radius:11px;font-size:0.84rem;font-weight:800;margin-bottom:10px;">✅ छोटा स्मार्ट लिंक तैयार है — इसे केवल डिस्ट्रीब्यूटर के फ़ोन पर भेजें! अपने फ़ोन में देखने के लिए नीचे <b>"👁️ पोर्टल प्रीव्यू देखें"</b> दबाएँ।</div>') +
       '<div class="office-code-box" style="text-align:center;margin-bottom:11px;padding:12px;">' +
         '<div style="font-size:0.82rem;opacity:0.92;">🔐 आज का 4-अंक ऑफिस स्टार्ट कोड (' + VX.u.fmtDateDash(td) + ')</div>' +
         '<div class="office-code-digits" style="font-size:1.45rem;margin-top:4px;">' + todayCode + '</div>' +
@@ -3634,7 +3831,7 @@ VX.ops = (function() {
     return '<div class="sup-wrap">' +
       '<div class="sup-hdr">' +
         '<div><div style="font-size:1.18rem;font-weight:900;">' + VX.u.esc(f.name) + '</div><div style="font-size:0.82rem;opacity:0.92;">🏢 डिस्ट्रीब्यूटर पोर्टल (Read-Only • ' + VX.u.fmtDateDash(td) + ')</div></div>' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' + (!VX.pwa.isInstalled() ? '<button class="btn btn-xs" style="background:#10b981;color:#fff;" onclick="VX.pwa.triggerInstall()">📲 इंस्टॉल</button>' : '') + '<button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="VX.cloud.pull(false)">🔄 ताज़ा</button>' + (supPreview ? '<button class="btn btn-xs" style="background:#e11d48;color:#fff;" onclick="VX.ops.exitSupervisorMode()">बाहर आएँ</button>' : '') + '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' + (!VX.pwa.isInstalled() ? '<button class="btn btn-xs" style="background:#10b981;color:#fff;" onclick="VX.pwa.triggerInstall()">📲 इंस्टॉल</button>' : '') + '<button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;" onclick="VX.cloud.pull(false)">🔄 ताज़ा</button>' + (supPreview ? '<button class="btn btn-xs" style="background:#e11d48;color:#fff;font-weight:900;" onclick="VX.ops.exitSupervisorMode()">← सर मोड</button>' : '<button class="btn btn-xs" style="background:rgba(255,255,255,0.18);color:#fff;" onclick="VX.ops.exitSupervisorMode()" title="सर मोड पर जाएँ">⚙️ सर मोड</button>') + '</div>' +
       '</div>' +
       '<main class="vy-content" style="max-width:560px;margin:0 auto;">' +
         '<div class="sup-code-card">' +
@@ -3698,7 +3895,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=44.0.1', badge: './icon-192.png?v=44.0.1' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=44.1.0', badge: './icon-192.png?v=44.1.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -4081,7 +4278,7 @@ VX.ops = (function() {
   }
 
   return {
-    DAYS_HI, checkSupervisorUrl, isSupervisorMode, enterSupervisorPreview, exitSupervisorMode, buildSupervisorLink, shortenUrlLive, shareSupervisorLinkToFather, openDistributorLinkModal, renderSupervisorScreen,
+    DAYS_HI, checkSupervisorUrl, isSupervisorMode, enterSupervisorPreview, exitSupervisorMode, copyCloudCredentialsFromDistributor, buildSupervisorLink, shortenUrlLive, shareSupervisorLinkToFather, openDistributorLinkModal, renderSupervisorScreen,
     isBackupFrozen, isTodayBackupDone, renderBackupReminderBanner, snoozeBackup10, snoozeBackup30: snoozeBackup10, playBackupAlarm, sendBrowserNotif, requestNotifPermission, renderBackupFreezeScreen,
     getActiveGstReminders, renderGstReminderBanners, markGstFiled, startReminderScheduler,
     archiveOldMedia, revokeStaffId, unrevokeStaffId, checkAndExecuteRemoteWipe, clearWipedFlagForNewLink, isWipedLocked, renderWipedScreen,
@@ -5142,6 +5339,13 @@ VX.staff = (function() {
       const sPair = qs.get('s') || '', sDot = sPair.lastIndexOf('.');
       const stId = qs.get('staff') || (sDot > 0 ? sPair.slice(0, sDot) : sPair) || '', stTok = qs.get('tok') || (sDot > 0 ? sPair.slice(sDot + 1) : '') || '', cComp = qs.get('c') || '', fbB64 = qs.get('fb'), sKey = qs.get('key');
       if (qs.get('install') === '1' || stId) { try { sessionStorage.setItem('RBA_AUTO_INSTALL', '1'); } catch (e) {} }
+      const locFOwn = VX.db && VX.db.firm ? VX.db.firm() : null;
+      const isAlreadyOwnerDev = Boolean(localStorage.getItem('RBA_OWNER_DEVICE') === '1' && localStorage.getItem('RBA_DEVICE_ROLE') !== 'staff');
+      if (stId && isAlreadyOwnerDev && locFOwn && (locFOwn.parties.length > 0 || locFOwn.invoices.length > 0)) {
+        try { history.replaceState({}, '', location.pathname); } catch (e) {}
+        setTimeout(() => { if (VX.u) VX.u.toast('🛡️ यह आपका मेन (सर) फ़ोन है — स्टाफ लिंक केवल सेल्समैन के फ़ोन पर खोलें!', 'warn'); }, 700);
+        return '';
+      }
       if (stId) {
         localStorage.setItem('RBA_DEVICE_ROLE', 'staff');
         const prevDev = localStorage.getItem('RBA_STAFF_DEVICE_ID');
@@ -5189,7 +5393,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=44.0.1" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=44.1.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:14px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें</div>' +
@@ -11274,7 +11478,7 @@ VX.charts = (function() {
 })();
 
 
-/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v44.0.1 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
+/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v44.1.0 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
 VX.rep = (function() {
   let hubQ = '', hubBannerDismissed = false;
   let activeId = '', tblQ = '', fromDt = '', toDt = '', preset = 'all';
@@ -12881,7 +13085,7 @@ VX.rep = (function() {
   }
 
 
-  // ==================== INTERACTIVE PER-BILL PROFIT FORMULA BREAKDOWN & KPI DRILLDOWNS (v44.0.1) ====================
+  // ==================== INTERACTIVE PER-BILL PROFIT FORMULA BREAKDOWN & KPI DRILLDOWNS (v44.1.0) ====================
   function openBillProfitFormula(invId) {
     const cur = VX.u.inr;
     if (!isOwnerAllowed()) { VX.u.toast('🔒 मुनाफा फॉर्मूला केवल सर (Owner) के लिए है!', 'err'); return; }
@@ -13127,7 +13331,7 @@ VX.rep = (function() {
 })();
 
 
-/* ==================== 6G. ENTERPRISE FMCG, TRUE FIFO/WAVG COSTING, SCHEMES, GODOWNS/VAN, BILL-BY-BILL, MCA AUDIT, REORDER, TALLY XML & FY CLOSING (VX.ent — v44.0.1 HARDENED) ==================== */
+/* ==================== 6G. ENTERPRISE FMCG, TRUE FIFO/WAVG COSTING, SCHEMES, GODOWNS/VAN, BILL-BY-BILL, MCA AUDIT, REORDER, TALLY XML & FY CLOSING (VX.ent — v44.1.0 HARDENED) ==================== */
 VX.ent = (function() {
   let activeTab = 'dispatch'; // dispatch | godowns | schemes | costing | reorder | audit | ca_tally | fy_close
   let dispatchBeat = 'ALL', dispatchStatus = 'ALL', dispatchDate = '';
@@ -14512,7 +14716,7 @@ VX.ent = (function() {
 })();
 
 
-/* ==================== 6H. SUPER-INTELLIGENT DAILY SECRETARY DIARY, SILENT AUTO-LOCATION, ORDER SUPPLY AUDIT, HOME PENDENCY CENTER & OWNER-ONLY UNIVERSAL UNDO (VX.diary — v44.0.1) ==================== */
+/* ==================== 6H. SUPER-INTELLIGENT DAILY SECRETARY DIARY, SILENT AUTO-LOCATION, ORDER SUPPLY AUDIT, HOME PENDENCY CENTER & OWNER-ONLY UNIVERSAL UNDO (VX.diary — v44.1.0) ==================== */
 VX.diary = (function() {
   let scopeId = 'ALL'; // 'ALL' (Full Business: Owner + All Staff) or specific staffId
   let diaryDate = VX.u.todayISO();
@@ -15611,7 +15815,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=44.0.1" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=44.1.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode vx-sheen' + (isTestS ? ' test-sandbox-bar' : '') + '"><span>' + (isTestS ? '🧪 TEST MODE: <b>' + VX.u.esc(sess.staffName) + '</b> (डेटाबेस में सेव नहीं होगा)' : ('💎 सेल्समैन पोर्टल: <b>' + VX.u.esc(sess.staffName) + '</b>' + (sess.previewing ? ' (सर प्रीव्यू)' : ''))) + '</span><div style="display:flex;gap:5px;">' + (isTestS ? '<button class="btn btn-xs" style="background:rgba(255,255,255,0.24);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="VX.staff.resetTestSandbox()">🧹 रीसेट</button>' : '') + '<button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34);" onclick="VX.staff.exitStaffPreview()">' + (sess.previewing ? 'प्रीव्यू बंद' : 'लॉगआउट') + '</button></div></div>'
@@ -15927,7 +16131,14 @@ VX.app = (function() {
       ? '<div class="vy-card" style="border-left:5px solid var(--blue);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;"><div><strong style="font-size:0.88rem;">👁️ बाहर की सभी दुकानें दिख रही हैं</strong><div class="text-muted" style="font-size:0.76rem;">बिना Check-Out किए किसी भी दुकान का बिल/पेमेंट करें या नई दुकान जोड़ें।</div></div>' + (VX.staff.hasPerm('canAddParty') ? '<button class="btn btn-blue btn-xs" onclick="VX.app.openPartyModal()">+ नई दुकान</button>' : '') + '</div>'
       : '';
     const homePendCard = (VX.diary && VX.diary.renderHomePendencyCard) ? VX.diary.renderHomePendencyCard() : '';
-    const activeShopBanner = (curStaffObj ? VX.staff.renderSalesmanMissionCard(curStaffObj.id, shopPeekOutside) : '') + peekAddPartyBar + staffTodayIdxCard + homePendCard;
+    const emptyRestoreCard = (!VX.staff.isStaffMode() && VX.cloud.firmDataScore(f) === 0)
+      ? '<div class="vy-card vx-fg-rise" style="border:2px solid var(--green);border-left:6px solid var(--green);background:var(--green-soft);">' +
+          '<h3 class="vy-card-title" style="color:var(--green);margin-bottom:5px;">🛟 पुराना पूरा डेटा + लड़के की आज की रिकवरी व फोटो वापस लाएँ</h3>' +
+          '<div style="font-size:0.83rem;line-height:1.45;margin-bottom:10px;">ऐप दोबारा इंस्टॉल करने पर नया खाली खाता खुलता है — आपका सारा पुराना डेटा, लड़के की आज की रिकवरी और फोटो <b>Google Firebase क्लाउड</b> में सुरक्षित हैं।</div>' +
+          '<button class="btn btn-green btn-block" onclick="VX.app.goRoot('sync')">☁️ अभी 1-क्लिक में पूरा डेटा रिस्टोर करें ›</button>' +
+        '</div>'
+      : '';
+    const activeShopBanner = emptyRestoreCard + (curStaffObj ? VX.staff.renderSalesmanMissionCard(curStaffObj.id, shopPeekOutside) : '') + peekAddPartyBar + staffTodayIdxCard + homePendCard;
 
     return renderTopHeader() +
       '<div class="vy-pill-strip vy-pill-3">' +
@@ -17045,7 +17256,14 @@ VX.app = (function() {
     const cl = VX.db.state.cloud || {}, f = VX.db.firm();
     return renderTopHeader() + '<main class="vy-content">' +
       (VX.staff.isStaffMode() ? '<div class="vy-card" style="border-left:4px solid var(--blue);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><h3 class="vy-card-title" style="margin-bottom:3px;">🛡️ MDM / EMI फ़ोन जाँच</h3><div class="text-muted" style="font-size:0.8rem;">GPS, सेल-टावर, नेटवर्क व कैमरा 6-लेयर शील्ड</div></div><button class="btn btn-blue btn-sm" onclick="VX.mdm.openDiagnosticModal()">🔍 जाँचें</button></div></div><div class="vy-card" style="border-left:4px solid var(--green);"><h3 class="vy-card-title" style="margin-bottom:6px;">🔄 स्टाफ लाइव क्लाउड सिंक</h3><p class="text-muted" style="font-size:0.82rem;margin:0 0 10px;">आपके द्वारा बनाए गए बिल, उगाही, वॉइस नोट व बाइक मीटर फोटो सीधे Owner के फोन में सिंक होते हैं।</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.cloud.push(false)">⬆️ Push My Work</button><button class="btn btn-green btn-sm" onclick="VX.cloud.pull(false)">⬇️ Pull Latest</button></div></div>' : '<div class="vy-card" style="border-left:4px solid var(--blue);"><h3 class="vy-card-title" style="margin-bottom:6px;">📥 Restore Vyapar Backup (.vyb / .vxbackup) ' + VX.help.btn('backup_sync') + '</h3><p class="text-muted" style="font-size:0.82rem;margin:0 0 12px;">अपनी Vyapar की <b>.vyb</b> फाइल या <b>.vxbackup</b> फाइल चुनें — पूरा डेटा 100% सटीक लोड हो जाएगा!</p><label class="btn btn-red btn-block" style="margin-bottom:8px;">📂 Select .vyb or .vxbackup File<input type="file" accept=".vyb,.vyp,.db,.sqlite,.vxbackup,.json" style="display:none;" onchange="VX.imp.importFile(this.files[0])"></label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-outline btn-sm" onclick="VX.db.downloadBackup()">💾 Save .vxbackup</button><button class="btn btn-blue btn-sm" onclick="VX.sec.downloadEncryptedBackup()">🔐 AES Lock Backup ' + VX.help.btn('aes_backup','hb-dark') + '</button></div>' + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><button class="btn btn-outline btn-xs" onclick="VX.bell.ringTempleBell(true);VX.u.toast(\'🔔 मंदिर की घंटी (केवल स्क्रीन ON पर बजेगी)\', \'ok\');">🔔 टेस्ट मंदिर घंटी</button><button class="btn btn-outline btn-xs" onclick="VX.ops.archiveOldMedia(90,false)">🧹 90-Day Archive</button></div>' + '<label class="perm-item" style="margin-top:9px;"><span>शाम 6:30 बजे हल्का बैकअप रिमाइंडर (बिना किसी लॉक के) ' + VX.help.btn('backup_freeze') + '</span><span class="vy-sw" style="transform:scale(0.84);"><input type="checkbox" ' + (f.backupFreezeEnabled === true ? 'checked' : '') + ' onchange="VX.db.firm().backupFreezeEnabled=this.checked;VX.db.save();VX.u.toast(this.checked?\'शाम 6:30 बैकअप रिमाइंडर ON (कोई लॉक नहीं) ✓\':\'बैकअप रिमाइंडर OFF ✓\',\'ok\');VX.app.render();"><span class="vy-sl"></span></span></label></div>') +
-      (VX.staff.isStaffMode() ? '' : '<div class="vy-card"><h3 class="vy-card-title" style="margin-bottom:8px;">☁️ ₹0 Google Firebase Live Cloud Sync</h3><div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div><div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div><div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div><div style="font-size:0.76rem;margin-bottom:8px;" class="text-muted">Status: <b class="' + (navigator.onLine ? 'text-green' : 'text-red') + '">' + (navigator.onLine ? 'Online' : 'Offline (Queued)') + '</b>' + (cl.lastSyncAt ? (' • Last Synced: ' + new Date(cl.lastSyncAt).toLocaleTimeString('en-IN')) : '') + '</div><div style="font-size:0.74rem;margin-bottom:8px;padding:6px 9px;border-radius:8px;background:var(--green-soft);color:var(--green);font-weight:800;">⚡ Enterprise Delta Sync Active (Collection-Level PATCH • 10,000+ Bills Ready • Delta Pushes: ' + ((VX.cloud.getSyncStats && VX.cloud.getSyncStats().deltaPushCount) || 0) + ')</div><div class="vx-grid-3"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-green btn-sm" onclick="VX.cloud.push(false,true)">Full Compact</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button></div></div>') +
+      (VX.staff.isStaffMode() ? '' : '<div class="vy-card" style="border-left:5px solid var(--green);"><h3 class="vy-card-title" style="margin-bottom:8px;">☁️ ₹0 Google Firebase Live Cloud Sync व 1-क्लिक रिस्टोर</h3>' +
+        '<div style="padding:10px 11px;border-radius:12px;background:var(--blue-soft);border:1.3px solid var(--blue-border);margin-bottom:11px;">' +
+          '<div style="font-size:0.80rem;font-weight:900;color:var(--blue);margin-bottom:5px;">⚡ शॉर्टकट: डिस्ट्रीब्यूटर या स्टाफ का लंबा लिंक (?d=... या ?s=...) पेस्ट करके ऑटो-रिस्टोर करें</div>' +
+          '<div style="display:flex;gap:6px;"><input id="cl-link-in" class="vy-input vy-input-sm" style="flex:1;" placeholder="WhatsApp वाला लिंक यहाँ पेस्ट करें..."><button class="btn btn-green btn-xs" onclick="VX.cloud.connectFromAnyLink(VX.u.val('cl-link-in'))">⚡ रिस्टोर</button></div>' +
+        '</div>' +
+        '<div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div><div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div><div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div><div style="font-size:0.76rem;margin-bottom:8px;" class="text-muted">Status: <b class="' + (navigator.onLine ? 'text-green' : 'text-red') + '">' + (navigator.onLine ? 'Online' : 'Offline (Queued)') + '</b>' + (cl.lastSyncAt ? (' • Last Synced: ' + new Date(cl.lastSyncAt).toLocaleTimeString('en-IN')) : '') + '</div>' +
+        '<button class="btn btn-green btn-block" style="margin-bottom:9px;min-height:46px;font-size:0.94rem;" onclick="VX.cloud.smartRestoreFromCloud(false)">🛟 1-क्लिक क्लाउड पूरा रिस्टोर (Master + Delta + 6PM Backup)</button>' +
+        '<div style="font-size:0.74rem;margin-bottom:8px;padding:6px 9px;border-radius:8px;background:var(--green-soft);color:var(--green);font-weight:800;">🛡️ एंटी-ओवरराइट शील्ड चालू: खाली फ़ोन से क्लाउड डेटा कभी नहीं मिटेगा • Delta Pushes: ' + ((VX.cloud.getSyncStats && VX.cloud.getSyncStats().deltaPushCount) || 0) + '</div><div class="vx-grid-3"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.push(false,true)">Full Compact</button></div></div>') +
       '<div class="vy-card"><div style="margin-bottom:10px;"><strong>Rajvardhan Business App ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div></div>' +
     '</main>' + renderBottomNav();
   }
@@ -18179,7 +18397,7 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => VX.cloud.pull(true), 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=44.0.1').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=44.1.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
@@ -18333,7 +18551,7 @@ VX.app = (function() {
     printActiveReport: () => VX.rep.printA4(),
     openCashAdjModal: () => VX.u.modal('Adjust Cash In-Hand', '<div class="vy-field"><label>Type</label><select id="ca-t" class="vy-input vy-input-sm"><option value="In">+ Add Cash</option><option value="Out">- Reduce Cash</option></select></div><div class="vy-field"><label>Amount</label><input id="ca-a" type="number" min="0" step="any" class="vy-input vy-input-sm"></div><div class="vy-field"><label>Note</label><input id="ca-n" class="vy-input vy-input-sm"></div>', '<button class="btn btn-blue btn-block" onclick="const a=VX.u.pos(document.getElementById(\'ca-a\').value);if(a>0){VX.db.firm().cashEntries.push({id:VX.u.uid(\'ce\'),type:document.getElementById(\'ca-t\').value,date:VX.u.todayISO(),amount:a,mode:\'Cash\',note:document.getElementById(\'ca-n\').value});VX.db.save();VX.u.closeModal();VX.app.render();}">Save</button>', true),
     openNotifications: () => { const low = VX.db.getLowStockItems(); VX.u.modal('Alerts & Low Stock', '<div style="font-weight:750;margin-bottom:8px;">Low / Negative Stock (' + low.length + ') — Tap Item</div>' + (low.length ? low.map(i => '<div class="drill-row" onclick="VX.u.closeModal();VX.app.openItem(\'' + i.id + '\')"><span>' + VX.u.esc(i.name) + '</span><strong class="text-red">' + i.stock + ' ›</strong></div>').join('') : '<div class="text-muted">All stock healthy!</div>'), '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">Close</button>', true); },
-    saveCloud: async () => { const c = VX.db.state.cloud; c.enabled = document.getElementById('cl-en').value === '1'; c.firebaseUrl = document.getElementById('cl-url').value.trim(); c.syncKey = document.getElementById('cl-key').value.trim(); VX.db.saveLocal(); if (c.enabled) await VX.cloud.push(false); render(); },
+    saveCloud: async () => { const c = VX.db.state.cloud; c.enabled = document.getElementById('cl-en').value === '1'; c.firebaseUrl = document.getElementById('cl-url').value.trim(); c.syncKey = document.getElementById('cl-key').value.trim(); try { localStorage.setItem('RBA_OWNER_DEVICE', '1'); } catch (e) {} VX.db.saveLocal(); if (c.enabled) { if (VX.cloud.firmDataScore(VX.db.firm()) === 0) { await VX.cloud.smartRestoreFromCloud(false); } else { await VX.cloud.pull(true); await VX.cloud.push(false); } } render(); },
     replaceToRoot, buildPartyTxns, openLoyaltyModal, openManageCompanies, openSetting, openThemePicker, verifyData
   };
 })();
