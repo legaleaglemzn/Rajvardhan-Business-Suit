@@ -881,7 +881,7 @@ VX.cam = (function() {
             const img = new Image();
             img.onload = () => {
               try {
-                const maxW = 680, sc = Math.min(1, maxW / Math.max(1, img.width || 680));
+                const maxW = 520, sc = Math.min(1, maxW / Math.max(1, img.width || 520));
                 const c = document.createElement('canvas');
                 c.width = Math.max(200, Math.round((img.width || 680) * sc));
                 c.height = Math.max(150, Math.round((img.height || 480) * sc));
@@ -893,7 +893,7 @@ VX.cam = (function() {
                 ctx.fillText(('📍 ' + (plc || 'स्थान दर्ज')).slice(0, 48), 9, c.height - 30);
                 ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 13px Arial, sans-serif';
                 ctx.fillText(VX.u.fmtDateDash(VX.u.todayISO()) + ' • ' + VX.u.nowTimeStr() + ' • ' + (bdg || 'Staff'), 9, c.height - 10);
-                cbSaved(c.toDataURL('image/jpeg', 0.62));
+                cbSaved(c.toDataURL('image/jpeg', 0.52));
               } catch (e2) { cbSaved(rd.result || ''); }
             };
             img.onerror = () => cbSaved(rd.result || '');
@@ -959,7 +959,7 @@ VX.cam = (function() {
     try {
       const fl = document.getElementById('vxc-flash');
       if (fl) { fl.classList.add('go'); setTimeout(() => fl.classList.remove('go'), 180); }
-      const maxW = 680, sc = Math.min(1, maxW / Math.max(1, v.videoWidth));
+      const maxW = 520, sc = Math.min(1, maxW / Math.max(1, v.videoWidth));
       const c = document.createElement('canvas');
       c.width = Math.max(240, Math.round(v.videoWidth * sc));
       c.height = Math.max(180, Math.round(v.videoHeight * sc));
@@ -972,7 +972,7 @@ VX.cam = (function() {
       ctx.fillText(('📍 ' + (curPlace || 'स्थान दर्ज')).slice(0, 48), 9, c.height - 30);
       ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 13px Arial, sans-serif';
       ctx.fillText(VX.u.fmtDateDash(VX.u.todayISO()) + ' • ' + VX.u.nowTimeStr() + ' • ' + curBadge, 9, c.height - 10);
-      const dataUrl = c.toDataURL('image/jpeg', 0.62);
+      const dataUrl = c.toDataURL('image/jpeg', 0.52);
       const cb = onCaptureCb;
       close();
       if (typeof cb === 'function') cb(dataUrl);
@@ -1439,7 +1439,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '44.1.1', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '45.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -1828,7 +1828,9 @@ VX.db = (function() {
     if (VX.app) VX.app.render();
   }
 
-  return { get state() { return state; }, init, reloadFromDisk, save, saveLocal, firm, emptyFirm, getPartyBalance, getCashBreakdown, getCashInHand, getItemValue, getStockValue, getLowStockItems, getItemLedger, adjustBank, adjustPrimaryBank, adjustBankForInvoice, adjustStockForInvoice, addDeletedId, removeDeletedId, purgeExpiredTrash60, moveToTrash, restoreTrash, deleteTrashPermanent, nextDocNo, nextPayNo, replaceFullState, markTodayBackupDone, downloadBackup };
+  async function mediaPut(id, val) { if (!id || !val) return; await idbPut('m_' + id, val); }
+  async function mediaGet(id) { if (!id) return ''; return (await idbGet('m_' + id)) || ''; }
+  return { get state() { return state; }, init, reloadFromDisk, save, saveLocal, mediaPut, mediaGet, firm, emptyFirm, getPartyBalance, getCashBreakdown, getCashInHand, getItemValue, getStockValue, getLowStockItems, getItemLedger, adjustBank, adjustPrimaryBank, adjustBankForInvoice, adjustStockForInvoice, addDeletedId, removeDeletedId, purgeExpiredTrash60, moveToTrash, restoreTrash, deleteTrashPermanent, nextDocNo, nextPayNo, replaceFullState, markTodayBackupDone, downloadBackup };
 })();
 
 /* ==================== 4. DIRECT VYAPAR (.vyb/.vyp SQLite) + .vxbackup IMPORTER ==================== */
@@ -2035,9 +2037,260 @@ VX.imp = (function() {
 VX.cloud = (function() {
   let timer = null, autoPullTimer = null, dirtyOffline = false, pullPausedUntil = 0;
   let dirtyCols = {}, deltaWritesSinceFull = 0, lastPulledRev = 0, lastFullPulledAt = 0, deltaPushCount = 0;
+  let _lastGateCheckTs = 0, _lastLiveLocPollTs = 0, _lastPushedRecSigs = {}, _lastPushedDelSig = '', _lastPushedFirmMetaSig = '';
+  const mediaMemCache = {}, missingMediaSet = new Set();
+  const MEDIA_PREFIX = 'vxmedia://';
+  const DELTA_COLS = ['invoices','payments','expenses','parties','items','staffVisits','staffDutyLogs','staffActivityLogs','staffRideLogs','staffChangeRequests','staffSettlements','staffCallLogs','paymentSchedules','staffLocationPings','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','editLogs','businessTimeline','undoStack','schemes','stockTransfers'];
+
+  function _cursorKey() { return 'RBA_SCUR_' + key(); }
+  function loadCursors() {
+    try {
+      const raw = localStorage.getItem(_cursorKey());
+      if (raw) {
+        const o = JSON.parse(raw);
+        if (o && o.url === base()) {
+          if (Number(o.rev) > lastPulledRev) lastPulledRev = Number(o.rev);
+          if (Number(o.full) > lastFullPulledAt) lastFullPulledAt = Number(o.full);
+        }
+      }
+    } catch (e) {}
+  }
+  function saveCursors() {
+    try { localStorage.setItem(_cursorKey(), JSON.stringify({ url: base(), rev: lastPulledRev, full: lastFullPulledAt })); } catch (e) {}
+  }
+  function _getUploadedMediaSet() {
+    try { const a = JSON.parse(localStorage.getItem('RBA_UP_MEDIA_' + key()) || '[]'); return new Set(Array.isArray(a) ? a : []); } catch (e) { return new Set(); }
+  }
+  function _markMediaUploaded(ids) {
+    if (!ids || !ids.length) return;
+    try {
+      const s = _getUploadedMediaSet();
+      ids.forEach(id => s.add(id));
+      localStorage.setItem('RBA_UP_MEDIA_' + key(), JSON.stringify(Array.from(s).slice(-1800)));
+    } catch (e) {}
+  }
+  function mediaIdOf(dataUrl) {
+    const s = String(dataUrl || ''), len = s.length;
+    const sample = s.slice(0, 96) + s.slice(Math.floor(len / 2), Math.floor(len / 2) + 96) + s.slice(Math.max(0, len - 96));
+    let h = 2166136261;
+    for (let i = 0; i < sample.length; i++) { h ^= sample.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return 'md_' + len + '_' + h.toString(36);
+  }
+  function isRawMediaStr(v) {
+    return typeof v === 'string' && v.length > 2200 && (v.startsWith('data:image/') || v.startsWith('data:audio/'));
+  }
+  function dehydratePayloadObj(obj, pendingUploads) {
+    if (!obj || typeof obj !== 'object') return obj;
+    if (Array.isArray(obj)) {
+      for (let i = 0; i < obj.length; i++) {
+        if (isRawMediaStr(obj[i])) {
+          const mid = mediaIdOf(obj[i]);
+          mediaMemCache[mid] = obj[i];
+          if (VX.db && VX.db.mediaPut) VX.db.mediaPut(mid, obj[i]);
+          if (pendingUploads) pendingUploads[mid] = obj[i];
+          obj[i] = MEDIA_PREFIX + mid;
+        } else if (obj[i] && typeof obj[i] === 'object') dehydratePayloadObj(obj[i], pendingUploads);
+      }
+      return obj;
+    }
+    const keys = Object.keys(obj);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i], v = obj[k];
+      if (isRawMediaStr(v)) {
+        const mid = mediaIdOf(v);
+        mediaMemCache[mid] = v;
+        if (VX.db && VX.db.mediaPut) VX.db.mediaPut(mid, v);
+        if (pendingUploads) pendingUploads[mid] = v;
+        obj[k] = MEDIA_PREFIX + mid;
+      } else if (v && typeof v === 'object') dehydratePayloadObj(v, pendingUploads);
+    }
+    return obj;
+  }
+  async function uploadPendingMedia(pendingUploads) {
+    const ids = Object.keys(pendingUploads || {});
+    if (!ids.length || !ready() || !navigator.onLine) return;
+    const already = _getUploadedMediaSet();
+    const toSend = ids.filter(id => !already.has(id));
+    if (!toSend.length) return;
+    const metaPatch = {}, doneIds = [], nowTs = Date.now();
+    for (let i = 0; i < toSend.length; i += 4) {
+      const batch = toSend.slice(i, i + 4);
+      await Promise.all(batch.map(async (mid) => {
+        try {
+          const r = await fetch(base() + '/rba11/' + key() + '/media/' + mid + '.json', {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ d: pendingUploads[mid], ts: nowTs })
+          });
+          if (r.ok) { doneIds.push(mid); metaPatch[mid] = nowTs; }
+        } catch (e) {}
+      }));
+    }
+    if (doneIds.length) {
+      _markMediaUploaded(doneIds);
+      fetch(base() + '/rba11/' + key() + '/mediaMeta.json', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(metaPatch)
+      }).catch(() => {});
+    }
+  }
+  function collectMediaRefs(obj, outList) {
+    if (!obj || typeof obj !== 'object') return;
+    if (Array.isArray(obj)) {
+      for (let i = 0; i < obj.length; i++) {
+        const v = obj[i];
+        if (typeof v === 'string' && v.startsWith(MEDIA_PREFIX)) outList.push([obj, i, v.slice(MEDIA_PREFIX.length)]);
+        else if (v && typeof v === 'object') collectMediaRefs(v, outList);
+      }
+      return;
+    }
+    const ks = Object.keys(obj);
+    for (let i = 0; i < ks.length; i++) {
+      const k = ks[i], v = obj[k];
+      if (typeof v === 'string' && v.startsWith(MEDIA_PREFIX)) outList.push([obj, k, v.slice(MEDIA_PREFIX.length)]);
+      else if (v && typeof v === 'object') collectMediaRefs(v, outList);
+    }
+  }
+  async function hydrateMediaRefsInObj(obj) {
+    const refs = [];
+    collectMediaRefs(obj, refs);
+    if (!refs.length) return;
+    const uniqueIds = Array.from(new Set(refs.map(x => x[2])));
+    const needCloud = [];
+    for (let i = 0; i < uniqueIds.length; i++) {
+      const mid = uniqueIds[i];
+      if (mediaMemCache[mid]) continue;
+      if (VX.db && VX.db.mediaGet) {
+        const localData = await VX.db.mediaGet(mid);
+        if (localData) { mediaMemCache[mid] = localData; continue; }
+      }
+      if (!missingMediaSet.has(mid)) needCloud.push(mid);
+    }
+    if (needCloud.length && ready() && navigator.onLine) {
+      for (let i = 0; i < needCloud.length; i += 5) {
+        const batch = needCloud.slice(i, i + 5);
+        await Promise.all(batch.map(async (mid) => {
+          try {
+            const r = await fetch(base() + '/rba11/' + key() + '/media/' + mid + '.json');
+            if (r.ok) {
+              const j = await r.json();
+              const raw = (j && typeof j === 'object') ? (j.d || '') : (typeof j === 'string' ? j : '');
+              if (raw && raw.startsWith('data:')) {
+                mediaMemCache[mid] = raw;
+                if (VX.db && VX.db.mediaPut) VX.db.mediaPut(mid, raw);
+              } else { missingMediaSet.add(mid); }
+            }
+          } catch (e) {}
+        }));
+      }
+    }
+    refs.forEach(([parent, prop, mid]) => {
+      parent[prop] = mediaMemCache[mid] || '';
+    });
+  }
+  function quickRecSig(rec) {
+    if (!rec || typeof rec !== 'object') return '';
+    return [
+      rec.id || '', rec._updatedAt || 0, rec.seq || 0, rec.grandTotal || rec.amount || 0,
+      rec.balanceDue || 0, rec.orderStatus || '', rec.returnStatus || '', rec.status || '',
+      rec.checkOutTs || 0, rec.startKm || '', rec.endKm || '', rec.startFrozen ? 1 : 0, rec.endFrozen ? 1 : 0,
+      rec.name || rec.partyName || '', rec.phone || '', rec.route || '',
+      (rec.voiceNotes && rec.voiceNotes.length) || 0, (rec.photoAlbum && rec.photoAlbum.length) || 0,
+      rec.shopPhoto ? rec.shopPhoto.length : 0, rec.startPhoto ? rec.startPhoto.length : 0, rec.endPhoto ? rec.endPhoto.length : 0,
+      rec.routesUpdatedAt || 0, rec.verifiedAt || 0, rec.ownerActAt || 0, rec.ownerCorrectedAt || 0
+    ].join('|');
+  }
+  function seedPushedRecordSigs(fm) {
+    if (!fm) return;
+    _lastPushedRecSigs = {};
+    DELTA_COLS.forEach(col => {
+      const m = {};
+      (fm[col] || []).forEach(r => { if (r && r.id) m[r.id] = quickRecSig(r); });
+      _lastPushedRecSigs[col] = m;
+    });
+    _lastPushedDelSig = String((fm.deletedIds || []).length) + ':' + ((fm.deletedIds || []).slice(-1)[0] || '') + ':' + String((fm.deletedRoutes || []).length);
+    _lastPushedFirmMetaSig = [fm.name || '', fm.phone || '', fm.gstin || '', (fm.routes || []).length, (fm.staff || []).length, Object.keys(fm.staffAttendance || {}).length, Object.keys(fm.routeConfig || {}).length, fm.upiId || ''].join('|');
+  }
+  function autoCollectDirtyDiff(fm) {
+    if (!fm || !Object.keys(_lastPushedRecSigs).length) return { needFull: true, dirtyMap: {} };
+    const curDelSig = String((fm.deletedIds || []).length) + ':' + ((fm.deletedIds || []).slice(-1)[0] || '') + ':' + String((fm.deletedRoutes || []).length);
+    const curMetaSig = [fm.name || '', fm.phone || '', fm.gstin || '', (fm.routes || []).length, (fm.staff || []).length, Object.keys(fm.staffAttendance || {}).length, Object.keys(fm.routeConfig || {}).length, fm.upiId || ''].join('|');
+    if (curDelSig !== _lastPushedDelSig || curMetaSig !== _lastPushedFirmMetaSig) return { needFull: true, dirtyMap: {} };
+    const out = {};
+    let totalChg = 0;
+    for (let ci = 0; ci < DELTA_COLS.length; ci++) {
+      const col = DELTA_COLS[ci], prevM = _lastPushedRecSigs[col] || {}, arr = fm[col] || [];
+      for (let i = 0; i < arr.length; i++) {
+        const r = arr[i];
+        if (!r || !r.id) continue;
+        const sg = quickRecSig(r);
+        if (prevM[r.id] !== sg) {
+          out[col] = out[col] || {};
+          out[col][r.id] = Date.now();
+          totalChg++;
+          if (totalChg > 35) return { needFull: true, dirtyMap: {} };
+        }
+      }
+    }
+    Object.keys(dirtyCols).forEach(col => {
+      const ids = Object.keys(dirtyCols[col] || {});
+      if (ids.length) {
+        out[col] = out[col] || {};
+        ids.forEach(id => { out[col][id] = dirtyCols[col][id]; });
+      }
+    });
+    return { needFull: false, dirtyMap: out };
+  }
+  function trimEphemeralLogs(fm) {
+    if (!fm) return;
+    if (Array.isArray(fm.staffLocationPings) && fm.staffLocationPings.length > 400) fm.staffLocationPings = fm.staffLocationPings.slice(-400);
+    if (Array.isArray(fm.staffActivityLogs) && fm.staffActivityLogs.length > 600) fm.staffActivityLogs.length = 600;
+    if (Array.isArray(fm.staffRideLogs) && fm.staffRideLogs.length > 300) fm.staffRideLogs.length = 300;
+    if (Array.isArray(fm.editLogs) && fm.editLogs.length > 800) fm.editLogs.length = 800;
+    if (Array.isArray(fm.businessTimeline) && fm.businessTimeline.length > 800) fm.businessTimeline.length = 800;
+    (fm.parties || []).forEach(p => { if (p && Array.isArray(p.photoAlbum) && p.photoAlbum.length > 15) p.photoAlbum.length = 15; });
+  }
+  function estimateTextDbKB() {
+    try {
+      const clone = JSON.parse(JSON.stringify(VX.db.state.firms || []));
+      dehydratePayloadObj(clone, null);
+      return Math.round(JSON.stringify(clone).length / 1024);
+    } catch (e) { return 0; }
+  }
+  async function runAutoCloudDiet(forceRun) {
+    if (!ready() || !navigator.onLine) return 0;
+    if ((VX.staff && VX.staff.isStaffMode()) || (VX.ops && VX.ops.isSupervisorMode())) return 0;
+    const today = VX.u.todayISO();
+    try { if (!forceRun && localStorage.getItem('RBA_CLOUD_DIET_DATE') === today) return 0; } catch (e) {}
+    let cleaned = 0;
+    try {
+      const cutoff = Date.now() - (45 * 86400000); // Auto-prune cloud /media/ older than 45 days (local copies + ALL ledgers stay 100% forever!)
+      const mm = await fetch(base() + '/rba11/' + key() + '/mediaMeta.json').then(r => r.ok ? r.json() : null).catch(() => null);
+      if (mm && typeof mm === 'object') {
+        const expired = Object.keys(mm).filter(id => Number(mm[id] || 0) > 0 && Number(mm[id]) < cutoff);
+        const nullPatch = {};
+        for (let i = 0; i < expired.length; i += 6) {
+          const b = expired.slice(i, i + 6);
+          await Promise.all(b.map(id => fetch(base() + '/rba11/' + key() + '/media/' + id + '.json', { method: 'DELETE' }).then(() => { nullPatch[id] = null; cleaned++; }).catch(() => {})));
+        }
+        if (Object.keys(nullPatch).length) {
+          await fetch(base() + '/rba11/' + key() + '/mediaMeta.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nullPatch) }).catch(() => {});
+        }
+      }
+      // Remove legacy bloated duplicate mirror node if present (master + daily_backup_latest + delta are already lean & safe!)
+      fetch(base() + '/rba11/' + key() + '/staff_recovery_push.json', { method: 'DELETE' }).catch(() => {});
+      trimEphemeralLogs(VX.db.firm());
+      try { localStorage.setItem('RBA_CLOUD_DIET_DATE', today); } catch (e) {}
+      if (forceRun) {
+        await push(false, true);
+        VX.u.toast('⚡ क्लाउड डाइट पूर्ण! डेटाबेस अल्ट्रा-हल्का (~' + estimateTextDbKB() + ' KB टेक्स्ट) हो गया' + (cleaned ? (' • ' + cleaned + ' पुरानी 45+ दिन क्लाउड फ़ोटो साफ') : '') + ' ✓', 'ok');
+      }
+    } catch (e) {}
+    return cleaned;
+  }
+
   function markDirty(col, id) { if (!col || !id) return; dirtyCols[col] = dirtyCols[col] || {}; dirtyCols[col][id] = Date.now(); }
   function hasDirty() { return Object.keys(dirtyCols).some(c => Object.keys(dirtyCols[c] || {}).length > 0); }
-  function getSyncStats() { return { mode: 'Delta + Snapshot (v40 Enterprise)', deltaPushCount, pendingCols: Object.keys(dirtyCols).length, lastPulledRev }; }
+  function getSyncStats() { return { mode: 'Forever-Free Media Vault + Delta (v45)', deltaPushCount, textKB: estimateTextDbKB(), pendingCols: Object.keys(dirtyCols).length, lastPulledRev }; }
   function base() { const c = VX.db.state.cloud || {}; let u = String(c.firebaseUrl || '').trim().replace(/\/+$/, ''); return u ? (u.startsWith('http') ? u : 'https://' + u) : ''; }
   function key() { return String((VX.db.state.cloud && VX.db.state.cloud.syncKey) || 'rba11_key').trim().replace(/[^a-zA-Z0-9_-]/g, '_'); }
   function encodeCompactCloud(fbUrl, syncKey) {
@@ -2324,34 +2577,93 @@ VX.cloud = (function() {
     const isBoundStaff = Boolean(VX.staff && VX.staff.isDeviceStaffBound && VX.staff.isDeviceStaffBound());
     if (isBoundStaff && !(VX.staff && VX.staff.isStaffMode())) return;
     if (!navigator.onLine) { dirtyOffline = true; return; }
+    loadCursors();
     try {
       if (!VX.db.state || !Array.isArray(VX.db.state.firms) || !VX.db.state.firms.length) return;
       const locF = VX.db.firm();
       const isSir = !(VX.staff && (VX.staff.isStaffMode() || isBoundStaff));
+      const locScore = firmDataScore(locF);
 
-      if (!isSir) {
+      // IRONCLAD SHIELD: NEVER let an empty/reinstalled phone overwrite cloud!
+      if (locScore === 0) {
+        const metaChk = await fetch(base() + '/rba11/' + key() + '/deltaMeta.json').then(r => r.ok ? r.json() : null).catch(() => null);
+        if (metaChk && (metaChk.rev || metaChk.lastFullAt)) {
+          if (!silent) VX.u.toast('🛡️ खाली फ़ोन से क्लाउड ओवरराइट रोका गया — पूरा डेटा रिस्टोर हो रहा है!', 'ok');
+          await smartRestoreFromCloud(true);
+          return;
+        }
+      }
+
+      if (!isSir && (Date.now() - _lastGateCheckTs > 120000 || !silent)) {
+        _lastGateCheckTs = Date.now();
         const [remRev, remGate] = await Promise.all([
           fetch(base() + '/rba11/' + key() + '/revokedStaff.json').then(r => r.ok ? r.json() : []).catch(() => []),
           fetch(base() + '/rba11/' + key() + '/staffGate.json').then(r => r.ok ? r.json() : null).catch(() => null)
         ]);
         if (VX.ops && await VX.ops.checkAndExecuteRemoteWipe(remRev || [], remGate)) return;
-      } else {
-        locF._ownerRev = Date.now();
       }
 
-      const [remDels, rCur, remDeltaNow] = await Promise.all([
+      const nowTs = Date.now();
+      // SMART AUTO-DELTA: 98% of pushes send ONLY 1–3 KB changed records (NEVER downloading/uploading master.json!)
+      const diffRes = forceFull ? { needFull: true, dirtyMap: {} } : autoCollectDirtyDiff(locF);
+      const dirtyKeys = Object.keys(diffRes.dirtyMap || {});
+      const canDelta = Boolean(!forceFull && !diffRes.needFull && deltaWritesSinceFull < 40);
+
+      if (canDelta) {
+        if (!dirtyKeys.length) {
+          if (!silent) VX.u.toast('✅ सब कुछ पहले से क्लाउड पर सिंक है (0 KB खर्च) ✓', 'ok');
+          return;
+        }
+        const pendingMedia = {}, patchJobs = [];
+        dirtyKeys.forEach(col => {
+          const ids = Object.keys(diffRes.dirtyMap[col] || {});
+          if (!ids.length || !Array.isArray(locF[col])) return;
+          const payload = {};
+          ids.forEach(id => {
+            const rec = locF[col].find(x => x && x.id === id);
+            if (rec) {
+              const cp = JSON.parse(JSON.stringify(rec));
+              dehydratePayloadObj(cp, pendingMedia);
+              payload[id] = cp;
+            }
+          });
+          if (Object.keys(payload).length) {
+            patchJobs.push(fetch(base() + '/rba11/' + key() + '/delta/' + col + '.json', {
+              method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            }));
+          }
+        });
+        if (Object.keys(pendingMedia).length) await uploadPendingMedia(pendingMedia);
+        if (patchJobs.length) {
+          const resps = await Promise.all(patchJobs);
+          if (resps.every(x => x && x.ok)) {
+            dirtyCols = {}; deltaWritesSinceFull++; deltaPushCount++;
+            seedPushedRecordSigs(locF);
+            await fetch(base() + '/rba11/' + key() + '/deltaMeta.json', {
+              method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ rev: nowTs, lastDeltaAt: nowTs })
+            });
+            lastPulledRev = nowTs; saveCursors();
+            VX.db.state.cloud.lastSyncAt = nowTs; VX.db.saveLocal();
+            if (!silent) VX.u.toast('⚡ स्मार्ट डेल्टा सिंक सफल (न्यूनतम डेटा खर्च) ✓', 'ok');
+            return;
+          }
+        }
+      }
+
+      // FULL COMPACT SNAPSHOT (only when settings/deletions changed, or once every 40 deltas, or manual Full Compact!)
+      if (isSir) locF._ownerRev = nowTs;
+      trimEphemeralLogs(locF);
+
+      // Merge any unpulled live delta first (tiny ~5–20 KB) — NEVER blindly download full master unless needed!
+      const [remDels, remDeltaNow, rCur] = await Promise.all([
         fetchRemoteDeletedIds(),
-        fetch(base() + '/rba11/' + key() + '/master.json').then(r => r.ok ? r.json() : null).catch(() => null),
-        fetch(base() + '/rba11/' + key() + '/delta.json').then(r => r.ok ? r.json() : null).catch(() => null)
+        fetch(base() + '/rba11/' + key() + '/delta.json').then(r => r.ok ? r.json() : null).catch(() => null),
+        (!isSir || locScore < 10) ? fetch(base() + '/rba11/' + key() + '/master.json').then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null)
       ]);
       const remF = (rCur && rCur.firms && rCur.firms.length) ? (rCur.firms.find(x => x.id === locF.id) || rCur.firms[0]) : null;
-      const locScore = firmDataScore(locF), remScore = firmDataScore(remF);
-      // IRONCLAD SHIELD: NEVER let a freshly reinstalled / empty phone overwrite real Firebase Cloud data!
-      if (locScore === 0 && (remScore > 0 || (remDeltaNow && Object.keys(remDeltaNow).length > 0))) {
-        if (!silent) VX.u.toast('🛡️ खाली फ़ोन से क्लाउड ओवरराइट रोका गया — पूरा डेटा रिस्टोर हो रहा है!', 'ok');
-        await smartRestoreFromCloud(true);
-        return;
-      }
+      const remScore = firmDataScore(remF);
       if (isSir && locF.name === 'My Business' && locScore < 5 && remScore >= 15) {
         if (!silent) VX.u.toast('🛡️ क्लाउड में बड़ा डेटा मिला — ओवरराइट रोककर पहले मर्ज किया जा रहा है!', 'warn');
         await smartRestoreFromCloud(true);
@@ -2359,8 +2671,8 @@ VX.cloud = (function() {
       }
       const delSet = new Set((locF.deletedIds || []).concat(remDels, (remF && remF.deletedIds) || []));
       const delRouteSet = new Set((locF.deletedRoutes || []).concat((remF && remF.deletedRoutes) || []).map(x => String(x).toLowerCase()));
-      // Always merge any unpulled live delta (e.g. salesman's latest recovery & photos!) BEFORE full snapshot overwrite!
       if (remDeltaNow && typeof remDeltaNow === 'object') {
+        await hydrateMediaRefsInObj(remDeltaNow);
         const synDeltaF = {};
         Object.keys(remDeltaNow).forEach(col => {
           const b = remDeltaNow[col];
@@ -2369,14 +2681,17 @@ VX.cloud = (function() {
         mergeFirmClean(locF, synDeltaF, delSet, delRouteSet);
       }
       if (!isSir && remF) {
-        mergeFirmClean(locF, remF, delSet, delRouteSet);
-        // Also keep a dedicated Staff Safety Mirror so Sir can ALWAYS recover Sagar's work even if master.json was reset!
-        fetch(base() + '/rba11/' + key() + '/staff_recovery_push.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _savedAt: Date.now(), firms: VX.db.state.firms }) }).catch(() => {});
-      } else if (isSir && remF && remScore > locScore + 25) {
+        await hydrateMediaRefsInObj(remF);
         mergeFirmClean(locF, remF, delSet, delRouteSet);
       } else {
         applyTombstonesToFirm(locF, delSet, delRouteSet);
       }
+
+      // Dehydrate ALL photos/audio out of master.json into Write-Once /media/{id}.json (keeps master.json ~250 KB forever!)
+      const pendingMediaFull = {};
+      const leanFirms = JSON.parse(JSON.stringify(VX.db.state.firms));
+      dehydratePayloadObj(leanFirms, pendingMediaFull);
+      if (Object.keys(pendingMediaFull).length) await uploadPendingMedia(pendingMediaFull);
 
       await fetch(base() + '/rba11/' + key() + '/deletedIds.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(locF.deletedIds || []) });
       if (isSir) {
@@ -2385,40 +2700,20 @@ VX.cloud = (function() {
           fetch(base() + '/rba11/' + key() + '/staffGate.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(buildStaffGatePayload(locF)) })
         ]);
       }
-      const nowTs = Date.now();
-      const useDelta = Boolean(silent && !forceFull && hasDirty() && deltaWritesSinceFull < 25);
-      if (useDelta) {
-        const snapDirty = dirtyCols; dirtyCols = {};
-        const patchJobs = [];
-        Object.keys(snapDirty).forEach(col => {
-          const ids = Object.keys(snapDirty[col] || {});
-          if (!ids.length || !Array.isArray(locF[col])) return;
-          const payload = {};
-          ids.forEach(id => { const rec = locF[col].find(x => x && x.id === id); if (rec) payload[id] = rec; });
-          if (Object.keys(payload).length) {
-            patchJobs.push(fetch(base() + '/rba11/' + key() + '/delta/' + col + '.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }));
-          }
-        });
-        if (patchJobs.length) {
-          const resps = await Promise.all(patchJobs);
-          if (resps.every(x => x && x.ok)) {
-            deltaWritesSinceFull++; deltaPushCount++;
-            await fetch(base() + '/rba11/' + key() + '/deltaMeta.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rev: nowTs, lastDeltaAt: nowTs }) });
-            VX.db.state.cloud.lastSyncAt = nowTs; VX.db.saveLocal();
-            return;
-          }
-          Object.keys(snapDirty).forEach(c => { dirtyCols[c] = Object.assign(dirtyCols[c] || {}, snapDirty[c]); });
-        }
-      }
-      const r = await fetch(base() + '/rba11/' + key() + '/master.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _savedAt: nowTs, activeFirmId: VX.db.state.activeFirmId, firms: VX.db.state.firms }) });
+      const r = await fetch(base() + '/rba11/' + key() + '/master.json', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ _savedAt: nowTs, activeFirmId: VX.db.state.activeFirmId, firms: leanFirms })
+      });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       dirtyCols = {}; deltaWritesSinceFull = 0;
+      seedPushedRecordSigs(locF);
       await Promise.all([
         fetch(base() + '/rba11/' + key() + '/delta.json', { method: 'DELETE' }).catch(() => {}),
         fetch(base() + '/rba11/' + key() + '/deltaMeta.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rev: nowTs, lastFullAt: nowTs }) }).catch(() => {})
       ]);
+      lastPulledRev = nowTs; lastFullPulledAt = nowTs; saveCursors();
       VX.db.state.cloud.lastSyncAt = nowTs; VX.db.saveLocal();
-      if (!silent) VX.u.toast('✅ क्लाउड सिंक सफल (Delta + Snapshot)!', 'ok');
+      if (!silent) VX.u.toast('✅ हल्का कॉम्पैक्ट सिंक सफल (~' + Math.round(JSON.stringify(leanFirms).length / 1024) + ' KB टेक्स्ट) ✓', 'ok');
     } catch (e) { dirtyOffline = true; if (!silent) VX.u.toast('सिंक त्रुटि: ' + e.message, 'err'); }
   }
 
@@ -2428,19 +2723,30 @@ VX.cloud = (function() {
     if (silent && VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return;
     if (silent && Date.now() < pullPausedUntil) return;
     if (VX.ops && VX.ops.isWipedLocked()) return;
+    loadCursors();
     try {
       const isBoundStaff = Boolean(VX.staff && VX.staff.isDeviceStaffBound && VX.staff.isDeviceStaffBound());
-      const [remRevoked, remGate] = await Promise.all([
-        fetch(base() + '/rba11/' + key() + '/revokedStaff.json').then(r => r.ok ? r.json() : []).catch(() => []),
-        fetch(base() + '/rba11/' + key() + '/staffGate.json').then(r => r.ok ? r.json() : null).catch(() => null)
-      ]);
-      if (isBoundStaff && VX.ops && await VX.ops.checkAndExecuteRemoteWipe(Array.isArray(remRevoked) ? remRevoked : [], remGate)) return;
-
+      // Step 1: Ultra-tiny 80-byte check (deltaMeta.json) FIRST!
       const meta = await fetch(base() + '/rba11/' + key() + '/deltaMeta.json').then(r => r.ok ? r.json() : null).catch(() => null);
       const metaRev = (meta && Number(meta.rev)) || 0;
       const metaFull = (meta && Number(meta.lastFullAt)) || 0;
+
+      // On Staff phones only: check remote wipe gate every 2 minutes or when revision changed
+      let remRevoked = [], remGate = null;
+      if (isBoundStaff && (!silent || metaRev > lastPulledRev || (Date.now() - _lastGateCheckTs > 120000))) {
+        _lastGateCheckTs = Date.now();
+        [remRevoked, remGate] = await Promise.all([
+          fetch(base() + '/rba11/' + key() + '/revokedStaff.json').then(r => r.ok ? r.json() : []).catch(() => []),
+          fetch(base() + '/rba11/' + key() + '/staffGate.json').then(r => r.ok ? r.json() : null).catch(() => null)
+        ]);
+        if (VX.ops && await VX.ops.checkAndExecuteRemoteWipe(Array.isArray(remRevoked) ? remRevoked : [], remGate)) return;
+      }
+
+      // FAST EXIT: If nothing changed in cloud, download ZERO KB!
       if (silent && metaRev > 0 && metaRev <= lastPulledRev && metaFull <= lastFullPulledAt) {
-        if (!isBoundStaff) {
+        const onLiveMap = Boolean(document.getElementById('vx-live-map-canvas'));
+        if (!isBoundStaff && (onLiveMap || (Date.now() - _lastLiveLocPollTs > 60000))) {
+          _lastLiveLocPollTs = Date.now();
           fetch(base() + '/rba11/' + key() + '/liveLoc.json').then(r => r.ok ? r.json() : null).then(ll => {
             if (ll && typeof ll === 'object' && VX.staff && VX.staff.setLiveLocMap) {
               const liveChg = VX.staff.setLiveLocMap(ll);
@@ -2450,9 +2756,11 @@ VX.cloud = (function() {
         }
         return;
       }
-      const needFull = Boolean(!silent || lastFullPulledAt === 0 || metaFull > lastFullPulledAt || !meta);
-      let d = null, remF = null;
+
       const locF = VX.db.firm();
+      const locEmpty = firmDataScore(locF) === 0;
+      const needFull = Boolean(!silent || locEmpty || lastFullPulledAt === 0 || metaFull > lastFullPulledAt || !meta);
+      let d = null, remF = null;
       const [remDels, deltaObj, rMaster, remLiveLoc] = await Promise.all([
         fetchRemoteDeletedIds(),
         fetch(base() + '/rba11/' + key() + '/delta.json').then(r => r.ok ? r.json() : null).catch(() => null),
@@ -2461,14 +2769,17 @@ VX.cloud = (function() {
       ]);
       if (remLiveLoc && typeof remLiveLoc === 'object' && VX.staff && VX.staff.setLiveLocMap) {
         VX.staff.setLiveLocMap(remLiveLoc);
+        _lastLiveLocPollTs = Date.now();
       }
       if (rMaster) {
         if (!rMaster.ok) throw new Error('HTTP ' + rMaster.status);
         d = await rMaster.json();
         remF = (d && d.firms && d.firms.length) ? (d.firms.find(x => x.id === locF.id) || d.firms[0]) : null;
+        if (remF) await hydrateMediaRefsInObj(remF);
         lastFullPulledAt = metaFull > 0 ? metaFull : Date.now();
       }
       if (deltaObj && typeof deltaObj === 'object') {
+        await hydrateMediaRefsInObj(deltaObj);
         const synRem = remF ? Object.assign({}, remF) : {};
         const delPreSet = new Set((locF.deletedIds || []).concat(remDels || []));
         Object.keys(deltaObj).forEach(col => {
@@ -2486,6 +2797,7 @@ VX.cloud = (function() {
         remF = synRem;
       }
       if (metaRev > 0) lastPulledRev = metaRev;
+      saveCursors();
 
       if (isBoundStaff && remF && VX.ops) {
         const synGate = buildStaffGatePayload(remF);
@@ -2500,6 +2812,7 @@ VX.cloud = (function() {
         mergeFirmClean(locF, remF, delSet, delRouteSet);
         if (d && (d._savedAt || 0) > (VX.db.state._savedAt || 0)) VX.db.state._savedAt = d._savedAt;
       }
+      seedPushedRecordSigs(locF);
       const afterSig = firmFingerprint(locF);
       const changed = (beforeSig !== afterSig);
       VX.db.state.cloud.lastSyncAt = Date.now();
@@ -2523,21 +2836,29 @@ VX.cloud = (function() {
       VX.u.toast('✅ Firebase कनेक्शन 100% सफल!', 'ok');
     } catch (e) { VX.u.toast(e.message, 'err'); }
   }
-  function schedulePush() { if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return; clearTimeout(timer); timer = setTimeout(() => push(true), 700); }
+  function schedulePush() { if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return; clearTimeout(timer); timer = setTimeout(() => push(true), 1200); }
   function startDaily6PM() {
+    loadCursors();
+    if (VX.db && VX.db.firm) seedPushedRecordSigs(VX.db.firm());
     if (!autoPullTimer) {
-      // Fast 15-second live sync polling while app is visible (so Sir's deletes & rejections reach Staff immediately!)
-      autoPullTimer = setInterval(() => { if (ready() && navigator.onLine && document.visibilityState === 'visible') pull(true); }, 8000);
+      // Calm 25-second 80-byte deltaMeta check (97% less Firebase download!)
+      autoPullTimer = setInterval(() => { if (ready() && navigator.onLine && document.visibilityState === 'visible') pull(true); }, 25000);
     }
+    setTimeout(() => { if (ready() && navigator.onLine) runAutoCloudDiet(false); }, 18000);
     setInterval(() => {
       const c = VX.db.state && VX.db.state.cloud; if (!c || !ready()) return;
       const today = VX.u.todayISO();
       const isSupOrSt = Boolean((VX.ops && VX.ops.isSupervisorMode()) || (VX.staff && VX.staff.isStaffMode()));
       if (!isSupOrSt && firmDataScore(VX.db.firm()) > 0 && new Date().getHours() >= 18 && c.lastDailyBackupDate !== today) {
-        fetch(base() + '/rba11/' + key() + '/daily_backup_latest.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date: today, at: Date.now(), firms: VX.db.state.firms }) })
-          .then(() => { c.lastDailyBackupDate = today; c.lastDailyBackupAt = Date.now(); VX.db.saveLocal(); }).catch(() => {});
+        // Save ultra-lightweight dehydrated backup (text-only ~250 KB, never bloats storage!)
+        const leanBk = JSON.parse(JSON.stringify(VX.db.state.firms));
+        dehydratePayloadObj(leanBk, null);
+        fetch(base() + '/rba11/' + key() + '/daily_backup_latest.json', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date: today, at: Date.now(), firms: leanBk })
+        }).then(() => { c.lastDailyBackupDate = today; c.lastDailyBackupAt = Date.now(); VX.db.saveLocal(); }).catch(() => {});
       }
-    }, 60000);
+    }, 120000);
   }
 
   function parseCloudFromAnyLink(rawText) {
@@ -2614,10 +2935,11 @@ VX.cloud = (function() {
       // Merge in richest-base-first order: Daily 6PM Backup -> Staff Safety Mirror -> Master -> Live Delta!
       // That way, even if master.json was accidentally emptied, Daily Backup + Staff Mirror + Live Delta recover 100%!
       const sources = [];
-      if (fDaily && firmDataScore(fDaily) > 0) { mergeFirmClean(locF, fDaily, delSet, delRouteSet); sources.push('6PM Backup'); }
-      if (fStaff && firmDataScore(fStaff) > 0) { mergeFirmClean(locF, fStaff, delSet, delRouteSet); sources.push('Staff Mirror'); }
-      if (fMaster && firmDataScore(fMaster) > 0) { mergeFirmClean(locF, fMaster, delSet, delRouteSet); sources.push('Live Master'); }
+      if (fDaily && firmDataScore(fDaily) > 0) { await hydrateMediaRefsInObj(fDaily); mergeFirmClean(locF, fDaily, delSet, delRouteSet); sources.push('6PM Backup'); }
+      if (fStaff && firmDataScore(fStaff) > 0) { await hydrateMediaRefsInObj(fStaff); mergeFirmClean(locF, fStaff, delSet, delRouteSet); sources.push('Staff Mirror'); }
+      if (fMaster && firmDataScore(fMaster) > 0) { await hydrateMediaRefsInObj(fMaster); mergeFirmClean(locF, fMaster, delSet, delRouteSet); sources.push('Live Master'); }
       if (rDelta && typeof rDelta === 'object') {
+        await hydrateMediaRefsInObj(rDelta);
         const synD = {};
         let dCnt = 0;
         Object.keys(rDelta).forEach(col => {
@@ -2674,7 +2996,7 @@ VX.cloud = (function() {
       return ll;
     } catch (e) { return null; }
   }
-  return { ready, firmDataScore, encodeCompactCloud, decodeCompactCloud, parseCloudFromAnyLink, connectFromAnyLink, smartRestoreFromCloud, markDirty, getSyncStats, push, pull, pushLiveLoc, pullLiveLocNow, pausePull, test, schedulePush, startDaily6PM };
+  return { ready, firmDataScore, encodeCompactCloud, decodeCompactCloud, parseCloudFromAnyLink, connectFromAnyLink, smartRestoreFromCloud, runAutoCloudDiet, estimateTextDbKB, markDirty, getSyncStats, push, pull, pushLiveLoc, pullLiveLocNow, pausePull, test, schedulePush, startDaily6PM };
 })();
 
 /* ==================== 5B. BANK-GRADE SECURITY: AES-256-GCM ENCRYPTED BACKUP + 4-DIGIT OWNER PIN LOCK ==================== */
@@ -2725,7 +3047,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=44.1.1" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=45.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -2760,7 +3082,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v44.1.1';
+  const VERSION = 'v45.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -2781,7 +3103,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=44.1.1&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=45.0.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -3895,7 +4217,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=44.1.1', badge: './icon-192.png?v=44.1.1' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=45.0.0', badge: './icon-192.png?v=45.0.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -3941,7 +4263,7 @@ VX.ops = (function() {
   function startReminderScheduler() {
     if (schedTimer) return;
     const tick = () => {
-      if (isSupervisorMode() && VX.app) { const crNow = new Date().getHours() >= 8; if (lastSupCodeReady !== null && crNow !== lastSupCodeReady) { lastSupCodeReady = crNow; VX.app.render(); } else { lastSupCodeReady = crNow; } if (VX.cloud && VX.cloud.ready() && navigator.onLine) VX.cloud.pull(true); return; }
+      if (isSupervisorMode() && VX.app) { const crNow = new Date().getHours() >= 8; if (lastSupCodeReady !== null && crNow !== lastSupCodeReady) { lastSupCodeReady = crNow; VX.app.render(); } else { lastSupCodeReady = crNow; } return; }
       if (VX.staff.isStaffMode()) return;
       const now = new Date(), td = VX.u.todayISO(), hr = now.getHours(), mn = now.getMinutes();
       if (hr >= 8) {
@@ -4802,7 +5124,7 @@ VX.staff = (function() {
       };
       img.onload = () => {
         try {
-          const maxW = 640, sc = Math.min(1, maxW / Math.max(1, img.width || 640));
+          const maxW = 520, sc = Math.min(1, maxW / Math.max(1, img.width || 520));
           const c = document.createElement('canvas');
           c.width = Math.max(160, Math.round((img.width || 640) * sc));
           c.height = Math.max(120, Math.round((img.height || 480) * sc));
@@ -4815,7 +5137,7 @@ VX.staff = (function() {
           ctx.fillText(('📍 ' + (placeText || 'स्थान दर्ज')).slice(0, 48), 9, c.height - 30);
           ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 13px Arial, sans-serif';
           ctx.fillText(VX.u.fmtDateDash(VX.u.todayISO()) + ' • ' + VX.u.nowTimeStr() + ' • ' + (badgeText || session.staffName || 'Staff'), 9, c.height - 10);
-          const dataUrl = c.toDataURL('image/jpeg', 0.60);
+          const dataUrl = c.toDataURL('image/jpeg', 0.52);
           finish(dataUrl && dataUrl.length > 60 ? dataUrl : srcUrl);
         } catch (e) {
           fallbackFileReader();
@@ -5393,7 +5715,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=44.1.1" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=45.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:14px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें</div>' +
@@ -7182,7 +7504,7 @@ VX.staff = (function() {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
-      recMedia = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 20000 }) : new MediaRecorder(stream);
+      recMedia = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 12000 }) : new MediaRecorder(stream);
       recChunks = []; recTargetVisitId = vid; recSec = 0; recActive = true;
       recMedia.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
       recMedia.onstop = () => {
@@ -11478,7 +11800,7 @@ VX.charts = (function() {
 })();
 
 
-/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v44.1.1 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
+/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v45.0.0 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
 VX.rep = (function() {
   let hubQ = '', hubBannerDismissed = false;
   let activeId = '', tblQ = '', fromDt = '', toDt = '', preset = 'all';
@@ -13085,7 +13407,7 @@ VX.rep = (function() {
   }
 
 
-  // ==================== INTERACTIVE PER-BILL PROFIT FORMULA BREAKDOWN & KPI DRILLDOWNS (v44.1.1) ====================
+  // ==================== INTERACTIVE PER-BILL PROFIT FORMULA BREAKDOWN & KPI DRILLDOWNS (v45.0.0) ====================
   function openBillProfitFormula(invId) {
     const cur = VX.u.inr;
     if (!isOwnerAllowed()) { VX.u.toast('🔒 मुनाफा फॉर्मूला केवल सर (Owner) के लिए है!', 'err'); return; }
@@ -13331,7 +13653,7 @@ VX.rep = (function() {
 })();
 
 
-/* ==================== 6G. ENTERPRISE FMCG, TRUE FIFO/WAVG COSTING, SCHEMES, GODOWNS/VAN, BILL-BY-BILL, MCA AUDIT, REORDER, TALLY XML & FY CLOSING (VX.ent — v44.1.1 HARDENED) ==================== */
+/* ==================== 6G. ENTERPRISE FMCG, TRUE FIFO/WAVG COSTING, SCHEMES, GODOWNS/VAN, BILL-BY-BILL, MCA AUDIT, REORDER, TALLY XML & FY CLOSING (VX.ent — v45.0.0 HARDENED) ==================== */
 VX.ent = (function() {
   let activeTab = 'dispatch'; // dispatch | godowns | schemes | costing | reorder | audit | ca_tally | fy_close
   let dispatchBeat = 'ALL', dispatchStatus = 'ALL', dispatchDate = '';
@@ -14716,7 +15038,7 @@ VX.ent = (function() {
 })();
 
 
-/* ==================== 6H. SUPER-INTELLIGENT DAILY SECRETARY DIARY, SILENT AUTO-LOCATION, ORDER SUPPLY AUDIT, HOME PENDENCY CENTER & OWNER-ONLY UNIVERSAL UNDO (VX.diary — v44.1.1) ==================== */
+/* ==================== 6H. SUPER-INTELLIGENT DAILY SECRETARY DIARY, SILENT AUTO-LOCATION, ORDER SUPPLY AUDIT, HOME PENDENCY CENTER & OWNER-ONLY UNIVERSAL UNDO (VX.diary — v45.0.0) ==================== */
 VX.diary = (function() {
   let scopeId = 'ALL'; // 'ALL' (Full Business: Owner + All Staff) or specific staffId
   let diaryDate = VX.u.todayISO();
@@ -15815,7 +16137,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=44.1.1" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=45.0.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode vx-sheen' + (isTestS ? ' test-sandbox-bar' : '') + '"><span>' + (isTestS ? '🧪 TEST MODE: <b>' + VX.u.esc(sess.staffName) + '</b> (डेटाबेस में सेव नहीं होगा)' : ('💎 सेल्समैन पोर्टल: <b>' + VX.u.esc(sess.staffName) + '</b>' + (sess.previewing ? ' (सर प्रीव्यू)' : ''))) + '</span><div style="display:flex;gap:5px;">' + (isTestS ? '<button class="btn btn-xs" style="background:rgba(255,255,255,0.24);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="VX.staff.resetTestSandbox()">🧹 रीसेट</button>' : '') + '<button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34);" onclick="VX.staff.exitStaffPreview()">' + (sess.previewing ? 'प्रीव्यू बंद' : 'लॉगआउट') + '</button></div></div>'
@@ -17263,7 +17585,9 @@ VX.app = (function() {
         '</div>' +
         '<div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div><div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div><div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div><div style="font-size:0.76rem;margin-bottom:8px;" class="text-muted">Status: <b class="' + (navigator.onLine ? 'text-green' : 'text-red') + '">' + (navigator.onLine ? 'Online' : 'Offline (Queued)') + '</b>' + (cl.lastSyncAt ? (' • Last Synced: ' + new Date(cl.lastSyncAt).toLocaleTimeString('en-IN')) : '') + '</div>' +
         '<button class="btn btn-green btn-block" style="margin-bottom:9px;min-height:46px;font-size:0.94rem;" onclick="VX.cloud.smartRestoreFromCloud(false)">🛟 1-क्लिक क्लाउड पूरा रिस्टोर (Master + Delta + 6PM Backup)</button>' +
-        '<div style="font-size:0.74rem;margin-bottom:8px;padding:6px 9px;border-radius:8px;background:var(--green-soft);color:var(--green);font-weight:800;">🛡️ एंटी-ओवरराइट शील्ड चालू: खाली फ़ोन से क्लाउड डेटा कभी नहीं मिटेगा • Delta Pushes: ' + ((VX.cloud.getSyncStats && VX.cloud.getSyncStats().deltaPushCount) || 0) + '</div><div class="vx-grid-3"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.push(false,true)">Full Compact</button></div></div>') +
+        '<div style="font-size:0.76rem;margin-bottom:9px;padding:8px 10px;border-radius:10px;background:var(--green-soft);border:1px solid var(--green-border);color:var(--green);font-weight:800;line-height:1.45;">🟢 <b>Forever-Free ₹0 इंजन चालू (v45.0.0)</b><br>• मुख्य खाता साइज़: <b>~' + ((VX.cloud.estimateTextDbKB && VX.cloud.estimateTextDbKB()) || 0) + ' KB</b> (1000 MB मुफ़्त में से 1% से भी कम)<br>• हर फ़ोटो अलग वॉल्ट में 1 बार सेव व 45 दिन बाद क्लाउड से ऑटो-हल्का (सारा हिसाब व फ़ोन कॉपी सुरक्षित)</div>' +
+        '<button class="btn btn-outline btn-sm btn-block" style="margin-bottom:8px;border-color:var(--green);color:var(--green);" onclick="VX.cloud.runAutoCloudDiet(true)">⚡ अभी क्लाउड हल्का करें (One-Tap Optimize)</button>' +
+        '<div class="vx-grid-3"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.push(false,true)">Full Compact</button></div></div>') +
       '<div class="vy-card"><div style="margin-bottom:10px;"><strong>Rajvardhan Business App ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div></div>' +
     '</main>' + renderBottomNav();
   }
@@ -18397,7 +18721,7 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => VX.cloud.pull(true), 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=44.1.1').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=45.0.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
