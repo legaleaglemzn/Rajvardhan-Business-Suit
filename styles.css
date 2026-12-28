@@ -5474,3 +5474,161 @@ html.vx-anim-paused *, html.vx-anim-paused *::before, html.vx-anim-paused *::aft
   animation: vxBadgeBreathe47 2.2s ease-in-out infinite !important;
   will-change: transform !important;
 }
+
+/* ==================== v48.0.0 — NEXT-GEN 2028 KINETIC FOREGROUND ANIMATION ENGINE (100% VISIBLE ON OWNER + SALESMAN!) ==================== */
+.vx-fg-canvas {
+  position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
+  pointer-events: none !important; z-index: 42 !important;
+}
+html.vx-anim-paused .vx-fg-canvas { display: none !important; }
+@media print { .vx-fg-canvas { display: none !important; } }
+
+@property --vx-ang {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes vxOrbitBorder48 {
+  0%   { --vx-ang: 0deg; }
+  100% { --vx-ang: 360deg; }
+}
+.pend-home-card,
+.s1-beat-hero,
+.staff-portal-hero,
+.gst-hero,
+.cmd-hero-bar,
+.live-radar-card,
+.staff-today-idx,
+.shop-inside-frame,
+.active-shop-cockpit,
+.mn-acc-card.open,
+.vy-kpi-card {
+  position: relative !important;
+  overflow: hidden !important;
+  border: 2px solid transparent !important;
+  background-clip: padding-box, border-box !important;
+  background-origin: padding-box, border-box !important;
+}
+.pend-home-card,
+.vy-kpi-card,
+.mn-acc-card.open {
+  background-image:
+    linear-gradient(155deg, rgba(255,255,255,0.92), rgba(242,248,255,0.88)),
+    conic-gradient(from var(--vx-ang), #0ea5e9, #10b981, #818cf8, #06b6d4, #0ea5e9) !important;
+  animation: vxOrbitBorder48 4.2s linear infinite !important;
+}
+.vx-dark .pend-home-card,
+.vx-dark .vy-kpi-card,
+.vx-dark .mn-acc-card.open {
+  background-image:
+    linear-gradient(155deg, rgba(18,32,60,0.94), rgba(11,22,44,0.92)),
+    conic-gradient(from var(--vx-ang), #38bdf8, #34d399, #a78bfa, #22d3ee, #38bdf8) !important;
+  animation: vxOrbitBorder48 4.2s linear infinite !important;
+}
+
+@keyframes vxHeroBreath2028 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(0, -4px, 0) scale(1.022); }
+}
+.s1-beat-hero,
+.staff-portal-hero,
+.gst-hero,
+.cmd-hero-bar,
+.live-radar-card,
+.staff-today-idx,
+.sup-code-card,
+.po-hero-card,
+.s3-shop-hero,
+.active-shop-cockpit {
+  animation: vxHeroBreath2028 2.9s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+
+@keyframes vxPrismSweep48 {
+  0%, 28% { transform: translate3d(-155%, 0, 0) skewX(-24deg); }
+  100%    { transform: translate3d(295%, 0, 0) skewX(-24deg); }
+}
+.vx-sheen::after,
+.vy-kpi-card::after,
+.vy-card::after,
+.mn-acc-card::after,
+.mn-q-tile::after,
+.cmd-drill-tile::after,
+.s3-act-tile::after,
+.asc-tile::after,
+.s1-beat-hero::after,
+.staff-portal-hero::after,
+.gst-hero::after,
+.live-radar-card::after,
+.pend-home-card::after {
+  content: "" !important; position: absolute !important; top: 0 !important; left: 0 !important;
+  width: 46% !important; height: 100% !important; pointer-events: none !important; z-index: 2 !important;
+  background: linear-gradient(108deg, rgba(14,165,233,0) 0%, rgba(14,165,233,0.18) 28%, rgba(56,189,248,0.34) 48%, rgba(16,185,129,0.22) 68%, rgba(16,185,129,0) 100%) !important;
+  transform: translate3d(-155%, 0, 0) skewX(-24deg) !important;
+  animation: vxPrismSweep48 3.6s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+.vy-card, .mn-acc-card, .mn-q-tile { position: relative; overflow: hidden; }
+.mn-acc-card:nth-of-type(2)::after { animation-delay: 0.6s !important; }
+.mn-acc-card:nth-of-type(3)::after { animation-delay: 1.2s !important; }
+.mn-acc-card:nth-of-type(4)::after { animation-delay: 1.8s !important; }
+.mn-acc-card:nth-of-type(5)::after { animation-delay: 2.4s !important; }
+
+@keyframes vxCtaBreath2028 {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.036); }
+}
+.vx-breathe-soft,
+.s2-confirm-btn,
+.s3-co-btn,
+.sm-giant-btn,
+.s2-cam-dropzone,
+.s3-due-pressure-bar .btn-green {
+  animation: vxCtaBreath2028 2.1s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+@keyframes vxFabLevitate2028 {
+  0%, 100% { transform: translateX(-50%) translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translateX(-50%) translate3d(0, -7px, 0) scale(1.055); }
+}
+.vy-fab {
+  animation: vxFabLevitate2028 2.3s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+
+@keyframes vxIconBob48 {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50%      { transform: translate3d(0, -5px, 0) rotate(-3deg); }
+}
+.vy-ql-ico, .mn-q-ico, .s3-at-plus, .at-ic, .s2-cam-ico, .mn-acc-ico {
+  animation: vxIconBob48 2.5s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+@keyframes vxNumPop48 {
+  0%   { opacity: 0.2; transform: translate3d(0, 8px, 0) scale(0.84); }
+  70%  { opacity: 1;   transform: translate3d(0, -2px, 0) scale(1.07); }
+  100% { opacity: 1;   transform: translate3d(0, 0, 0) scale(1); }
+}
+.vx-num-pop { animation: vxNumPop48 0.48s cubic-bezier(0.22, 1, 0.36, 1) both !important; }
+
+@keyframes vxNavGlow48 {
+  0%, 100% { transform: translateY(-1px) scale(1); }
+  50%      { transform: translateY(-4px) scale(1.12); }
+}
+.vy-bnav-btn.active .bnav-ico-wrap {
+  animation: vxNavGlow48 2.0s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+
+@keyframes vxWaterfall48 {
+  0%   { opacity: 0; transform: perspective(700px) rotateX(-9deg) translate3d(0, 22px, 0) scale(0.95); }
+  70%  { opacity: 1; transform: perspective(700px) rotateX(1deg) translate3d(0, -2px, 0) scale(1.008); }
+  100% { opacity: 1; transform: perspective(700px) rotateX(0deg) translate3d(0, 0, 0) scale(1); }
+}
+.vx-petal-in > * {
+  animation: vxWaterfall48 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.vx-petal-in > *:nth-child(2) { animation-delay: 0.05s; }
+.vx-petal-in > *:nth-child(3) { animation-delay: 0.10s; }
+.vx-petal-in > *:nth-child(4) { animation-delay: 0.15s; }
+.vx-petal-in > *:nth-child(5) { animation-delay: 0.20s; }
