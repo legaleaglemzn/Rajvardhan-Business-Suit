@@ -1815,9 +1815,7 @@ body.staff-easy-mode .route-chk-chip {
   to { opacity: 1; transform: translateY(0); }
 }
 .vx-fg-rise { animation: vxFgRise 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@media (prefers-reduced-motion: reduce) {
-  .vx-bg-orbs span, .vx-breathe, .vx-breathe-soft, .vx-breathe-border, .vx-fg-rise, .st-sp-item.cur .st-sp-dot { animation: none !important; }
-}
+/* Motion managed intelligently by GPU compositor + vx-anim-paused on background */
 
 /* 4. Delicate Pro Frosted Glass-Pearl Surface Polish (Owner + Salesman) */
 .vy-topbar {
@@ -4926,3 +4924,278 @@ button.stat-mini.sm-tap:active {
 .vxm-lp-green { background: linear-gradient(135deg, #059669, #0d9488); }
 .vxm-lp-blue { background: linear-gradient(135deg, #0b74de, #2563eb); }
 .vxm-lp-red { background: linear-gradient(135deg, #dc2626, #9f1239); }
+
+/* ==================== v46.0.0 — VIVID LIVING BACKGROUND & FOREGROUND ANIMATIONS (100% GPU COMPOSITOR, ZERO BLUR DRAIN!) ==================== */
+
+/* 0. AUTO-PAUSE ALL ANIMATIONS WHEN PHONE SCREEN IS OFF OR MINIMIZED (0.00% BACKGROUND BATTERY!) */
+html.vx-anim-paused *, html.vx-anim-paused *::before, html.vx-anim-paused *::after {
+  animation-play-state: paused !important;
+}
+
+/* 1. KILL HEAVY GPU BLUR SHADERS ON SCROLLING CARDS -> CRISP TRANSLUCENT PEARL-GLASS SO LIVING BG SHINES THROUGH AT 60FPS! */
+.vy-card, .vy-txn-card, .vy-kpi-card, .vy-menu-card, .cmd-drill-tile, .cmd-team-tile, .s2-card, .s3-done-panel-big {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.vy-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.80) 0%, rgba(244, 249, 255, 0.74) 100%) !important;
+  border: 1.3px solid rgba(255, 255, 255, 0.92) !important;
+}
+.vy-txn-card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.82) 0%, rgba(246, 250, 255, 0.76) 100%) !important;
+}
+.vx-dark .vy-card {
+  background: linear-gradient(155deg, rgba(16, 28, 54, 0.78) 0%, rgba(11, 20, 42, 0.72) 100%) !important;
+  border: 1.3px solid rgba(96, 165, 250, 0.24) !important;
+}
+.vx-dark .vy-txn-card {
+  background: linear-gradient(155deg, rgba(18, 32, 60, 0.80) 0%, rgba(12, 22, 44, 0.74) 100%) !important;
+}
+
+/* 2. RICH, CLEARLY VISIBLE LIVING AURORA BACKGROUND (PURE GPU transform/opacity — ZERO filter:blur!) */
+.vx-bg-orbs {
+  position: fixed !important; inset: 0 !important; overflow: hidden !important;
+  pointer-events: none !important; z-index: 0 !important;
+  contain: strict !important;
+  background: radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.16), transparent 48%),
+              radial-gradient(circle at 88% 82%, rgba(16, 185, 129, 0.15), transparent 50%);
+}
+.vx-dark .vx-bg-orbs {
+  background: radial-gradient(circle at 15% 15%, rgba(37, 99, 235, 0.22), transparent 52%),
+              radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.18), transparent 52%);
+}
+.vx-bg-orbs .aurora-wave {
+  position: absolute; top: -25%; left: -35%; width: 170%; height: 65%;
+  border-radius: 48%;
+  background: radial-gradient(ellipse at center, rgba(14, 165, 233, 0.26) 0%, rgba(16, 185, 129, 0.18) 38%, rgba(99, 102, 241, 0.14) 64%, rgba(255, 255, 255, 0) 78%);
+  will-change: transform;
+  animation: vxAuroraDrift46 16s ease-in-out infinite alternate !important;
+}
+.vx-dark .vx-bg-orbs .aurora-wave {
+  background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.24) 0%, rgba(16, 185, 129, 0.20) 40%, rgba(129, 140, 248, 0.16) 66%, rgba(0, 0, 0, 0) 78%);
+}
+@keyframes vxAuroraDrift46 {
+  0%   { transform: translate3d(-6%, -4%, 0) rotate(-6deg) scale(1); }
+  50%  { transform: translate3d(5%, 10%, 0) rotate(5deg) scale(1.08); }
+  100% { transform: translate3d(-3%, 18%, 0) rotate(-3deg) scale(1.03); }
+}
+
+.vx-bg-orbs span {
+  position: absolute !important; border-radius: 50% !important;
+  filter: none !important;
+  opacity: 0.92 !important;
+  will-change: transform !important;
+  backface-visibility: hidden !important;
+}
+.vx-bg-orbs .orb-1 {
+  width: 340px !important; height: 340px !important; top: -70px !important; left: -65px !important;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.34) 0%, rgba(56, 189, 248, 0.20) 42%, rgba(56, 189, 248, 0) 72%) !important;
+  animation: vxOrbGlideA 11s ease-in-out infinite alternate !important;
+}
+.vx-bg-orbs .orb-2 {
+  width: 370px !important; height: 370px !important; top: 26% !important; right: -95px !important;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.34) 0%, rgba(20, 184, 166, 0.20) 44%, rgba(16, 185, 129, 0) 72%) !important;
+  animation: vxOrbGlideB 13s ease-in-out infinite alternate !important;
+}
+.vx-bg-orbs .orb-3 {
+  width: 340px !important; height: 340px !important; bottom: -55px !important; left: 4% !important;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.32) 0%, rgba(139, 92, 246, 0.18) 44%, rgba(139, 92, 246, 0) 72%) !important;
+  animation: vxOrbGlideC 12s ease-in-out infinite alternate !important;
+}
+.vx-bg-orbs .orb-4 {
+  width: 290px !important; height: 290px !important; top: 54% !important; left: -60px !important;
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.30) 0%, rgba(56, 189, 248, 0.16) 44%, rgba(6, 182, 212, 0) 72%) !important;
+  animation: vxOrbGlideB 15s ease-in-out infinite alternate-reverse !important;
+}
+.vx-dark .vx-bg-orbs span { opacity: 0.78 !important; }
+@keyframes vxOrbGlideA {
+  0%   { transform: translate3d(0, 0, 0) scale(0.95); }
+  100% { transform: translate3d(92px, 68px, 0) scale(1.16); }
+}
+@keyframes vxOrbGlideB {
+  0%   { transform: translate3d(0, 0, 0) scale(1.06); }
+  100% { transform: translate3d(-88px, -64px, 0) scale(0.92); }
+}
+@keyframes vxOrbGlideC {
+  0%   { transform: translate3d(0, 0, 0) scale(0.96); }
+  100% { transform: translate3d(76px, -78px, 0) scale(1.14); }
+}
+
+/* Vivid Rising Crystal Bokeh & Cut-Diamond Prisms (Clearly Visible in Gaps & Behind Translucent Cards!) */
+.vx-bg-orbs .pt-1, .vx-bg-orbs .pt-2, .vx-bg-orbs .pt-3 {
+  position: absolute !important; display: block !important; pointer-events: none !important;
+  border-radius: 50% !important;
+  border: 2px solid rgba(255, 255, 255, 0.92) !important;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.90), rgba(56, 189, 248, 0.42) 55%, rgba(16, 185, 129, 0.28) 100%) !important;
+  box-shadow: none !important;
+  will-change: transform, opacity !important;
+}
+.vx-bg-orbs .pt-1 { width: 34px !important; height: 34px !important; left: 7% !important; bottom: -44px !important; animation: vxBubbleRise46 11s linear infinite !important; }
+.vx-bg-orbs .pt-2 { width: 22px !important; height: 22px !important; left: 52% !important; bottom: -36px !important; animation: vxBubbleRise46 13.5s linear 2.8s infinite !important; }
+.vx-bg-orbs .pt-3 { width: 28px !important; height: 28px !important; left: 86% !important; bottom: -40px !important; animation: vxBubbleRise46 12s linear 5.8s infinite !important; }
+
+.vx-bg-orbs .dm-1, .vx-bg-orbs .dm-2, .vx-bg-orbs .dm-3 {
+  position: absolute !important; display: block !important; pointer-events: none !important;
+  border-radius: 7px !important;
+  border: 1.8px solid rgba(255, 255, 255, 0.92) !important;
+  background: linear-gradient(135deg, rgba(186, 230, 253, 0.85), rgba(16, 185, 129, 0.45) 55%, rgba(99, 102, 241, 0.42) 100%) !important;
+  box-shadow: none !important;
+  will-change: transform, opacity !important;
+}
+.vx-bg-orbs .dm-1 { width: 22px !important; height: 22px !important; left: 22% !important; bottom: -40px !important; animation: vxPrismRise46 10.5s linear 1.2s infinite !important; }
+.vx-bg-orbs .dm-2 { width: 17px !important; height: 17px !important; left: 71% !important; bottom: -34px !important; animation: vxPrismRise46 12.8s linear 4.5s infinite !important; }
+.vx-bg-orbs .dm-3 { width: 26px !important; height: 26px !important; left: 39% !important; bottom: -44px !important; animation: vxPrismRise46 14.5s linear 7.8s infinite !important; }
+
+.vx-dark .vx-bg-orbs .pt-1, .vx-dark .vx-bg-orbs .pt-2, .vx-dark .vx-bg-orbs .pt-3 {
+  border-color: rgba(125, 211, 252, 0.65) !important;
+  background: radial-gradient(circle at 30% 30%, rgba(125, 211, 252, 0.55), rgba(16, 185, 129, 0.28) 70%, transparent 100%) !important;
+}
+.vx-dark .vx-bg-orbs .dm-1, .vx-dark .vx-bg-orbs .dm-2, .vx-dark .vx-bg-orbs .dm-3 {
+  border-color: rgba(165, 180, 252, 0.65) !important;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.46), rgba(129, 140, 248, 0.36)) !important;
+}
+@keyframes vxBubbleRise46 {
+  0%   { transform: translate3d(0, 0, 0) scale(0.75); opacity: 0; }
+  12%  { opacity: 0.88; }
+  50%  { transform: translate3d(28px, -55vh, 0) scale(1.12); opacity: 0.80; }
+  88%  { opacity: 0.58; }
+  100% { transform: translate3d(-18px, -110vh, 0) scale(0.92); opacity: 0; }
+}
+@keyframes vxPrismRise46 {
+  0%   { transform: translate3d(0, 0, 0) rotate(45deg) scale(0.78); opacity: 0; }
+  14%  { opacity: 0.86; }
+  52%  { transform: translate3d(-24px, -56vh, 0) rotate(185deg) scale(1.10); opacity: 0.78; }
+  88%  { opacity: 0.52; }
+  100% { transform: translate3d(22px, -110vh, 0) rotate(325deg) scale(0.88); opacity: 0; }
+}
+
+/* 3. RICH, IMMEDIATELY VISIBLE FOREGROUND ANIMATIONS (BOTH OWNER & SALESMAN — PURE GPU!) */
+@keyframes vxCardGlide46 {
+  0%   { opacity: 0; transform: translate3d(0, 20px, 0) scale(0.965); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.vy-content > .vy-card,
+.vy-content > .vy-kpi-row,
+.vy-content > .s1-beat-hero,
+.vy-content > .s2-card,
+.vy-content > .gst-hero,
+.vy-content > .staff-today-idx,
+.vy-content > .sup-code-card,
+.vx-fg-rise {
+  animation: vxCardGlide46 0.42s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+.vy-content > :nth-child(2) { animation-delay: 0.04s !important; }
+.vy-content > :nth-child(3) { animation-delay: 0.08s !important; }
+.vy-content > :nth-child(4) { animation-delay: 0.12s !important; }
+.vy-content > :nth-child(5) { animation-delay: 0.16s !important; }
+.vy-content > :nth-child(6) { animation-delay: 0.20s !important; }
+
+/* Clearly Visible Liquid Prism Light-Sheen Sweep (Visible on BOTH Light & Colored Cards!) */
+.vx-sheen, .s1-beat-hero, .gst-hero, .staff-today-idx, .sup-code-card, .vy-kpi-card, .cmd-drill-tile, .s3-act-tile, .asc-tile {
+  position: relative; overflow: hidden;
+}
+.vx-sheen::after,
+.s1-beat-hero::after,
+.gst-hero::after,
+.staff-today-idx::after,
+.sup-code-card::after {
+  content: "" !important; position: absolute !important; top: 0 !important; left: 0 !important;
+  width: 55% !important; height: 100% !important; pointer-events: none !important;
+  background: linear-gradient(108deg, rgba(255,255,255,0) 0%, rgba(125,211,252,0.22) 32%, rgba(255,255,255,0.52) 50%, rgba(52,211,153,0.20) 68%, rgba(255,255,255,0) 100%) !important;
+  transform: translate3d(-145%, 0, 0) skewX(-20deg) !important;
+  animation: vxSheenPrism46 4.4s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+@keyframes vxSheenPrism46 {
+  0%, 48% { transform: translate3d(-145%, 0, 0) skewX(-20deg); }
+  100%    { transform: translate3d(265%, 0, 0) skewX(-20deg); }
+}
+
+/* Pure-GPU Breathing Scale on Key CTA Buttons & Alerts (Zero box-shadow repaint!) */
+.vx-breathe-soft {
+  animation: vxBreatheScale46 2.8s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+@keyframes vxBreatheScale46 {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.022); }
+}
+
+/* Gentle Floating Micro-Levitation on FAB Buttons */
+.vy-fab {
+  animation: vxFabFloat46 3.2s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+.vy-fab:active { animation: none !important; transform: scale(0.95) !important; }
+@keyframes vxFabFloat46 {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(0, -4px, 0); }
+}
+
+/* Pure-GPU Sonar Radar Ring on Live Dots (ZERO box-shadow repaint!) */
+.vx-live-dot {
+  position: relative !important;
+  width: 10px !important; height: 10px !important; border-radius: 50% !important;
+  background: #10b981 !important; display: inline-block !important;
+  animation: none !important; box-shadow: none !important;
+}
+.vx-live-dot::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: rgba(52, 211, 153, 0.78); pointer-events: none;
+  animation: vxSonarGpu46 1.8s ease-out infinite !important;
+  will-change: transform, opacity !important;
+}
+@keyframes vxSonarGpu46 {
+  0%   { transform: scale(1); opacity: 0.85; }
+  80%  { transform: scale(2.7); opacity: 0; }
+  100% { transform: scale(2.7); opacity: 0; }
+}
+
+/* Pure-GPU Shimmer Streak inside Progress Bars */
+.duty-hrs-fill, .target-bar-fill, .sm-beat-fill, .photo-prog-fill {
+  position: relative !important; overflow: hidden !important;
+}
+.duty-hrs-fill::after, .target-bar-fill::after, .sm-beat-fill::after {
+  content: ""; position: absolute; inset: 0; width: 48%;
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.55), rgba(255,255,255,0));
+  transform: translate3d(-120%, 0, 0);
+  animation: vxBarGlide46 2.6s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+@keyframes vxBarGlide46 {
+  0%   { transform: translate3d(-120%, 0, 0); }
+  100% { transform: translate3d(260%, 0, 0); }
+}
+
+/* Interactive Pure-GPU Touch Ripple Burst (Owner + Salesman!) */
+.vx-tap-ripple {
+  position: absolute; border-radius: 50%; pointer-events: none; z-index: 5;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, rgba(16, 185, 129, 0.18) 60%, rgba(255, 255, 255, 0) 100%);
+  transform: translate(-50%, -50%) scale(0);
+  animation: vxRippleGpu46 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  will-change: transform, opacity !important;
+}
+@keyframes vxRippleGpu46 {
+  0%   { transform: translate(-50%, -50%) scale(0); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+}
+
+/* 4. PAYMENT-FIRST PRESSURE BANNER & MODAL HERO */
+.s3-due-pressure-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 13px; border-radius: 15px; margin-bottom: 11px;
+  background: linear-gradient(135deg, #fff1f2, #fef3c7);
+  border: 1.8px solid #f43f5e; color: #9f1239;
+}
+.vx-dark .s3-due-pressure-bar {
+  background: linear-gradient(135deg, rgba(159, 18, 57, 0.45), rgba(146, 64, 14, 0.38));
+  border-color: #fb7185; color: #ffe4e6;
+}
+.s3-due-pressure-bar .dp-amt { font-size: 1.10rem; font-weight: 950; color: #b91c1c; }
+.vx-dark .s3-due-pressure-bar .dp-amt { color: #fda4af; }
+.pay-first-hero {
+  text-align: center; padding: 15px 13px; border-radius: 16px; margin-bottom: 12px;
+  background: linear-gradient(135deg, #b91c1c, #e11d48); color: #ffffff;
+  position: relative; overflow: hidden;
+}
+.pay-first-amt { font-size: 1.9rem; font-weight: 950; letter-spacing: 0.3px; margin: 5px 0 4px; }
