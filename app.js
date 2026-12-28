@@ -1293,6 +1293,7 @@ VX.cam = (function() {
     if (tEl) tEl.textContent = title || (facing === 'user' ? '🤳 फ्रंट सेल्फी कैमरा' : '1-क्लिक लाइव कैमरा');
     updateCamLabels();
     ov.classList.add('open');
+    if (VX.app && VX.app.armBackTrap) VX.app.armBackTrap(true);
     startVideo();
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' && isOpen()) close(); });
@@ -1388,9 +1389,24 @@ VX.mdm = (function() {
 })();
 
 VX.fx = (function() {
-  let bound = false, rafId = 0, lastFrame = 0, tSec = 0;
+  let bound = false, rafId = 0, lastFrame = 0, tSec = 0, scrollVel = 0, lastScrollY = 0;
   let bgCv = null, bgCtx = null, fgCv = null, fgCtx = null, W = 0, H = 0;
-  const ripples = [];
+  const bgCrystals = [], fgMotes = [], ripples = [];
+
+  const PAL_LIGHT = [
+    [14, 165, 233],  // Electric Sky Cyan
+    [16, 185, 129],  // Crystal Emerald
+    [99, 102, 241],  // Quantum Indigo
+    [6, 182, 212],   // Glacial Aqua
+    [236, 72, 153]   // Rose Petal Pearl
+  ];
+  const PAL_DARK = [
+    [56, 189, 248],
+    [52, 211, 153],
+    [129, 140, 248],
+    [34, 211, 238],
+    [244, 114, 182]
+  ];
 
   function resizeCanvases() {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -1408,94 +1424,216 @@ VX.fx = (function() {
     }
   }
 
-  function spawnTouchHalo(x, y) {
-    ripples.push({ kind: 'halo', x, y, r: 8, maxR: 58, life: 1, w: 1.8 });
-    ripples.push({ kind: 'halo', x, y, r: 2, maxR: 34, life: 0.9, w: 1.1 });
-    for (let i = 0; i < 6; i++) {
-      const ang = (Math.PI * 2 * i) / 6 + (Math.random() * 0.25);
-      const spd = 1.1 + Math.random() * 1.4;
-      ripples.push({ kind: 'glint', x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 1.8 + Math.random() * 1.2, life: 1 });
+  function seedParticles() {
+    bgCrystals.length = 0;
+    for (let i = 0; i < 14; i++) {
+      bgCrystals.push({
+        x: Math.random() * (W || 400),
+        y: Math.random() * (H || 840),
+        sz: 9 + Math.random() * 14,
+        vy: -(0.28 + Math.random() * 0.45),
+        vx: (Math.random() - 0.5) * 0.25,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.022,
+        ph: Math.random() * Math.PI * 2,
+        ci: i % 5,
+        shape: i % 2
+      });
     }
-    if (ripples.length > 54) ripples.splice(0, ripples.length - 54);
+    fgMotes.length = 0;
+    for (let i = 0; i < 22; i++) {
+      fgMotes.push({
+        x: Math.random() * (W || 400),
+        y: Math.random() * (H || 840),
+        r: 2.0 + Math.random() * 2.8,
+        vx: (Math.random() - 0.5) * 0.36,
+        vy: -(0.32 + Math.random() * 0.58),
+        ph: Math.random() * Math.PI * 2,
+        ci: i % 5,
+        star: i % 2 === 0
+      });
+    }
   }
 
-  function drawSilkRibbons(c, isDark) {
+  function spawnTouchHalo(x, y) {
+    ripples.push({ kind: 'halo', x, y, r: 6, maxR: 72, life: 1, w: 2.4, ci: Math.floor(Math.random() * 5) });
+    ripples.push({ kind: 'halo', x, y, r: 2, maxR: 44, life: 0.92, w: 1.5, ci: 1 });
+    for (let i = 0; i < 10; i++) {
+      const ang = (Math.PI * 2 * i) / 10 + (Math.random() * 0.25);
+      const spd = 1.6 + Math.random() * 2.4;
+      ripples.push({ kind: 'glint', x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 2.1 + Math.random() * 1.8, life: 1, ci: i % 5 });
+    }
+    if (ripples.length > 84) ripples.splice(0, ripples.length - 84);
+  }
+
+  function drawStar4(c, x, y, r) {
+    c.beginPath();
+    c.moveTo(x, y - r * 2.4);
+    c.quadraticCurveTo(x, y, x + r * 2.4, y);
+    c.quadraticCurveTo(x, y, x, y + r * 2.4);
+    c.quadraticCurveTo(x, y, x - r * 2.4, y);
+    c.quadraticCurveTo(x, y, x, y - r * 2.4);
+    c.fill();
+  }
+
+  function drawBg2057(c, isDark) {
     c.clearRect(0, 0, W, H);
+    const pal = isDark ? PAL_DARK : PAL_LIGHT;
+
+    // 1. Subtle 2057 Spatial Perspective Glass Lattice (Depth Field)
+    c.save();
+    c.strokeStyle = isDark ? 'rgba(56,189,248,0.065)' : 'rgba(14,165,233,0.065)';
+    c.lineWidth = 1;
+    const gridGap = 54, driftY = (tSec * 14) % gridGap;
+    for (let y = driftY - gridGap; y < H + gridGap; y += gridGap) {
+      c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+    }
+    const driftX = (Math.sin(tSec * 0.22) * 18);
+    for (let x = -gridGap; x < W + gridGap; x += gridGap) {
+      c.beginPath(); c.moveTo(x + driftX, 0); c.lineTo(x + driftX, H); c.stroke();
+    }
+    c.restore();
+
+    // 2. Four Volumetric Silk-Plasma Aurora Ribbons with Specular Crest Filaments
     const ribbons = isDark
       ? [
-          { yBase: H * 0.22, amp: 34, freq: 0.0042, spd: 0.55, thick: 84, c1: 'rgba(56,189,248,0.16)', c2: 'rgba(16,185,129,0.10)', line: 'rgba(125,211,252,0.28)' },
-          { yBase: H * 0.56, amp: 42, freq: 0.0034, spd: -0.44, thick: 96, c1: 'rgba(99,102,241,0.15)', c2: 'rgba(56,189,248,0.09)', line: 'rgba(165,180,252,0.24)' },
-          { yBase: H * 0.84, amp: 28, freq: 0.0050, spd: 0.38, thick: 74, c1: 'rgba(20,184,166,0.15)', c2: 'rgba(139,92,246,0.09)', line: 'rgba(94,234,212,0.24)' }
+          { yB: H * 0.16, amp: 38, fq: 0.0044, sp: 0.68, th: 96, c1: 'rgba(56,189,248,0.24)', c2: 'rgba(16,185,129,0.16)', ln: 'rgba(125,211,252,0.44)' },
+          { yB: H * 0.44, amp: 46, fq: 0.0036, sp: -0.54, th: 110, c1: 'rgba(129,140,248,0.22)', c2: 'rgba(56,189,248,0.14)', ln: 'rgba(165,180,252,0.38)' },
+          { yB: H * 0.72, amp: 34, fq: 0.0048, sp: 0.48, th: 92, c1: 'rgba(20,184,166,0.22)', c2: 'rgba(168,85,247,0.14)', ln: 'rgba(94,234,212,0.40)' },
+          { yB: H * 0.92, amp: 28, fq: 0.0052, sp: -0.40, th: 78, c1: 'rgba(244,114,182,0.16)', c2: 'rgba(56,189,248,0.12)', ln: 'rgba(251,207,232,0.32)' }
         ]
       : [
-          { yBase: H * 0.20, amp: 32, freq: 0.0042, spd: 0.50, thick: 88, c1: 'rgba(14,165,233,0.13)', c2: 'rgba(16,185,129,0.08)', line: 'rgba(255,255,255,0.72)' },
-          { yBase: H * 0.55, amp: 40, freq: 0.0034, spd: -0.42, thick: 98, c1: 'rgba(99,102,241,0.10)', c2: 'rgba(56,189,248,0.08)', line: 'rgba(255,255,255,0.65)' },
-          { yBase: H * 0.85, amp: 26, freq: 0.0048, spd: 0.36, thick: 78, c1: 'rgba(20,184,166,0.12)', c2: 'rgba(236,72,153,0.06)', line: 'rgba(255,255,255,0.62)' }
+          { yB: H * 0.16, amp: 36, fq: 0.0044, sp: 0.65, th: 98, c1: 'rgba(14,165,233,0.20)', c2: 'rgba(16,185,129,0.14)', ln: 'rgba(255,255,255,0.88)' },
+          { yB: H * 0.45, amp: 44, fq: 0.0036, sp: -0.52, th: 112, c1: 'rgba(99,102,241,0.16)', c2: 'rgba(56,189,248,0.14)', ln: 'rgba(255,255,255,0.82)' },
+          { yB: H * 0.74, amp: 34, fq: 0.0048, sp: 0.46, th: 94, c1: 'rgba(16,185,129,0.19)', c2: 'rgba(236,72,153,0.10)', ln: 'rgba(255,255,255,0.80)' },
+          { yB: H * 0.93, amp: 26, fq: 0.0052, sp: -0.38, th: 80, c1: 'rgba(6,182,212,0.17)', c2: 'rgba(129,140,248,0.11)', ln: 'rgba(255,255,255,0.78)' }
         ];
 
+    const step = Math.max(16, Math.round(W / 24));
     for (let r = 0; r < ribbons.length; r++) {
       const rb = ribbons[r];
-      const grad = c.createLinearGradient(0, rb.yBase - rb.thick, W, rb.yBase + rb.thick);
+      const grad = c.createLinearGradient(0, rb.yB - rb.th, W, rb.yB + rb.th);
       grad.addColorStop(0, rb.c1);
       grad.addColorStop(0.5, rb.c2);
       grad.addColorStop(1, rb.c1);
-
       c.beginPath();
-      const step = Math.max(18, Math.round(W / 24));
       for (let x = -step; x <= W + step; x += step) {
-        const y = rb.yBase + Math.sin(x * rb.freq + tSec * rb.spd + r * 1.9) * rb.amp + Math.cos(x * rb.freq * 0.55 - tSec * rb.spd * 0.7) * (rb.amp * 0.38);
+        const y = rb.yB + Math.sin(x * rb.fq + tSec * rb.sp + r * 1.8) * rb.amp + Math.cos(x * rb.fq * 0.55 - tSec * rb.sp * 0.72) * (rb.amp * 0.36);
         if (x === -step) c.moveTo(x, y); else c.lineTo(x, y);
       }
-      c.lineTo(W + step, rb.yBase + rb.thick);
+      c.lineTo(W + step, rb.yB + rb.th);
       for (let x = W + step; x >= -step; x -= step) {
-        const y2 = rb.yBase + rb.thick * 0.78 + Math.sin(x * rb.freq * 0.9 + tSec * rb.spd * 1.15 + r * 2.4) * (rb.amp * 0.7);
+        const y2 = rb.yB + rb.th * 0.78 + Math.sin(x * rb.fq * 0.9 + tSec * rb.sp * 1.15 + r * 2.3) * (rb.amp * 0.65);
         c.lineTo(x, y2);
       }
       c.closePath();
       c.fillStyle = grad;
       c.fill();
 
-      // Delicate gossamer filament edge along crest of each silk ribbon
       c.beginPath();
       for (let x = -step; x <= W + step; x += step) {
-        const y = rb.yBase + Math.sin(x * rb.freq + tSec * rb.spd + r * 1.9) * rb.amp + Math.cos(x * rb.freq * 0.55 - tSec * rb.spd * 0.7) * (rb.amp * 0.38);
+        const y = rb.yB + Math.sin(x * rb.fq + tSec * rb.sp + r * 1.8) * rb.amp + Math.cos(x * rb.fq * 0.55 - tSec * rb.sp * 0.72) * (rb.amp * 0.36);
         if (x === -step) c.moveTo(x, y); else c.lineTo(x, y);
       }
-      c.strokeStyle = rb.line;
-      c.lineWidth = 1.25;
+      c.strokeStyle = rb.ln;
+      c.lineWidth = 1.6;
       c.stroke();
+    }
+
+    // 3. 14 Floating 3D Cut-Crystal Prisms & Delicate Petals
+    for (let i = 0; i < bgCrystals.length; i++) {
+      const k = bgCrystals[i];
+      k.ph += 0.032;
+      k.rot += k.vrot;
+      k.x += k.vx + Math.sin(k.ph) * 0.30;
+      k.y += k.vy;
+      if (k.y < -30) { k.y = H + 28; k.x = Math.random() * W; }
+      if (k.x < -30) k.x = W + 28;
+      if (k.x > W + 30) k.x = -28;
+      const [r, g, b] = pal[k.ci];
+      const al = (isDark ? 0.36 : 0.32) * (0.7 + 0.3 * Math.sin(k.ph));
+      c.save();
+      c.translate(k.x, k.y);
+      c.rotate(k.rot);
+      c.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + al.toFixed(3) + ')';
+      c.strokeStyle = isDark ? ('rgba(255,255,255,' + (al * 1.1).toFixed(3) + ')') : ('rgba(255,255,255,' + (al * 1.8).toFixed(3) + ')');
+      c.lineWidth = 1.3;
+      if (k.shape === 0) {
+        // Cut diamond octahedron
+        c.beginPath();
+        c.moveTo(0, -k.sz); c.lineTo(k.sz * 0.72, 0); c.lineTo(0, k.sz); c.lineTo(-k.sz * 0.72, 0); c.closePath();
+        c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(-k.sz * 0.72, 0); c.lineTo(k.sz * 0.72, 0); c.stroke();
+      } else {
+        // Delicate translucent petal
+        c.beginPath();
+        c.moveTo(0, -k.sz);
+        c.quadraticCurveTo(k.sz * 0.95, 0, 0, k.sz);
+        c.quadraticCurveTo(-k.sz * 0.95, 0, 0, -k.sz);
+        c.fill(); c.stroke();
+      }
+      c.restore();
     }
   }
 
-  function drawFgTouchHalos(c, isDark) {
+  function drawFg2057(c, isDark) {
     c.clearRect(0, 0, W, H);
-    if (!ripples.length) return;
+    const pal = isDark ? PAL_DARK : PAL_LIGHT;
+    scrollVel *= 0.86;
+
+    // 1. Subtle 2057 Holographic Top-Edge Light Arc Sweep
+    const sweepX = ((tSec * 95) % (W + 260)) - 130;
+    const beamGrad = c.createLinearGradient(sweepX - 110, 0, sweepX + 110, 0);
+    beamGrad.addColorStop(0, 'rgba(56,189,248,0)');
+    beamGrad.addColorStop(0.5, isDark ? 'rgba(56,189,248,0.42)' : 'rgba(14,165,233,0.34)');
+    beamGrad.addColorStop(1, 'rgba(16,185,129,0)');
+    c.fillStyle = beamGrad;
+    c.fillRect(0, 0, W, 3);
+
+    // 2. 22 Always-Alive Delicate 2057 Quantum Diamond Motes (Floating Over Foreground!)
+    for (let i = 0; i < fgMotes.length; i++) {
+      const m = fgMotes[i];
+      m.ph += 0.048;
+      m.x += m.vx + Math.sin(m.ph) * 0.30;
+      m.y += m.vy - scrollVel * 0.14;
+      if (m.y < -18) { m.y = H + 16; m.x = Math.random() * W; }
+      if (m.y > H + 22) { m.y = -14; m.x = Math.random() * W; }
+      if (m.x < -18) m.x = W + 16;
+      if (m.x > W + 18) m.x = -16;
+      const pulse = 0.50 + 0.50 * Math.sin(m.ph * 1.5);
+      const alpha = (isDark ? 0.64 : 0.48) * pulse;
+      const [r, g, b] = pal[m.ci];
+      c.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + alpha.toFixed(3) + ')';
+      if (m.star) {
+        drawStar4(c, m.x, m.y, m.r * (0.72 + 0.38 * pulse));
+        c.fillStyle = 'rgba(255,255,255,' + (alpha * 0.95).toFixed(3) + ')';
+        c.beginPath(); c.arc(m.x, m.y, m.r * 0.38, 0, Math.PI * 2); c.fill();
+      } else {
+        c.beginPath();
+        c.arc(m.x, m.y, m.r * (0.78 + 0.32 * pulse), 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = 'rgba(255,255,255,' + (alpha * 0.92).toFixed(3) + ')';
+        c.beginPath(); c.arc(m.x - m.r * 0.25, m.y - m.r * 0.25, m.r * 0.35, 0, Math.PI * 2); c.fill();
+      }
+    }
+
+    // 3. 2057 Quantum Prism Tap Shockwaves & Diamond Sparks
     for (let i = ripples.length - 1; i >= 0; i--) {
       const p = ripples[i];
-      p.life -= (p.kind === 'halo' ? 0.052 : 0.056);
+      p.life -= (p.kind === 'halo' ? 0.050 : 0.048);
       if (p.life <= 0) { ripples.splice(i, 1); continue; }
+      const [r, g, b] = pal[p.ci || 0];
       if (p.kind === 'halo') {
-        p.r += (p.maxR - p.r) * 0.16;
-        const grad = c.createRadialGradient(p.x, p.y, Math.max(1, p.r - 8), p.x, p.y, p.r + 2);
-        grad.addColorStop(0, 'rgba(56,189,248,0)');
-        grad.addColorStop(0.75, isDark ? ('rgba(125,211,252,' + (p.life * 0.38).toFixed(3) + ')') : ('rgba(14,165,233,' + (p.life * 0.30).toFixed(3) + ')'));
-        grad.addColorStop(1, 'rgba(16,185,129,0)');
-        c.strokeStyle = isDark ? ('rgba(125,211,252,' + (p.life * 0.62).toFixed(3) + ')') : ('rgba(14,165,233,' + (p.life * 0.52).toFixed(3) + ')');
+        p.r += (p.maxR - p.r) * 0.17;
+        c.strokeStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + (p.life * 0.72).toFixed(3) + ')';
         c.lineWidth = p.w * p.life;
         c.beginPath();
         c.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         c.stroke();
       } else {
         p.x += p.vx; p.y += p.vy; p.vx *= 0.93; p.vy *= 0.93;
-        const s = p.r * p.life;
-        c.fillStyle = isDark ? ('rgba(186,230,253,' + (p.life * 0.85).toFixed(3) + ')') : ('rgba(14,165,233,' + (p.life * 0.72).toFixed(3) + ')');
-        c.beginPath();
-        c.moveTo(p.x, p.y - s * 2.2);
-        c.quadraticCurveTo(p.x, p.y, p.x + s * 2.2, p.y);
-        c.quadraticCurveTo(p.x, p.y, p.x, p.y + s * 2.2);
-        c.quadraticCurveTo(p.x, p.y, p.x - s * 2.2, p.y);
-        c.quadraticCurveTo(p.x, p.y, p.x, p.y - s * 2.2);
-        c.fill();
+        c.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + (p.life * 0.92).toFixed(3) + ')';
+        drawStar4(c, p.x, p.y, p.r * p.life);
       }
     }
   }
@@ -1503,18 +1641,19 @@ VX.fx = (function() {
   function tickCanvases(ts) {
     if (document.visibilityState !== 'visible' || document.hidden) { rafId = 0; return; }
     rafId = requestAnimationFrame(tickCanvases);
-    if (ts - lastFrame < 33) return;
+    if (ts - lastFrame < 30) return; // Silky ~33fps battery-smart cap
     lastFrame = ts;
     tSec += 0.032;
     const isDark = document.documentElement.classList.contains('vx-dark');
-    if (bgCtx && W && H) drawSilkRibbons(bgCtx, isDark);
-    if (fgCtx && W && H) drawFgTouchHalos(fgCtx, isDark);
+    if (bgCtx && W && H) drawBg2057(bgCtx, isDark);
+    if (fgCtx && W && H) drawFg2057(fgCtx, isDark);
   }
 
   function startCanvasLoop() {
     if (!bgCv) { bgCv = document.getElementById('vx-bg-canvas'); if (bgCv) bgCtx = bgCv.getContext('2d'); }
     if (!fgCv) { fgCv = document.getElementById('vx-fg-canvas'); if (fgCv) fgCtx = fgCv.getContext('2d'); }
-    if ((bgCv || fgCv) && (!W || !H)) resizeCanvases();
+    if ((bgCv || fgCv) && (!W || !H)) { resizeCanvases(); seedParticles(); }
+    if ((bgCv || fgCv) && !bgCrystals.length) seedParticles();
     if ((bgCv || fgCv) && !rafId && document.visibilityState === 'visible') {
       lastFrame = 0;
       rafId = requestAnimationFrame(tickCanvases);
@@ -1533,7 +1672,7 @@ VX.fx = (function() {
       if (cs.overflow === 'visible') el.style.overflow = 'hidden';
       const rip = document.createElement('span');
       rip.className = 'vx-tap-ripple';
-      const sz = Math.max(r.width, r.height) * 1.45;
+      const sz = Math.max(r.width, r.height) * 1.5;
       rip.style.width = sz + 'px'; rip.style.height = sz + 'px';
       rip.style.left = (cx - r.left) + 'px'; rip.style.top = (cy - r.top) + 'px';
       el.appendChild(rip);
@@ -1547,7 +1686,7 @@ VX.fx = (function() {
       if (!scope) return;
       scope.querySelectorAll('.vy-kpi-val, .sph-mv, .sti-v, .cdt-val, .sup-kpi-val, .mn-pill-g').forEach((el, idx) => {
         el.classList.remove('vx-num-pop');
-        el.style.animationDelay = Math.min(idx * 40, 260) + 'ms';
+        el.style.animationDelay = Math.min(idx * 45, 300) + 'ms';
         el.classList.add('vx-num-pop');
       });
     } catch (e) {}
@@ -1556,7 +1695,13 @@ VX.fx = (function() {
   function init3DTilt() {
     if (bound) return;
     bound = true;
-    window.addEventListener('resize', resizeCanvases, { passive: true });
+    window.addEventListener('resize', () => { resizeCanvases(); seedParticles(); }, { passive: true });
+    window.addEventListener('scroll', () => {
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      scrollVel = Math.max(-24, Math.min(24, y - lastScrollY));
+      lastScrollY = y;
+    }, { passive: true });
+
     const syncVisAnim = () => {
       const hidden = (document.visibilityState !== 'visible' || document.hidden);
       try { document.documentElement.classList.toggle('vx-anim-paused', hidden); } catch (e) {}
@@ -1566,7 +1711,7 @@ VX.fx = (function() {
     window.addEventListener('blur', () => { if (document.hidden) syncVisAnim(); });
     syncVisAnim();
 
-    const SEL = '.cmd-drill-tile,.cmd-team-tile,.vy-kpi-card,.asc-tile,.s3-act-tile,.vy-ql-item,.vy-txn-card,.s1-beat-hero,.mn-q-tile,.mn-sub-tile,.mn-acc-hdr,.rep-kpi-tile,.sti-box,.sph-mini,.sup-kpi-big,.btn';
+    const SEL = '.cmd-drill-tile,.cmd-team-tile,.vy-kpi-card,.asc-tile,.s3-act-tile,.vy-ql-item,.vy-txn-card,.deep-sec-card,.s1-beat-hero,.mn-q-tile,.mn-sub-tile,.mn-acc-hdr,.rep-kpi-tile,.sti-box,.sph-mini,.sup-kpi-big,.btn';
     const resetEl = (el) => { if (el) { el.style.transform = ''; el.classList.remove('vx-tilting'); } };
     let activeEl = null, pStartX = 0, pStartY = 0;
     document.addEventListener('pointerdown', (e) => {
@@ -1576,10 +1721,10 @@ VX.fx = (function() {
       activeEl = el; pStartX = e.clientX; pStartY = e.clientY;
       spawnRipple(el, e.clientX, e.clientY);
       const r = el.getBoundingClientRect();
-      if (!r.width || !r.height || el.classList.contains('vy-txn-card')) return;
+      if (!r.width || !r.height || el.classList.contains('vy-txn-card') || el.classList.contains('deep-sec-card')) return;
       const nx = ((e.clientX - r.left) / r.width) - 0.5, ny = ((e.clientY - r.top) / r.height) - 0.5;
       el.classList.add('vx-tilting');
-      el.style.transform = 'perspective(820px) rotateX(' + (-ny * 6).toFixed(2) + 'deg) rotateY(' + (nx * 6).toFixed(2) + 'deg) scale(0.982)';
+      el.style.transform = 'perspective(780px) rotateX(' + (-ny * 7.5).toFixed(2) + 'deg) rotateY(' + (nx * 7.5).toFixed(2) + 'deg) scale(0.976)';
     }, { passive: true });
     document.addEventListener('pointermove', (e) => {
       if (!activeEl) return;
@@ -1782,6 +1927,7 @@ VX.u = (function() {
     document.getElementById('vy-modal-ftr').innerHTML = footer || '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">Close</button>';
     bg.className = 'vy-modal-bg open' + (center ? ' center' : '');
     document.body.style.overflow = 'hidden';
+    if (VX.app && VX.app.armBackTrap) VX.app.armBackTrap(true);
     if (VX.lang && VX.lang.applyToDom) VX.lang.applyToDom(bg);
   }
   function closeModal() { const bg = document.getElementById('vy-modal-bg'); if (bg) bg.classList.remove('open'); document.body.style.overflow = ''; }
@@ -1851,6 +1997,7 @@ VX.u = (function() {
     pzSetScale(1);
     ov.classList.add('open');
     document.body.style.overflow = 'hidden';
+    if (VX.app && VX.app.armBackTrap) VX.app.armBackTrap(true);
   }
   function openPhotoZoom(src, title, locText, subText, onDeleteCb) {
     wirePinchStage();
@@ -1873,6 +2020,7 @@ VX.u = (function() {
     pzSetScale(1);
     ov.classList.add('open');
     document.body.style.overflow = 'hidden';
+    if (VX.app && VX.app.armBackTrap) VX.app.armBackTrap(true);
   }
   function wa(phone, msg) { let c = String(phone || '').replace(/\D/g, ''); if (c.length === 11 && c.startsWith('0')) c = c.slice(1); const wc = c.length === 10 ? '91' + c : c; window.open('https://wa.me/' + wc + '?text=' + encodeURIComponent(msg || ''), '_blank'); }
   function csv(filename, headers, rows) {
@@ -1955,7 +2103,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '49.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '50.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -3564,7 +3712,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=49.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=50.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -3599,7 +3747,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v49.0.0';
+  const VERSION = 'v50.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -3620,7 +3768,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=49.0.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=50.0.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -4680,7 +4828,7 @@ VX.ops = (function() {
     return '<div class="sup-wrap">' +
       '<div class="sup-hdr">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-          '<div class="sup-crest"><img src="./icon-192.png?v=49.0.0" alt=""></div>' +
+          '<div class="sup-crest"><img src="./icon-192.png?v=50.0.0" alt=""></div>' +
           '<div style="min-width:0;"><div style="font-size:1.12rem;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + VX.u.esc(f.name) + '</div><div style="font-size:0.74rem;opacity:0.90;display:flex;align-items:center;gap:5px;"><span class="vx-live-dot" style="width:7px!important;height:7px!important;"></span> डिस्ट्रीब्यूटर पोर्टल • ' + VX.u.fmtDateDash(td) + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:5px;flex-shrink:0;align-items:center;">' +
@@ -4753,7 +4901,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=49.0.0', badge: './icon-192.png?v=49.0.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=50.0.0', badge: './icon-192.png?v=50.0.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -5136,7 +5284,7 @@ VX.ops = (function() {
   }
 
   return {
-    DAYS_HI, checkSupervisorUrl, isSupervisorMode, enterSupervisorPreview, exitSupervisorMode, copyCloudCredentialsFromDistributor, buildSupervisorLink, shortenUrlLive, shareSupervisorLinkToFather, openDistributorLinkModal, renderSupervisorScreen,
+    DAYS_HI, checkSupervisorUrl, isSupervisorMode, isSupervisorPreview: () => Boolean(supPreview), enterSupervisorPreview, exitSupervisorMode, copyCloudCredentialsFromDistributor, buildSupervisorLink, shortenUrlLive, shareSupervisorLinkToFather, openDistributorLinkModal, renderSupervisorScreen,
     isBackupFrozen, isTodayBackupDone, renderBackupReminderBanner, snoozeBackup10, snoozeBackup30: snoozeBackup10, playBackupAlarm, sendBrowserNotif, requestNotifPermission, renderBackupFreezeScreen,
     getActiveGstReminders, renderGstReminderBanners, markGstFiled, startReminderScheduler,
     archiveOldMedia, revokeStaffId, unrevokeStaffId, checkAndExecuteRemoteWipe, clearWipedFlagForNewLink, isWipedLocked, renderWipedScreen,
@@ -6302,7 +6450,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=49.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=50.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:14px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें</div>' +
@@ -8720,8 +8868,10 @@ VX.staff = (function() {
     document.querySelectorAll('.vxm-lbtn').forEach(b => b.classList.toggle('active', b.getAttribute('data-layer') === liveMapStyle));
   }
 
+  function isMapFullscreen() { return Boolean(mapFullScreen); }
   function toggleMapFullscreen() {
     mapFullScreen = !mapFullScreen;
+    if (mapFullScreen && VX.app && VX.app.armBackTrap) VX.app.armBackTrap(true);
     const card = document.getElementById('vx-map-card-wrap');
     const btn = document.getElementById('vx-map-fs-btn');
     if (card) card.classList.toggle('vxm-fullscreen', mapFullScreen);
@@ -11909,7 +12059,7 @@ VX.staff = (function() {
 
   return { isTestSalesman, isTestMode, resetTestSandbox, setDutyKmLive, toggleInsideLedger, computeRecoveryCommission, openItemCommissionModal, filterItemCommList, setItemCommRate, openStaffQrFullscreen, goBeatShopList, openAddNewBeatShopModal, saveNewBeatShopAndCheckIn, enterShopFlow, openShopCheckInScreen, renderShopCheckInScreen, focusCheckInPhone, onStep2PhoneInput, setBeatShopQ, setBeatShopFilter, setInsideLedgerQ, getDutyPage: () => dutyPage, setDutyPageSilent: (p) => { dutyPage = p || 'auto'; }, setDutyPage, goEveningClose, openActivityLogItem, openPostCheckoutGuideModal, getShopVisitWork,
     DEFAULT_PERMS, ROLE_PRESETS, PERM_LABELS, roundKmExact, daysInMonth, dayColorClass, getSession, isDeviceStaffBound, forceLockSession, isStaffMode, currentStaff, hasPerm, getActiveVisit, checkFieldGate,
-    logActivity, recordLocationPing, captureLocationResilient, computeDailyRideSummary, processRideSample, closeOpenRideLog, analyzeSalesmanBehaviour, renderBehaviourIntelligenceCard, renderMissedBeatShopsBlock, setMissedBeatFilter, openEveningShopCleanupModal, emitLiveLocBeacon, setLiveLocMap, getBestLivePosition, startMapPinTag, cancelMapPinTag, saveShopMapPin, focusLiveSalesmanOnMap, fitAllShopsOnMap, refreshLiveMapOnly, setMapLayer, toggleMapFullscreen, zoomToExactShop, mountShopMiniMap, openStatDrill, openBikeDrill, openMyDayDrill, openWindowForensicsModal, openPairBehaviourModal, openShopBehaviourDossier, openBehaviourDrill,
+    logActivity, recordLocationPing, captureLocationResilient, computeDailyRideSummary, processRideSample, closeOpenRideLog, analyzeSalesmanBehaviour, renderBehaviourIntelligenceCard, renderMissedBeatShopsBlock, setMissedBeatFilter, openEveningShopCleanupModal, emitLiveLocBeacon, setLiveLocMap, getBestLivePosition, startMapPinTag, cancelMapPinTag, saveShopMapPin, focusLiveSalesmanOnMap, fitAllShopsOnMap, refreshLiveMapOnly, setMapLayer, isMapFullscreen, toggleMapFullscreen, zoomToExactShop, mountShopMiniMap, openStatDrill, openBikeDrill, openMyDayDrill, openWindowForensicsModal, openPairBehaviourModal, openShopBehaviourDossier, openBehaviourDrill,
     checkUrlStaffBoot, restoreStaffSession, isStaffLockedOut, startLiveClockTick, fmtClockLive, fmtSecHindi, renderJourneyTimerCard, renderSalesmanMissionCard, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA, getStaffUrl: (sid) => { const st = (VX.db.firm().staff || []).find(x => x.id === sid); return st ? buildStaffInstallLink(st) : ''; },
     applyRolePreset, getDailyOfficeCode, openOfficeLockModal, saveOfficeCfg, saveOfficeGpsNow, shareCodeToFatherWA, printMonthlyOfficeCodes, openStartDutyModal, setStartSelfie, confirmStartDuty, recalcOwnerVerifyKm, refreshVisitPhoneBox, openStaffModal, saveStaffModal, openGiveAdvanceModal, saveGiveAdvance, toggleStaffActive, deleteStaff, getOrphanStaffCount, cleanOrphanStaffData, deleteVisit, deleteDutyLog, deleteSchedule, deleteActivityLog, clearDayActivityLogs, dismissAlert, clearAllDayAlerts, buildStaffAlertsList, buildDayRouteEvents, weekdayHindi, yesterdayISO, fmtDur,
     getTodayDutyLog, startDuty, endDuty, toggleRouteVisit, clearTodayBeats, setDutyField, snapMeterPhoto, uploadMeterPhoto, deleteMeterPhoto, deleteVisitPhoto, openPhoto, freezeStartMeter, freezeDutyLog, getBeatVisitStats, openRemainingBeatShopsModal,
@@ -12644,7 +12794,7 @@ VX.charts = (function() {
 })();
 
 
-/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v49.0.0 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
+/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v50.0.0 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
 VX.rep = (function() {
   let hubQ = '', hubBannerDismissed = false;
   let activeId = '', tblQ = '', fromDt = '', toDt = '', preset = 'all';
@@ -14251,7 +14401,7 @@ VX.rep = (function() {
   }
 
 
-  // ==================== INTERACTIVE PER-BILL PROFIT FORMULA BREAKDOWN & KPI DRILLDOWNS (v49.0.0) ====================
+  // ==================== INTERACTIVE PER-BILL PROFIT FORMULA BREAKDOWN & KPI DRILLDOWNS (v50.0.0) ====================
   function openBillProfitFormula(invId) {
     const cur = VX.u.inr;
     if (!isOwnerAllowed()) { VX.u.toast('🔒 मुनाफा फॉर्मूला केवल सर (Owner) के लिए है!', 'err'); return; }
@@ -14497,7 +14647,7 @@ VX.rep = (function() {
 })();
 
 
-/* ==================== 6G. ENTERPRISE FMCG, TRUE FIFO/WAVG COSTING, SCHEMES, GODOWNS/VAN, BILL-BY-BILL, MCA AUDIT, REORDER, TALLY XML & FY CLOSING (VX.ent — v49.0.0 HARDENED) ==================== */
+/* ==================== 6G. ENTERPRISE FMCG, TRUE FIFO/WAVG COSTING, SCHEMES, GODOWNS/VAN, BILL-BY-BILL, MCA AUDIT, REORDER, TALLY XML & FY CLOSING (VX.ent — v50.0.0 HARDENED) ==================== */
 VX.ent = (function() {
   let activeTab = 'dispatch'; // dispatch | godowns | schemes | costing | reorder | audit | ca_tally | fy_close
   let dispatchBeat = 'ALL', dispatchStatus = 'ALL', dispatchDate = '';
@@ -15882,7 +16032,7 @@ VX.ent = (function() {
 })();
 
 
-/* ==================== 6H. SUPER-INTELLIGENT DAILY SECRETARY DIARY, SILENT AUTO-LOCATION, ORDER SUPPLY AUDIT, HOME PENDENCY CENTER & OWNER-ONLY UNIVERSAL UNDO (VX.diary — v49.0.0) ==================== */
+/* ==================== 6H. SUPER-INTELLIGENT DAILY SECRETARY DIARY, SILENT AUTO-LOCATION, ORDER SUPPLY AUDIT, HOME PENDENCY CENTER & OWNER-ONLY UNIVERSAL UNDO (VX.diary — v50.0.0) ==================== */
 VX.diary = (function() {
   let scopeId = 'ALL'; // 'ALL' (Full Business: Owner + All Staff) or specific staffId
   let diaryDate = VX.u.todayISO();
@@ -16759,10 +16909,21 @@ VX.app = (function() {
     window.scrollTo(0, y);
     requestAnimationFrame(() => { window.scrollTo(0, y); setTimeout(() => window.scrollTo(0, y), 65); });
   }
+  let trapSeq = 0, backTrapGestureArmed = false;
+  function armBackTrap(force) {
+    if (allowExit) return;
+    try {
+      const hasTrap = Boolean(history.state && history.state.vxTrap);
+      if (force || !hasTrap || !backTrapGestureArmed) {
+        history.pushState({ vxTrap: true, n: ++trapSeq }, '', '#vx');
+        if (force) backTrapGestureArmed = true;
+      }
+    } catch (e) {}
+  }
   function pushTabHistory() {
     navStack.push(takeSnapshot());
     if (navStack.length > 60) navStack.shift();
-    try { history.pushState({ vxDepth: navStack.length }, ''); } catch (e) {}
+    armBackTrap(true);
   }
   function goStaffTab(tabName) {
     if (VX.staff && VX.staff.isStaffMode()) return;
@@ -16814,7 +16975,7 @@ VX.app = (function() {
     if (VX.staff && VX.staff.stopVoiceRec) try { VX.staff.stopVoiceRec(); } catch (e) {}
     navStack.push(takeSnapshot());
     if (navStack.length > 60) navStack.shift();
-    try { history.pushState({ vxDepth: navStack.length }, ''); } catch (e) {}
+    armBackTrap(true);
     mutator();
     saveViewState();
     render();
@@ -16829,7 +16990,8 @@ VX.app = (function() {
     document.body.style.overflow = '';
     if (screen === tabScreen) { render(); return; }
     navStack.push(takeSnapshot());
-    try { history.pushState({ vxDepth: navStack.length }, ''); } catch (e) {}
+    if (navStack.length > 60) navStack.shift();
+    armBackTrap(true);
     screen = tabScreen; activeReport = ''; drillSpec = null; homeSwipeDir = '';
     try { localStorage.setItem('RBA_LAST_SCREEN', tabScreen); } catch (e) {}
     saveViewState();
@@ -16860,48 +17022,100 @@ VX.app = (function() {
   }
   function confirmExitYes() {
     VX.u.closeModal(); allowExit = true;
-    try { history.go(-(navStack.length + 2)); } catch (e) {}
+    try { history.go(-(Math.max(2, trapSeq + 2))); } catch (e) {}
     setTimeout(() => { try { window.close(); } catch (e) {} }, 180);
   }
   function goBack(fromPop) {
-    if ((VX.ops && (VX.ops.isWipedLocked() || VX.ops.isBackupFrozen() || VX.ops.isSupervisorMode())) || (VX.staff && VX.staff.isStaffLockedOut()) || (!VX.staff.isStaffMode() && VX.sec && VX.sec.isPinActive())) { if (fromPop) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} } return; }
-    if (VX.cam && VX.cam.isOpen()) { VX.cam.close(); if (fromPop) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} } return; }
-    if (VX.u.isPreviewOpen()) { VX.u.closePreview(); if (fromPop) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} } return; }
-    if (VX.u.isModalOpen()) {
-      VX.u.closeModal();
-      if (fromPop) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} }
+    // 1. Always close active overlays first (Camera -> Photo/Print Preview -> Modal -> Fullscreen Map) across ALL 3 portals!
+    if (VX.cam && VX.cam.isOpen()) { VX.cam.close(); return; }
+    if (VX.u.isPreviewOpen()) { VX.u.closePreview(); return; }
+    if (VX.u.isModalOpen()) { VX.u.closeModal(); return; }
+    if (VX.staff && VX.staff.isMapFullscreen && VX.staff.isMapFullscreen()) { VX.staff.toggleMapFullscreen(); return; }
+
+    // 2. Distributor Portal Back Handling (Preview returns to Owner; Device asks Exit Confirmation!)
+    if (VX.ops && VX.ops.isSupervisorMode()) {
+      if (VX.ops.isSupervisorPreview && VX.ops.isSupervisorPreview()) { VX.ops.exitSupervisorMode(); return; }
+      showExitConfirm();
       return;
     }
+
+    // 3. Hard Lock / Freeze / PIN screens stay safely on screen (never exit silently)
+    if ((VX.ops && (VX.ops.isWipedLocked() || VX.ops.isBackupFrozen())) || (VX.staff && VX.staff.isStaffLockedOut()) || (!VX.staff.isStaffMode() && VX.sec && VX.sec.isPinActive())) {
+      return;
+    }
+
+    // 4. Exact In-App Navigation History Stack (NEVER calls history.back() — zero desync with Android hardware back!)
     if (navStack.length > 0) {
       const snap = navStack.pop();
-      if (!fromPop) { ignorePop = true; try { history.back(); } catch (e) {} setTimeout(() => { ignorePop = false; }, 120); }
       restoreSnapshot(snap);
       return;
     }
-    const isSt = VX.staff && VX.staff.isStaffMode();
-    if (isSt && screen === 'staff' && VX.staff.getTab && VX.staff.getTab() === 'duty' && VX.staff.getDutyPage && VX.staff.getDutyPage() === 'evening') {
-      VX.staff.setDutyPageSilent('field'); saveViewState(); render();
-      if (fromPop) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} }
+
+    // 5. Intelligent Parent Screen Fallback (handles resumed screens like shop_deep / staff_deep / party_detail even when navStack is empty!)
+    const isSt = Boolean(VX.staff && VX.staff.isStaffMode());
+    if (isSt) {
+      if (screen === 'shop_checkin' || screen === 'txn_form' || screen === 'party_detail' || screen === 'txn_detail' || screen === 'item_detail') {
+        screen = 'staff'; saveViewState(); render(); forceScrollTop(); return;
+      }
+      if (screen === 'staff') {
+        if (VX.staff.getTab && VX.staff.getTab() === 'duty' && VX.staff.getDutyPage && VX.staff.getDutyPage() === 'evening') {
+          VX.staff.setDutyPageSilent('field'); saveViewState(); render(); forceScrollTop(); return;
+        }
+        if (VX.staff.getTab && VX.staff.getTab() !== 'duty') {
+          VX.staff.setTabSilent('duty'); saveViewState(); render(); forceScrollTop(); return;
+        }
+      }
+      if (screen !== 'staff') {
+        screen = 'staff'; saveViewState(); render(); forceScrollTop(); return;
+      }
+      showExitConfirm();
       return;
     }
-    if (!isSt && screen === 'staff' && VX.staff.getTab && VX.staff.getTab() !== 'today_report') {
-      VX.staff.setTabSilent('today_report'); saveViewState(); render();
-      if (fromPop) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} }
-      return;
+
+    // Owner Smart Parent Hierarchy
+    if (screen === 'shop_deep') {
+      screen = 'staff_report'; saveViewState(); render(); forceScrollTop(); return;
     }
-    const rootHome = isSt ? 'staff' : 'home';
-    if (screen !== rootHome) {
-      screen = (['staff_deep','shop_deep','charts'].includes(screen) && !isSt) ? 'staff_report' : rootHome;
-      saveViewState(); render();
-      if (fromPop) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} }
-      return;
+    if (screen === 'staff_deep' || screen === 'charts') {
+      screen = 'staff_report'; saveViewState(); render(); forceScrollTop(); return;
     }
-    if (fromPop) { try { history.pushState({ vxGuard: true }, ''); } catch (e) {} }
+    if (screen === 'gst_form') {
+      screen = 'gst'; saveViewState(); render(); forceScrollTop(); return;
+    }
+    if (screen === 'staff' && VX.staff && VX.staff.getTab && VX.staff.getTab() !== 'today_report') {
+      VX.staff.setTabSilent('today_report'); saveViewState(); render(); forceScrollTop(); return;
+    }
+    if (screen === 'home' && homeSub !== 'txns') {
+      homeSub = 'txns'; homeSwipeDir = 'swipe-left-in'; saveViewState(); render(); forceScrollTop(); return;
+    }
+    if (screen !== 'home') {
+      screen = 'home'; activeReport = ''; drillSpec = null; saveViewState(); render(); forceScrollTop(); return;
+    }
     showExitConfirm();
   }
   function initHistoryGuard() {
-    try { history.replaceState({ vxRoot: true }, ''); history.pushState({ vxGuard: true }, ''); } catch (e) {}
-    window.addEventListener('popstate', () => { if (allowExit) return; if (ignorePop) { ignorePop = false; return; } goBack(true); });
+    try {
+      const cleanUrl = location.pathname + location.search;
+      history.replaceState({ vxRoot: true }, '', cleanUrl);
+      history.pushState({ vxTrap: true, n: ++trapSeq }, '', '#vx');
+    } catch (e) {}
+
+    // CRITICAL CHROME INTERVENTION BYPASS: Arm a genuine user-activated trap on the VERY FIRST touch/click anywhere!
+    const armOnFirstGesture = () => {
+      if (backTrapGestureArmed) return;
+      backTrapGestureArmed = true;
+      try { history.pushState({ vxTrap: true, n: ++trapSeq }, '', '#vx'); } catch (e) {}
+    };
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
+      window.addEventListener(ev, armOnFirstGesture, { passive: true, capture: true });
+    });
+
+    window.addEventListener('popstate', () => {
+      if (allowExit) return;
+      // IMMEDIATELY re-arm the trap BEFORE navigating so rapid Android Back presses NEVER exit the app!
+      try { history.pushState({ vxTrap: true, n: ++trapSeq }, '', '#vx'); } catch (e) {}
+      goBack(true);
+    });
   }
 
   // ==================== HOME HORIZONTAL SWIPE (Transaction Details <-> Party Details!) ====================
@@ -16981,7 +17195,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=49.0.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=50.0.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode vx-sheen' + (isTestS ? ' test-sandbox-bar' : '') + '"><span>' + (isTestS ? '🧪 TEST MODE: <b>' + VX.u.esc(sess.staffName) + '</b> (डेटाबेस में सेव नहीं होगा)' : ('💎 सेल्समैन पोर्टल: <b>' + VX.u.esc(sess.staffName) + '</b>' + (sess.previewing ? ' (सर प्रीव्यू)' : ''))) + '</span><div style="display:flex;gap:5px;">' + (isTestS ? '<button class="btn btn-xs" style="background:rgba(255,255,255,0.24);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="VX.staff.resetTestSandbox()">🧹 रीसेट</button>' : '') + '<button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34);" onclick="VX.staff.exitStaffPreview()">' + (sess.previewing ? 'प्रीव्यू बंद' : 'लॉगआउट') + '</button></div></div>'
@@ -18539,7 +18753,7 @@ VX.app = (function() {
         '</div>' +
         '<div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div><div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div><div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div><div style="font-size:0.76rem;margin-bottom:8px;" class="text-muted">Status: <b class="' + (navigator.onLine ? 'text-green' : 'text-red') + '">' + (navigator.onLine ? 'Online' : 'Offline (Queued)') + '</b>' + (cl.lastSyncAt ? (' • Last Synced: ' + new Date(cl.lastSyncAt).toLocaleTimeString('en-IN')) : '') + '</div>' +
         '<button class="btn btn-green btn-block" style="margin-bottom:9px;min-height:46px;font-size:0.94rem;" onclick="VX.cloud.smartRestoreFromCloud(false)">🛟 1-क्लिक क्लाउड पूरा रिस्टोर (Master + Delta + 6PM Backup)</button>' +
-        '<div style="font-size:0.76rem;margin-bottom:9px;padding:8px 10px;border-radius:10px;background:var(--green-soft);border:1px solid var(--green-border);color:var(--green);font-weight:800;line-height:1.45;">🟢 <b>Forever-Free ₹0 इंजन चालू (v49.0.0)</b><br>• मुख्य खाता साइज़: <b>~' + ((VX.cloud.estimateTextDbKB && VX.cloud.estimateTextDbKB()) || 0) + ' KB</b> (1000 MB मुफ़्त में से 1% से भी कम)<br>• हर फ़ोटो अलग वॉल्ट में 1 बार सेव व 45 दिन बाद क्लाउड से ऑटो-हल्का (सारा हिसाब व फ़ोन कॉपी सुरक्षित)</div>' +
+        '<div style="font-size:0.76rem;margin-bottom:9px;padding:8px 10px;border-radius:10px;background:var(--green-soft);border:1px solid var(--green-border);color:var(--green);font-weight:800;line-height:1.45;">🟢 <b>Forever-Free ₹0 इंजन चालू (v50.0.0)</b><br>• मुख्य खाता साइज़: <b>~' + ((VX.cloud.estimateTextDbKB && VX.cloud.estimateTextDbKB()) || 0) + ' KB</b> (1000 MB मुफ़्त में से 1% से भी कम)<br>• हर फ़ोटो अलग वॉल्ट में 1 बार सेव व 45 दिन बाद क्लाउड से ऑटो-हल्का (सारा हिसाब व फ़ोन कॉपी सुरक्षित)</div>' +
         '<button class="btn btn-outline btn-sm btn-block" style="margin-bottom:8px;border-color:var(--green);color:var(--green);" onclick="VX.cloud.runAutoCloudDiet(true)">⚡ अभी क्लाउड हल्का करें (One-Tap Optimize)</button>' +
         '<div class="vx-grid-3"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.push(false,true)">Full Compact</button></div></div>') +
       '<div class="vy-card"><div style="margin-bottom:10px;"><strong>Rajvardhan Business App ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div></div>' +
@@ -19686,12 +19900,12 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => VX.cloud.pull(true), 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=49.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=50.0.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
   return {
-    goRoot, goBack, goStaffTab, pushTabHistory, saveViewState, setThemeLive, showExitConfirm, confirmExitYes, render, renderTopHeader, renderSubHeader, renderBottomNav,
+    goRoot, goBack, armBackTrap, goStaffTab, pushTabHistory, saveViewState, setThemeLive, showExitConfirm, confirmExitYes, render, renderTopHeader, renderSubHeader, renderBottomNav,
     navTo: (s) => { if ((s === 'reports' || s === 'enterprise' || s === 'diary' || s === 'trash') && VX.rep && !VX.rep.isOwnerAllowed()) { VX.u.toast('🔒 रिपोर्ट्स केवल Owner के लिए हैं!', 'err'); return; } if (VX.staff.isStaffMode() && ['dashboard','charts','staff_report','staff_deep','shop_deep','cashbook','banks','cheques','loans','assets','settings','profile','trash','reports'].includes(s)) { VX.u.toast('यह सेक्शन केवल Owner के लिए है!', 'err'); return; } pushView(() => { screen = s; activeReport = ''; }); },
     openDrill: (kind, title, arg) => pushView(() => { drillSpec = { kind, title, arg }; drillQ = ''; screen = 'source_drill'; }),
     openTxnDetail: (kind, id) => pushView(() => { activeTxnKind = kind; activeTxnId = id; screen = 'txn_detail'; }),

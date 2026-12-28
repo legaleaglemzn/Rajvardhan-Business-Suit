@@ -5930,3 +5930,258 @@ html[data-theme="velvet_indigo"] .vy-card, html[data-theme="velvet_indigo"] .mn-
 .vxm-drop.vxm-amber  { background: linear-gradient(135deg, #d97706, #ea580c); }
 .vxm-drop.vxm-red    { background: linear-gradient(135deg, #dc2626, #be123c); }
 .vxm-drop.vxm-office { background: linear-gradient(135deg, #1e3a8a, #0284c7); }
+
+/* ==================== v50.0.0 — CHRONO-2057 8K HOLOGRAPHIC OS (OWNER + SALESMAN + DISTRIBUTOR — ALL 6 THEMES!) ==================== */
+
+/* 1. ENSURE BOTH 2057 CANVASES + BACKUP GPU CRYSTALS ARE VIVIDLY ALIVE! */
+.vx-bg-orbs {
+  position: fixed !important; inset: 0 !important; z-index: 0 !important;
+  pointer-events: none !important; overflow: hidden !important;
+}
+.vx-bg-canvas {
+  position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+  pointer-events: none !important; display: block !important; opacity: 1 !important;
+}
+.vx-bg-orbs span { opacity: 0.72 !important; }
+.vx-dark .vx-bg-orbs span { opacity: 0.62 !important; }
+.vx-bg-orbs .aurora-wave { opacity: 0.68 !important; }
+.vx-fg-canvas {
+  position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important;
+  pointer-events: none !important; z-index: 42 !important; display: block !important;
+}
+html.vx-anim-paused .vx-fg-canvas,
+html.vx-anim-paused .vx-bg-canvas { opacity: 0.4 !important; }
+@media print { .vx-fg-canvas, .vx-bg-canvas { display: none !important; } }
+
+/* 2. TRUE TRANSLUCENT 8K CRYSTAL-GLASS CARDS (LIVING 2057 SILK-PLASMA & CRYSTALS SHINE THROUGH!) */
+.vy-card, .vy-txn-card, .vy-item-card, .mn-acc-card, .mn-set-card, .cmd-staff-card, .st-step-card, .s1-list-card, .s2-card, .sup-staff-card, .deep-sec-card {
+  position: relative !important;
+  overflow: hidden !important;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(244, 250, 255, 0.70) 55%, rgba(250, 245, 255, 0.74) 100%) !important;
+  border: 1.3px solid rgba(255, 255, 255, 0.96) !important;
+  border-radius: 20px !important;
+  box-shadow:
+    0 14px 32px -14px rgba(14, 165, 233, 0.22),
+    0 4px 12px -4px rgba(15, 23, 42, 0.08),
+    0 3px 0 0 rgba(186, 230, 253, 0.62),
+    inset 0 1.8px 0 rgba(255, 255, 255, 1),
+    inset 0 -1.2px 0 rgba(148, 163, 184, 0.18) !important;
+}
+.vx-dark .vy-card, .vx-dark .vy-txn-card, .vx-dark .vy-item-card, .vx-dark .mn-acc-card, .vx-dark .mn-set-card, .vx-dark .cmd-staff-card, .vx-dark .st-step-card, .vx-dark .s1-list-card, .vx-dark .s2-card, .vx-dark .sup-staff-card, .vx-dark .deep-sec-card {
+  background: linear-gradient(155deg, rgba(20, 34, 62, 0.78) 0%, rgba(12, 23, 45, 0.72) 100%) !important;
+  border: 1.3px solid rgba(96, 165, 250, 0.30) !important;
+  box-shadow:
+    0 16px 36px -12px rgba(0, 0, 0, 0.65),
+    0 3px 0 0 rgba(4, 9, 20, 0.85),
+    inset 0 1.5px 0 rgba(186, 230, 253, 0.18) !important;
+}
+
+/* Preserve Eye-Comfort Theme Glass Tints */
+html[data-theme="ivory_linen"] .vy-card, html[data-theme="ivory_linen"] .deep-sec-card, html[data-theme="ivory_linen"] .mn-acc-card {
+  background: linear-gradient(155deg, rgba(255,253,248,0.82) 0%, rgba(248,242,232,0.74) 100%) !important;
+}
+html[data-theme="mint_glacier"] .vy-card, html[data-theme="mint_glacier"] .deep-sec-card, html[data-theme="mint_glacier"] .mn-acc-card {
+  background: linear-gradient(155deg, rgba(255,255,255,0.80) 0%, rgba(232,252,245,0.74) 100%) !important;
+}
+html[data-theme="deep_forest"] .vy-card, html[data-theme="deep_forest"] .deep-sec-card, html[data-theme="deep_forest"] .mn-acc-card {
+  background: linear-gradient(155deg, rgba(24,46,43,0.80) 0%, rgba(16,33,30,0.74) 100%) !important;
+}
+html[data-theme="velvet_indigo"] .vy-card, html[data-theme="velvet_indigo"] .deep-sec-card, html[data-theme="velvet_indigo"] .mn-acc-card {
+  background: linear-gradient(155deg, rgba(34,38,72,0.80) 0%, rgba(24,27,54,0.74) 100%) !important;
+}
+
+/* 2057 Vivid Translucent Glass for Shop Deep Done/None Cards (Fixes 77460.jpg Flat Look!) */
+.deep-sec-card.ds-done {
+  background: linear-gradient(155deg, rgba(236, 253, 245, 0.84) 0%, rgba(255, 255, 255, 0.76) 100%) !important;
+  border: 1.6px solid rgba(16, 185, 129, 0.65) !important;
+  border-left: 6px solid #059669 !important;
+}
+.deep-sec-card.ds-none {
+  background: linear-gradient(155deg, rgba(255, 241, 243, 0.84) 0%, rgba(255, 255, 255, 0.76) 100%) !important;
+  border: 1.6px solid rgba(251, 113, 133, 0.65) !important;
+  border-left: 6px solid #e11d48 !important;
+}
+.vx-dark .deep-sec-card.ds-done {
+  background: linear-gradient(155deg, rgba(16, 185, 129, 0.24) 0%, rgba(15, 23, 42, 0.72) 100%) !important;
+  border-color: rgba(52, 211, 153, 0.58) !important;
+}
+.vx-dark .deep-sec-card.ds-none {
+  background: linear-gradient(155deg, rgba(244, 63, 94, 0.24) 0%, rgba(15, 23, 42, 0.72) 100%) !important;
+  border-color: rgba(251, 113, 133, 0.58) !important;
+}
+
+/* 3. RE-ENABLE & SUPERCHARGE 2057 LIQUID-PRISM SPECULAR GLASS SWEEP ON EVERY CARD, HERO & TILE! */
+@keyframes vxHoloSweep50 {
+  0%, 24% { transform: translate3d(-155%, 0, 0) skewX(-24deg); }
+  100%    { transform: translate3d(295%, 0, 0) skewX(-24deg); }
+}
+.vy-card::after,
+.deep-sec-card::after,
+.vy-txn-card::after,
+.mn-acc-card::after,
+.mn-q-tile::after,
+.vy-kpi-card::after,
+.cmd-drill-tile::after,
+.s3-act-tile::after,
+.asc-tile::after,
+.s1-beat-hero::after,
+.staff-portal-hero::after,
+.gst-hero::after,
+.live-radar-card::after,
+.pend-home-card::after,
+.sup-code-card::after,
+.sup-kpi-big::after,
+.sup-staff-card::after,
+.vx-sheen::after {
+  content: "" !important; display: block !important;
+  position: absolute !important; top: 0 !important; left: 0 !important;
+  width: 44% !important; height: 100% !important; pointer-events: none !important; z-index: 2 !important;
+  background: linear-gradient(108deg, rgba(14,165,233,0) 0%, rgba(14,165,233,0.16) 28%, rgba(56,189,248,0.34) 48%, rgba(16,185,129,0.22) 68%, rgba(129,140,248,0) 100%) !important;
+  transform: translate3d(-155%, 0, 0) skewX(-24deg) !important;
+  animation: vxHoloSweep50 3.8s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+.vy-content > :nth-child(2)::after { animation-delay: 0.55s !important; }
+.vy-content > :nth-child(3)::after { animation-delay: 1.10s !important; }
+.vy-content > :nth-child(4)::after { animation-delay: 1.65s !important; }
+.vy-content > :nth-child(5)::after { animation-delay: 2.20s !important; }
+.vy-content > :nth-child(6)::after { animation-delay: 2.75s !important; }
+
+/* 4. 2057 HOLOGRAPHIC TOP-EDGE LIGHT BEAM ON ALL CARDS & HEROES (STAGGERED!) */
+@keyframes vxEdgeBeam50 {
+  0%   { transform: translate3d(-120%, 0, 0); opacity: 0.20; }
+  45%  { opacity: 1; }
+  100% { transform: translate3d(240%, 0, 0); opacity: 0.20; }
+}
+.vy-card::before,
+.deep-sec-card::before,
+.pend-home-card::before,
+.s1-beat-hero::before,
+.staff-portal-hero::before,
+.gst-hero::before,
+.live-radar-card::before,
+.shop-inside-frame::before,
+.sup-code-card::before,
+.sup-staff-card::before,
+.mn-acc-card::before {
+  content: "" !important; display: block !important;
+  position: absolute !important; top: 0 !important; left: 0 !important;
+  width: 48% !important; height: 2.5px !important; border-radius: 99px !important;
+  background: linear-gradient(90deg, rgba(56,189,248,0), #38bdf8 35%, #34d399 65%, rgba(16,185,129,0)) !important;
+  pointer-events: none !important; z-index: 3 !important;
+  animation: vxEdgeBeam50 3.0s ease-in-out infinite !important;
+  will-change: transform, opacity !important;
+}
+.vy-content > :nth-child(2)::before { animation-delay: 0.5s !important; }
+.vy-content > :nth-child(3)::before { animation-delay: 1.0s !important; }
+.vy-content > :nth-child(4)::before { animation-delay: 1.5s !important; }
+.vy-content > :nth-child(5)::before { animation-delay: 2.0s !important; }
+
+/* 5. ROTATING 360° HOLOGRAPHIC CONIC BORDER ON KPI MONOLITHS, PENDENCY & ACTIVE PANELS */
+.pend-home-card, .vy-kpi-card, .sup-kpi-big, .mn-acc-card.open {
+  border: 1.8px solid transparent !important;
+  background-clip: padding-box, border-box !important;
+  background-origin: padding-box, border-box !important;
+  background-image:
+    linear-gradient(155deg, rgba(255,255,255,0.84), rgba(242,248,255,0.78)),
+    conic-gradient(from var(--vx-ang), #0ea5e9, #10b981, #818cf8, #06b6d4, #0ea5e9) !important;
+  animation: vxOrbitBorder48 4.4s linear infinite !important;
+}
+.vx-dark .pend-home-card, .vx-dark .vy-kpi-card, .vx-dark .sup-kpi-big, .vx-dark .mn-acc-card.open {
+  background-image:
+    linear-gradient(155deg, rgba(20,34,62,0.84), rgba(12,23,45,0.78)),
+    conic-gradient(from var(--vx-ang), #38bdf8, #34d399, #a78bfa, #22d3ee, #38bdf8) !important;
+  animation: vxOrbitBorder48 4.4s linear infinite !important;
+}
+
+/* 6. UNMISTAKABLE 2057 ORGANIC FLOATING BREATH + LIVING ICONS + ACTIVE NAV + CTA PULSE (ALL 3 PORTALS!) */
+@keyframes vxHeroLevitate50 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(0, -3.5px, 0) scale(1.016); }
+}
+.s1-beat-hero,
+.staff-portal-hero,
+.gst-hero,
+.cmd-hero-bar,
+.live-radar-card,
+.staff-today-idx,
+.sup-code-card,
+.po-hero-card,
+.s3-shop-hero,
+.active-shop-cockpit {
+  animation: vxHeroLevitate50 3.2s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+
+@keyframes vxIconFloat50 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translate3d(0, -4.5px, 0) scale(1.06); }
+}
+.vy-ql-ico, .mn-q-ico, .s3-at-plus, .at-ic, .s2-cam-ico, .mn-acc-ico, .sup-kpi-ico {
+  animation: vxIconFloat50 2.7s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+.vy-ql-item:nth-child(2) .vy-ql-ico, .mn-q-tile:nth-child(2) .mn-q-ico { animation-delay: 0.4s !important; }
+.vy-ql-item:nth-child(3) .vy-ql-ico, .mn-q-tile:nth-child(3) .mn-q-ico { animation-delay: 0.8s !important; }
+.vy-ql-item:nth-child(4) .vy-ql-ico, .mn-q-tile:nth-child(4) .mn-q-ico { animation-delay: 1.2s !important; }
+
+@keyframes vxActiveNav50 {
+  0%, 100% { transform: translateY(-1px) scale(1); }
+  50%      { transform: translateY(-4px) scale(1.10); }
+}
+.vy-bnav-btn.active .bnav-ico-wrap {
+  animation: vxActiveNav50 2.2s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+
+@keyframes vxTabPulse50 {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.028); }
+}
+.vy-pill-tab.active, .st-emboss-tab.active, .gst-subtab.active,
+.vx-breathe-soft, .s2-confirm-btn, .s3-co-btn, .sm-giant-btn, .s2-cam-dropzone {
+  animation: vxTabPulse50 2.4s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+
+@keyframes vxBadgePulse50 {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.14); }
+}
+.po-cnt-pill, .vy-notif-dot, .st-step-circle, .ci-num-badge, .mn-q-cnt {
+  animation: vxBadgePulse50 2.0s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+
+@keyframes vxFab2057 {
+  0%, 100% { transform: translateX(-50%) translate3d(0, 0, 0) scale(1); }
+  50%      { transform: translateX(-50%) translate3d(0, -6px, 0) scale(1.045); }
+}
+.vy-fab {
+  animation: vxFab2057 2.5s ease-in-out infinite !important;
+  will-change: transform !important;
+}
+
+/* 7. CRISP 3D PERSPECTIVE WATERFALL SCREEN ENTRANCE + ZERO TOP CLIPPING ON SUBPAGES (77460.jpg FIX!) */
+.vy-subbar {
+  background: linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(245,250,255,0.92) 100%) !important;
+  border-bottom: 1.2px solid rgba(186, 230, 253, 0.75) !important;
+  box-shadow: 0 8px 22px -12px rgba(15, 23, 42, 0.16) !important;
+}
+.vx-dark .vy-subbar {
+  background: linear-gradient(180deg, rgba(20,32,56,0.96) 0%, rgba(14,24,44,0.94) 100%) !important;
+  border-bottom-color: rgba(96, 165, 250, 0.24) !important;
+}
+.vy-content { padding-top: 13px !important; }
+@keyframes vxWaterfall50 {
+  0%   { opacity: 0; transform: perspective(760px) rotateX(-8deg) translate3d(0, 20px, 0) scale(0.96); }
+  70%  { opacity: 1; transform: perspective(760px) rotateX(1deg) translate3d(0, -2px, 0) scale(1.006); }
+  100% { opacity: 1; transform: perspective(760px) rotateX(0deg) translate3d(0, 0, 0) scale(1); }
+}
+.vx-petal-in > *, .vy-content > .deep-sec-card, .vy-content > .vy-card {
+  animation: vxWaterfall50 0.44s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+.vx-petal-in > *:nth-child(2) { animation-delay: 0.05s !important; }
+.vx-petal-in > *:nth-child(3) { animation-delay: 0.10s !important; }
+.vx-petal-in > *:nth-child(4) { animation-delay: 0.15s !important; }
+.vx-petal-in > *:nth-child(5) { animation-delay: 0.20s !important; }
