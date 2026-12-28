@@ -1439,7 +1439,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '44.1.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '44.1.1', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -2725,7 +2725,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=44.1.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=44.1.1" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -2760,7 +2760,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v44.1.0';
+  const VERSION = 'v44.1.1';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -2781,7 +2781,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=44.1.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=44.1.1&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -3895,7 +3895,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=44.1.0', badge: './icon-192.png?v=44.1.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=44.1.1', badge: './icon-192.png?v=44.1.1' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -5393,7 +5393,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=44.1.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=44.1.1" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:14px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें</div>' +
@@ -11478,7 +11478,7 @@ VX.charts = (function() {
 })();
 
 
-/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v44.1.0 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
+/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v44.1.1 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
 VX.rep = (function() {
   let hubQ = '', hubBannerDismissed = false;
   let activeId = '', tblQ = '', fromDt = '', toDt = '', preset = 'all';
@@ -13085,7 +13085,7 @@ VX.rep = (function() {
   }
 
 
-  // ==================== INTERACTIVE PER-BILL PROFIT FORMULA BREAKDOWN & KPI DRILLDOWNS (v44.1.0) ====================
+  // ==================== INTERACTIVE PER-BILL PROFIT FORMULA BREAKDOWN & KPI DRILLDOWNS (v44.1.1) ====================
   function openBillProfitFormula(invId) {
     const cur = VX.u.inr;
     if (!isOwnerAllowed()) { VX.u.toast('🔒 मुनाफा फॉर्मूला केवल सर (Owner) के लिए है!', 'err'); return; }
@@ -13331,7 +13331,7 @@ VX.rep = (function() {
 })();
 
 
-/* ==================== 6G. ENTERPRISE FMCG, TRUE FIFO/WAVG COSTING, SCHEMES, GODOWNS/VAN, BILL-BY-BILL, MCA AUDIT, REORDER, TALLY XML & FY CLOSING (VX.ent — v44.1.0 HARDENED) ==================== */
+/* ==================== 6G. ENTERPRISE FMCG, TRUE FIFO/WAVG COSTING, SCHEMES, GODOWNS/VAN, BILL-BY-BILL, MCA AUDIT, REORDER, TALLY XML & FY CLOSING (VX.ent — v44.1.1 HARDENED) ==================== */
 VX.ent = (function() {
   let activeTab = 'dispatch'; // dispatch | godowns | schemes | costing | reorder | audit | ca_tally | fy_close
   let dispatchBeat = 'ALL', dispatchStatus = 'ALL', dispatchDate = '';
@@ -14716,7 +14716,7 @@ VX.ent = (function() {
 })();
 
 
-/* ==================== 6H. SUPER-INTELLIGENT DAILY SECRETARY DIARY, SILENT AUTO-LOCATION, ORDER SUPPLY AUDIT, HOME PENDENCY CENTER & OWNER-ONLY UNIVERSAL UNDO (VX.diary — v44.1.0) ==================== */
+/* ==================== 6H. SUPER-INTELLIGENT DAILY SECRETARY DIARY, SILENT AUTO-LOCATION, ORDER SUPPLY AUDIT, HOME PENDENCY CENTER & OWNER-ONLY UNIVERSAL UNDO (VX.diary — v44.1.1) ==================== */
 VX.diary = (function() {
   let scopeId = 'ALL'; // 'ALL' (Full Business: Owner + All Staff) or specific staffId
   let diaryDate = VX.u.todayISO();
@@ -15815,7 +15815,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=44.1.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=44.1.1" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode vx-sheen' + (isTestS ? ' test-sandbox-bar' : '') + '"><span>' + (isTestS ? '🧪 TEST MODE: <b>' + VX.u.esc(sess.staffName) + '</b> (डेटाबेस में सेव नहीं होगा)' : ('💎 सेल्समैन पोर्टल: <b>' + VX.u.esc(sess.staffName) + '</b>' + (sess.previewing ? ' (सर प्रीव्यू)' : ''))) + '</span><div style="display:flex;gap:5px;">' + (isTestS ? '<button class="btn btn-xs" style="background:rgba(255,255,255,0.24);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="VX.staff.resetTestSandbox()">🧹 रीसेट</button>' : '') + '<button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34);" onclick="VX.staff.exitStaffPreview()">' + (sess.previewing ? 'प्रीव्यू बंद' : 'लॉगआउट') + '</button></div></div>'
@@ -16135,7 +16135,7 @@ VX.app = (function() {
       ? '<div class="vy-card vx-fg-rise" style="border:2px solid var(--green);border-left:6px solid var(--green);background:var(--green-soft);">' +
           '<h3 class="vy-card-title" style="color:var(--green);margin-bottom:5px;">🛟 पुराना पूरा डेटा + लड़के की आज की रिकवरी व फोटो वापस लाएँ</h3>' +
           '<div style="font-size:0.83rem;line-height:1.45;margin-bottom:10px;">ऐप दोबारा इंस्टॉल करने पर नया खाली खाता खुलता है — आपका सारा पुराना डेटा, लड़के की आज की रिकवरी और फोटो <b>Google Firebase क्लाउड</b> में सुरक्षित हैं।</div>' +
-          '<button class="btn btn-green btn-block" onclick="VX.app.goRoot('sync')">☁️ अभी 1-क्लिक में पूरा डेटा रिस्टोर करें ›</button>' +
+          '<button class="btn btn-green btn-block" onclick="VX.app.goRoot(\'sync\')">☁️ अभी 1-क्लिक में पूरा डेटा रिस्टोर करें ›</button>' +
         '</div>'
       : '';
     const activeShopBanner = emptyRestoreCard + (curStaffObj ? VX.staff.renderSalesmanMissionCard(curStaffObj.id, shopPeekOutside) : '') + peekAddPartyBar + staffTodayIdxCard + homePendCard;
@@ -17259,7 +17259,7 @@ VX.app = (function() {
       (VX.staff.isStaffMode() ? '' : '<div class="vy-card" style="border-left:5px solid var(--green);"><h3 class="vy-card-title" style="margin-bottom:8px;">☁️ ₹0 Google Firebase Live Cloud Sync व 1-क्लिक रिस्टोर</h3>' +
         '<div style="padding:10px 11px;border-radius:12px;background:var(--blue-soft);border:1.3px solid var(--blue-border);margin-bottom:11px;">' +
           '<div style="font-size:0.80rem;font-weight:900;color:var(--blue);margin-bottom:5px;">⚡ शॉर्टकट: डिस्ट्रीब्यूटर या स्टाफ का लंबा लिंक (?d=... या ?s=...) पेस्ट करके ऑटो-रिस्टोर करें</div>' +
-          '<div style="display:flex;gap:6px;"><input id="cl-link-in" class="vy-input vy-input-sm" style="flex:1;" placeholder="WhatsApp वाला लिंक यहाँ पेस्ट करें..."><button class="btn btn-green btn-xs" onclick="VX.cloud.connectFromAnyLink(VX.u.val('cl-link-in'))">⚡ रिस्टोर</button></div>' +
+          '<div style="display:flex;gap:6px;"><input id="cl-link-in" class="vy-input vy-input-sm" style="flex:1;" placeholder="WhatsApp वाला लिंक यहाँ पेस्ट करें..."><button class="btn btn-green btn-xs" onclick="VX.cloud.connectFromAnyLink(VX.u.val(\'cl-link-in\'))">⚡ रिस्टोर</button></div>' +
         '</div>' +
         '<div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div><div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div><div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div><div style="font-size:0.76rem;margin-bottom:8px;" class="text-muted">Status: <b class="' + (navigator.onLine ? 'text-green' : 'text-red') + '">' + (navigator.onLine ? 'Online' : 'Offline (Queued)') + '</b>' + (cl.lastSyncAt ? (' • Last Synced: ' + new Date(cl.lastSyncAt).toLocaleTimeString('en-IN')) : '') + '</div>' +
         '<button class="btn btn-green btn-block" style="margin-bottom:9px;min-height:46px;font-size:0.94rem;" onclick="VX.cloud.smartRestoreFromCloud(false)">🛟 1-क्लिक क्लाउड पूरा रिस्टोर (Master + Delta + 6PM Backup)</button>' +
@@ -18397,7 +18397,7 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => VX.cloud.pull(true), 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=44.1.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=44.1.1').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
