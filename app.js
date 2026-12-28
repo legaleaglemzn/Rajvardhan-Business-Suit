@@ -1328,7 +1328,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '42.1.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '43.1.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -2401,7 +2401,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=42.1.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=43.1.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -2436,7 +2436,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v42.1.0';
+  const VERSION = 'v43.1.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -2457,7 +2457,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=42.1.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=43.1.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -3548,7 +3548,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=42.1.0', badge: './icon-192.png?v=42.1.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=43.1.0', badge: './icon-192.png?v=43.1.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -4182,20 +4182,46 @@ VX.staff = (function() {
   function getBeatVisitStats(staffId, isoDate) {
     const f = VX.db.firm(), dt = isoDate || VX.u.todayISO();
     const duty = (f.staffDutyLogs || []).find(d => d && d.staffId === staffId && d.date === dt) || null;
-    const beats = [];
-    if (duty && Array.isArray(duty.routesVisited)) duty.routesVisited.forEach(r => { if (r && !beats.includes(r)) beats.push(r); });
-    if (duty && Array.isArray(duty.extraTrips)) duty.extraTrips.forEach(t => { if (t && t.place && !beats.includes(t.place)) beats.push(t.place); });
+    const dayVisits = (f.staffVisits || []).filter(v => v.staffId === staffId && v.date === dt);
+    const morningBeats = [];
+    if (duty && Array.isArray(duty.routesVisited)) duty.routesVisited.forEach(r => { if (r && !morningBeats.includes(r)) morningBeats.push(r); });
+    if (duty && Array.isArray(duty.extraTrips)) duty.extraTrips.forEach(t => { if (t && t.place && !morningBeats.includes(t.place)) morningBeats.push(t.place); });
+    const beats = morningBeats.slice();
+    let inferredFromVisits = false;
+    // Also detect beat(s) from visited shops if morning beat wasn't ticked OR salesman entered a specific beat!
+    const routeListLow = new Set((f.routes || []).concat((f.parties || []).map(p => p.route || '')).map(r => String(r).trim().toLowerCase()).filter(r => r && r !== 'general'));
+    dayVisits.forEach(v => {
+      const pObj = v.partyId ? (f.parties || []).find(x => x.id === v.partyId) : (f.parties || []).find(x => String(x.name || '').trim().toLowerCase() === String(v.partyName || '').trim().toLowerCase());
+      const rt = String((pObj && pObj.route) || v.route || '').trim();
+      const rtL = rt.toLowerCase();
+      if (rt && rtL !== 'general' && routeListLow.has(rtL) && !beats.some(b => String(b).trim().toLowerCase() === rtL)) {
+        beats.push(rt);
+        if (!morningBeats.length) inferredFromVisits = true;
+      }
+    });
     const beatKeys = new Set(beats.map(b => String(b).trim().toLowerCase()));
     const beatShops = beatKeys.size ? (f.parties || []).filter(p => beatKeys.has(String(p.route || 'General').trim().toLowerCase())) : [];
-    const dayVisits = (f.staffVisits || []).filter(v => v.staffId === staffId && v.date === dt);
     const visIds = new Set(dayVisits.map(v => v.partyId).filter(Boolean));
     const visNames = new Set(dayVisits.map(v => String(v.partyName || '').trim().toLowerCase()).filter(Boolean));
     const isVis = (p) => visIds.has(p.id) || visNames.has(String(p.name || '').trim().toLowerCase());
     const visitedBeatShops = beatShops.filter(isVis);
-    const remainingShops = beatShops.filter(p => !isVis(p));
+    const remainingShops = beatShops.filter(p => !isVis(p)).sort((a, b) => (VX.db.getPartyBalance(b.id) - VX.db.getPartyBalance(a.id)) || String(a.name || '').localeCompare(String(b.name || '')));
     const uniqueVisitedAll = new Set(dayVisits.map(v => v.partyId || String(v.partyName || '').trim().toLowerCase())).size;
+    // Count Productive (Done) vs Visited-With-No-Work
+    let workDoneCount = 0, noWorkVisitedCount = 0;
+    const seenVis = new Set();
+    dayVisits.forEach(v => {
+      const vk = v.partyId || String(v.partyName || '').trim().toLowerCase();
+      if (!vk || seenVis.has(vk)) return;
+      seenVis.add(vk);
+      const sBills = (f.invoices || []).filter(i => i.salesmanId === staffId && i.date === dt && ((v.partyId && i.partyId === v.partyId) || String(i.partyName || '').toLowerCase() === String(v.partyName || '').toLowerCase()));
+      const sPays = (f.payments || []).filter(p => p.salesmanId === staffId && p.date === dt && p.type === 'In' && ((v.partyId && p.partyId === v.partyId) || String(p.partyName || '').toLowerCase() === String(v.partyName || '').toLowerCase()));
+      if (sBills.length + sPays.length > 0) workDoneCount++; else noWorkVisitedCount++;
+    });
     return {
-      beats, beatTotal: beatShops.length, visitedBeatCount: visitedBeatShops.length,
+      beats, morningBeats, inferredFromVisits, beatShops,
+      beatTotal: beatShops.length, visitedBeatCount: visitedBeatShops.length,
+      workDoneCount, noWorkVisitedCount,
       totalVisitsCount: dayVisits.length, uniqueVisitedAll, remainingShops,
       targetTotal: beatShops.length > 0 ? beatShops.length : 0,
       doneCount: beatShops.length > 0 ? visitedBeatShops.length : uniqueVisitedAll
@@ -4655,15 +4681,30 @@ VX.staff = (function() {
         return s + (re > rs ? Math.round((re - rs) / 1000) : 0);
       }, 0);
       const winRideMin = Math.round(winRideSec / 60);
+      const isCleanGps = (g) => {
+        if (!g || g.lat == null || g.lng == null) return false;
+        const sr = String(g.src || '').toLowerCase();
+        if (sr.includes('network') || sr.includes('ip') || sr.includes('offline') || sr.includes('blocked')) return false;
+        if (g.acc != null && Number(g.acc) > 1200) return false;
+        const pn = String(g.placeName || g.label || '').toLowerCase();
+        if (pn.includes('meerut') || pn.includes('मेरठ')) {
+          const fmAddr = String((f && f.address) || '').toLowerCase();
+          if (!fmAddr.includes('meerut') && !fmAddr.includes('मेरठ')) return false;
+        }
+        return true;
+      };
       let distKm = null, expDriveMin = null;
-      if (g1 && g1.lat != null && g2 && g2.lat != null) {
-        distKm = VX.u.r2(haversineMeters(g1.lat, g1.lng, g2.lat, g2.lng) / 1000);
-        expDriveMin = Math.max(2, Math.round((distKm / 25) * 60));
+      if (isCleanGps(g1) && isCleanGps(g2)) {
+        const dKm = VX.u.r2(haversineMeters(g1.lat, g1.lng, g2.lat, g2.lng) / 1000);
+        if (dKm <= 42) {
+          distKm = dKm;
+          expDriveMin = Math.max(2, Math.round((distKm / 25) * 60));
+        }
       }
-      const refDrive = winRideMin > 0 ? winRideMin : (expDriveMin != null ? expDriveMin : 10);
+      const refDrive = winRideMin > 0 ? winRideMin : (expDriveMin != null ? expDriveMin : 15);
       const idleMin = Math.max(0, gapMin - refDrive);
       if (idleMin >= 12) {
-        suspectStops.push({ label, fromTime, toTime, gapMin, rideMin: winRideMin, expDriveMin, distKm, idleMin });
+        suspectStops.push({ label, fromTs, toTs, fromTime, toTime, gapMin, rideMin: winRideMin, expDriveMin, distKm, idleMin });
       }
     };
 
@@ -4907,7 +4948,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=42.1.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=43.1.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:14px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें</div>' +
@@ -7147,47 +7188,761 @@ VX.staff = (function() {
     ).join('') + '</div>' : '<div class="vy-card text-muted" style="text-align:center;padding:24px;"><b>' + VX.u.esc(st.name) + '</b> की ' + VX.u.fmtDateDash(mapDate) + ' को कोई गतिविधि दर्ज नहीं है।</div>');
   }
 
+
+  // ==================== v43.1 DEEP BEHAVIOUR INTELLIGENCE, BIDIRECTIONAL A<->B MATRIX, SHOP POTENTIAL & ANTI-GAMING ENGINE ====================
+  function cleanShopKey(v) {
+    if (!v) return '';
+    return v.partyId ? ('id:' + v.partyId) : ('nm:' + String(v.partyName || '').trim().toLowerCase());
+  }
+  function isReliableGpsObj(g) {
+    if (!g || g.lat == null || g.lng == null) return false;
+    const sr = String(g.src || '').toLowerCase();
+    if (sr.includes('network') || sr.includes('ip') || sr.includes('offline') || sr.includes('blocked')) return false;
+    if (g.acc != null && Number(g.acc) > 1200) return false;
+    const pn = String(g.placeName || g.label || '').toLowerCase();
+    const fmAddr = String((VX.db.firm() && VX.db.firm().address) || '').toLowerCase();
+    if ((pn.includes('meerut') || pn.includes('मेरठ')) && !fmAddr.includes('meerut') && !fmAddr.includes('मेरठ')) return false;
+    return true;
+  }
+  function robustMedian(nums, pct) {
+    if (!nums || !nums.length) return 0;
+    const arr = nums.slice().sort((a, b) => a - b);
+    const p = pct != null ? pct : 0.5;
+    const idx = Math.min(arr.length - 1, Math.max(0, Math.floor((arr.length - 1) * p)));
+    return arr[idx];
+  }
+
+  function analyzeSalesmanBehaviour(staffId, targetDate) {
+    const f = VX.db.firm(), dt = targetDate || VX.u.todayISO();
+    const allStaffVisits = (f.staffVisits || []).filter(v => v && v.checkInTs && (!staffId || staffId === 'ALL' || v.staffId === staffId));
+    const allInvs = (f.invoices || []).filter(i => !staffId || staffId === 'ALL' || i.salesmanId === staffId);
+    const allPays = (f.payments || []).filter(p => p.type === 'In' && (!staffId || staffId === 'ALL' || p.salesmanId === staffId));
+    const allActs = (f.staffActivityLogs || []).filter(a => !staffId || staffId === 'ALL' || a.staffId === staffId);
+    const allRides = (f.staffRideLogs || []).filter(r => !staffId || staffId === 'ALL' || r.staffId === staffId);
+
+    const visitWork = (v) => {
+      const pNm = String(v.partyName || '').trim().toLowerCase();
+      const matchP = (pid, nm) => (v.partyId && pid && pid === v.partyId) || (pNm && String(nm || '').trim().toLowerCase() === pNm);
+      const bills = allInvs.filter(i => i.date === v.date && matchP(i.partyId, i.partyName));
+      const pays = allPays.filter(p => p.date === v.date && matchP(p.partyId, p.partyName));
+      const orders = bills.filter(i => i.type === 'Order');
+      const sales = bills.filter(i => i.type === 'Sale');
+      const retCnt = bills.filter(i => i.type === 'Sale Return').length;
+      const bizAmt = VX.u.r2(bills.reduce((s, x) => s + VX.u.pos(x.grandTotal), 0) + pays.reduce((s, x) => s + VX.u.pos(x.amount), 0));
+      const voiceCnt = (v.voiceNotes && v.voiceNotes.length) || 0;
+      const productive = bills.length > 0 || pays.length > 0;
+      let lastWorkTs = 0;
+      const inWin = (ts) => ts && v.checkInTs && ts >= (v.checkInTs - 30000) && (!v.checkOutTs || ts <= (v.checkOutTs + 30000));
+      bills.forEach(b => { const ts = Number(b.seq || b._updatedAt || 0); if (inWin(ts) && ts > lastWorkTs) lastWorkTs = ts; });
+      pays.forEach(p => { const ts = Number(p.seq || p._updatedAt || 0); if (inWin(ts) && ts > lastWorkTs) lastWorkTs = ts; });
+      (v.voiceNotes || []).forEach(vn => { const ts = Number(vn.ts || 0); if (inWin(ts) && ts > lastWorkTs) lastWorkTs = ts; });
+      return { bills, orders, sales, retCnt, pays, bizAmt, voiceCnt, productive, lastWorkTs };
+    };
+
+    const shopMap = {};
+    allStaffVisits.forEach(v => {
+      const k = cleanShopKey(v); if (!k) return;
+      if (!shopMap[k]) {
+        shopMap[k] = {
+          key: k, partyId: v.partyId || '', partyName: v.partyName || 'Shop', route: v.route || '',
+          visits: [], stays: [], prodCount: 0, emptyCount: 0, totalBiz: 0, totalBills: 0, totalPays: 0,
+          gps: isReliableGpsObj(v.checkInGps) ? v.checkInGps : null
+        };
+      }
+      const sp = shopMap[k];
+      if (!sp.gps && isReliableGpsObj(v.checkInGps)) sp.gps = v.checkInGps;
+      if (!sp.route && v.route) sp.route = v.route;
+      const staySec = v.durationSec || (v.checkOutTs && v.checkInTs ? Math.max(1, Math.round((v.checkOutTs - v.checkInTs) / 1000)) : (v.durationMin ? v.durationMin * 60 : 0));
+      const w = visitWork(v);
+      sp.visits.push({ v, staySec, w });
+      if (staySec >= 15 && staySec <= 5400) sp.stays.push(staySec);
+      if (w.productive) sp.prodCount++; else sp.emptyCount++;
+      sp.totalBiz = VX.u.r2(sp.totalBiz + w.bizAmt);
+      sp.totalBills += w.bills.length;
+      sp.totalPays += w.pays.length;
+    });
+
+    Object.values(shopMap).forEach(sp => {
+      sp.visitCount = sp.visits.length;
+      sp.usualStaySec = sp.stays.length ? robustMedian(sp.stays, 0.5) : 0;
+      sp.minStaySec = sp.stays.length ? Math.min.apply(null, sp.stays) : 0;
+      sp.maxStaySec = sp.stays.length ? Math.max.apply(null, sp.stays) : 0;
+      sp.convPct = sp.visitCount ? Math.round((sp.prodCount / sp.visitCount) * 100) : 0;
+      sp.avgBiz = sp.visitCount ? VX.u.r2(sp.totalBiz / sp.visitCount) : 0;
+      if (sp.visitCount >= 2 && sp.convPct >= 60 && sp.avgBiz >= 500) {
+        sp.potentialCode = 'HIGH'; sp.potentialLabel = '🔥 हाई पोटेंशियल / व्यस्त दुकान'; sp.potentialCls = 'st-verified';
+      } else if (sp.prodCount >= 1 && sp.convPct >= 45) {
+        sp.potentialCode = 'GOOD'; sp.potentialLabel = '✅ अच्छी / नियमित दुकान'; sp.potentialCls = 'st-open';
+      } else if (sp.usualStaySec >= 360 && sp.convPct < 40) {
+        sp.potentialCode = 'CROWD_OR_WASTE'; sp.potentialLabel = '⏳ समय ज़्यादा, काम कम (जाँचें)'; sp.potentialCls = 'st-frozen';
+      } else if (sp.visitCount >= 2 && sp.prodCount === 0) {
+        sp.potentialCode = 'COLD'; sp.potentialLabel = '❄️ कम क्षमता / ठंडी दुकान'; sp.potentialCls = 'st-rejected';
+      } else {
+        sp.potentialCode = 'LEARNING'; sp.potentialLabel = '📊 अध्ययन जारी (' + sp.visitCount + ' विजिट)'; sp.potentialCls = 'st-open';
+      }
+    });
+
+    const byDayStaff = {};
+    allStaffVisits.forEach(v => {
+      const dk = (v.staffId || '') + '__' + (v.date || '');
+      if (!byDayStaff[dk]) byDayStaff[dk] = [];
+      byDayStaff[dk].push(v);
+    });
+
+    const pairMap = {};
+    Object.values(byDayStaff).forEach(dayList => {
+      const sorted = dayList.slice().sort((a, b) => (a.checkInTs || 0) - (b.checkInTs || 0));
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const a = sorted[i], b = sorted[i + 1];
+        if (!a.checkOutTs || !b.checkInTs || b.checkInTs <= a.checkOutTs) continue;
+        const gapSec = Math.round((b.checkInTs - a.checkOutTs) / 1000);
+        if (gapSec < 15 || gapSec > 10800) continue;
+        const kA = cleanShopKey(a), kB = cleanShopKey(b);
+        if (!kA || !kB || kA === kB) continue;
+        const ordered = [kA, kB].sort();
+        const pk = ordered[0] + '||' + ordered[1];
+        if (!pairMap[pk]) {
+          pairMap[pk] = {
+            pairKey: pk, keyA: ordered[0], keyB: ordered[1],
+            nameA: ordered[0] === kA ? a.partyName : b.partyName,
+            nameB: ordered[1] === kB ? b.partyName : a.partyName,
+            trips: [], gaps: [], distM: null
+          };
+        }
+        const pm = pairMap[pk];
+        let dM = null;
+        if (isReliableGpsObj(a.checkInGps) && isReliableGpsObj(b.checkInGps)) {
+          const dmCalc = haversineMeters(a.checkInGps.lat, a.checkInGps.lng, b.checkInGps.lat, b.checkInGps.lng);
+          if (dmCalc <= 25000) { dM = dmCalc; if (pm.distM == null || dmCalc < pm.distM) pm.distM = dmCalc; }
+        }
+        pm.trips.push({
+          date: a.date, fromKey: kA, toKey: kB, fromName: a.partyName, toName: b.partyName,
+          fromTime: a.checkOutTime, toTime: b.checkInTime, fromTs: a.checkOutTs, toTs: b.checkInTs,
+          gapSec, distM: dM, dirLabel: a.partyName + ' → ' + b.partyName
+        });
+        pm.gaps.push(gapSec);
+      }
+    });
+
+    Object.values(pairMap).forEach(pm => {
+      pm.tripCount = pm.trips.length;
+      pm.minGapSec = Math.min.apply(null, pm.gaps);
+      pm.maxGapSec = Math.max.apply(null, pm.gaps);
+      pm.expectedSec = pm.gaps.length >= 2 ? robustMedian(pm.gaps, 0.35) : pm.gaps[0];
+      pm.gpsExpSec = pm.distM != null ? Math.max(90, Math.round(((pm.distM / 1000) / 22) * 3600 + 90)) : null;
+      if (pm.gpsExpSec != null && pm.tripCount === 1 && pm.expectedSec > pm.gpsExpSec * 2.2) {
+        pm.expectedSec = pm.gpsExpSec;
+      }
+    });
+
+    const nodeKeys = Object.keys(shopMap).slice(0, 55);
+    const nIdx = {}; nodeKeys.forEach((k, i) => { nIdx[k] = i; });
+    const N = nodeKeys.length;
+    const distMat = Array.from({ length: N }, (_, i) => Array.from({ length: N }, (_, j) => (i === j ? 0 : Infinity)));
+    Object.values(pairMap).forEach(pm => {
+      const ia = nIdx[pm.keyA], ib = nIdx[pm.keyB];
+      if (ia != null && ib != null && pm.expectedSec > 0) {
+        distMat[ia][ib] = Math.min(distMat[ia][ib], pm.expectedSec);
+        distMat[ib][ia] = Math.min(distMat[ib][ia], pm.expectedSec);
+      }
+    });
+    for (let k = 0; k < N; k++) {
+      for (let i = 0; i < N; i++) {
+        if (distMat[i][k] === Infinity) continue;
+        for (let j = 0; j < N; j++) {
+          const via = distMat[i][k] + distMat[k][j];
+          if (via < distMat[i][j]) distMat[i][j] = via;
+        }
+      }
+    }
+    const getExpectedPairInfo = (v1, v2) => {
+      const k1 = cleanShopKey(v1), k2 = cleanShopKey(v2);
+      const ord = [k1, k2].sort(), pk = ord[0] + '||' + ord[1];
+      const direct = pairMap[pk] || null;
+      if (direct) {
+        const pastGaps = direct.trips.filter(t => t.date !== dt).map(t => t.gapSec);
+        if (pastGaps.length >= 1) {
+          return { expectedSec: robustMedian(pastGaps, 0.35), source: 'पिछले ' + pastGaps.length + ' ट्रिप (' + direct.nameA + ' ↔ ' + direct.nameB + ')', pairKey: pk, distM: direct.distM, direct };
+        }
+      }
+      const ia = nIdx[k1], ib = nIdx[k2];
+      if (ia != null && ib != null && isFinite(distMat[ia][ib]) && distMat[ia][ib] > 0 && (!direct || direct.tripCount > 1)) {
+        return { expectedSec: Math.round(distMat[ia][ib]), source: 'अनुमानित चेन मार्ग (A↔B↔C)', pairKey: pk, distM: direct ? direct.distM : null, direct };
+      }
+      if (isReliableGpsObj(v1.checkInGps) && isReliableGpsObj(v2.checkInGps)) {
+        const dM = haversineMeters(v1.checkInGps.lat, v1.checkInGps.lng, v2.checkInGps.lat, v2.checkInGps.lng);
+        if (dM <= 25000) {
+          return { expectedSec: Math.max(90, Math.round(((dM / 1000) / 22) * 3600 + 90)), source: 'GPS दूरी (' + (dM / 1000).toFixed(1) + ' km)', pairKey: pk, distM: dM, direct };
+        }
+      }
+      if (v1.route && v2.route && String(v1.route).toLowerCase() === String(v2.route).toLowerCase()) {
+        return { expectedSec: 300, source: 'एक ही बीट (' + v1.route + ') औसत ~5 मि.', pairKey: pk, distM: null, direct };
+      }
+      return { expectedSec: 0, source: 'पहला रिकॉर्ड', pairKey: pk, distM: null, direct };
+    };
+
+    const dayVisits = allStaffVisits.filter(v => v.date === dt).slice().sort((a, b) => (a.checkInTs || 0) - (b.checkInTs || 0));
+    const dayActs = allActs.filter(a => a.date === dt);
+    const dayRides = allRides.filter(r => r.date === dt);
+
+    const windowSignals = (fromTs, toTs) => {
+      if (!fromTs || !toTs || toTs <= fromTs) return { awaySec: 0, bgCnt: 0, closeCnt: 0, halts: [], acts: [] };
+      const wActs = dayActs.filter(a => a.ts >= fromTs && a.ts <= toTs);
+      let awayMs = 0, bgCnt = 0, closeCnt = 0;
+      wActs.forEach(a => {
+        if (a.code === 'BG') bgCnt++;
+        if (a.code === 'CLOSE') closeCnt++;
+        if (a.code === 'LONG_AWAY') awayMs += VX.u.pos(a.durMs);
+        else if ((a.code === 'BG' || a.code === 'CLOSE') && VX.u.pos(a.durMs) > 0) awayMs += VX.u.pos(a.durMs);
+      });
+      const halts = dayRides.filter(r => r.kind === 'HALT' && r.startTs <= toTs && (r.endTs || Date.now()) >= fromTs);
+      return { awaySec: Math.round(awayMs / 1000), bgCnt, closeCnt, halts, acts: wActs };
+    };
+
+    const anomalies = [];
+    const legAudits = [];
+    const visitAudits = {};
+
+    for (let i = 0; i < dayVisits.length - 1; i++) {
+      const v1 = dayVisits[i], v2 = dayVisits[i + 1];
+      if (!v1.checkOutTs || !v2.checkInTs || v2.checkInTs <= v1.checkOutTs) continue;
+      const gapSec = Math.round((v2.checkInTs - v1.checkOutTs) / 1000);
+      const exp = getExpectedPairInfo(v1, v2);
+      const extraSec = exp.expectedSec > 0 ? Math.max(0, gapSec - exp.expectedSec) : 0;
+      const sig = windowSignals(v1.checkOutTs, v2.checkInTs);
+      const isDelayed = (exp.expectedSec > 0 && extraSec >= 240 && gapSec >= exp.expectedSec * 1.6) || (exp.expectedSec === 0 && gapSec >= 900);
+      const leg = {
+        idx: i, fromVisit: v1, toVisit: v2, fromName: v1.partyName, toName: v2.partyName,
+        fromKey: cleanShopKey(v1), toKey: cleanShopKey(v2), pairKey: exp.pairKey,
+        fromTime: v1.checkOutTime, toTime: v2.checkInTime, fromTs: v1.checkOutTs, toTs: v2.checkInTs,
+        gapSec, expectedSec: exp.expectedSec, extraSec, source: exp.source, distM: exp.distM, sig, isDelayed
+      };
+      legAudits.push(leg);
+      if (isDelayed) {
+        anomalies.push({
+          type: 'TRAVEL_DELAY', severity: extraSec >= 600 ? 'high' : 'med',
+          title: '🚨 रास्ता देरी: ' + v1.partyName + ' → ' + v2.partyName,
+          summary: (exp.expectedSec > 0 ? ('सामान्य समय ' + fmtSecHindi(exp.expectedSec) + ' लगना चाहिए था, पर ' + fmtSecHindi(gapSec) + ' लगे → +' + fmtSecHindi(extraSec) + ' अतिरिक्त!') : ('दो दुकानों के बीच ' + fmtSecHindi(gapSec) + ' का लंबा अंतराल!')),
+          proof: (sig.awaySec >= 180 ? ('📵 ' + fmtSecHindi(sig.awaySec) + ' ऐप बंद/अवे • ') : '') + (sig.halts.length ? ('🛑 बाइक रुकी (' + sig.halts.length + ') • ') : '') + exp.source,
+          pairKey: exp.pairKey, fromKey: leg.fromKey, toKey: leg.toKey, fromTs: v1.checkOutTs, toTs: v2.checkInTs, fromTime: v1.checkOutTime, toTime: v2.checkInTime
+        });
+      }
+    }
+
+    dayVisits.forEach(v => {
+      const sk = cleanShopKey(v), sp = shopMap[sk] || null;
+      const w = visitWork(v);
+      const staySec = v.durationSec || (v.checkOutTs && v.checkInTs ? Math.max(1, Math.round((v.checkOutTs - v.checkInTs) / 1000)) : Math.max(1, Math.round((Date.now() - (v.checkInTs || Date.now())) / 1000)));
+      const endTsUse = v.checkOutTs || Date.now();
+      const sig = windowSignals(v.checkInTs, endTsUse);
+      const flags = [];
+
+      const postWorkSec = (v.checkOutTs && w.lastWorkTs > 0 && v.checkOutTs > w.lastWorkTs) ? Math.round((v.checkOutTs - w.lastWorkTs) / 1000) : 0;
+      if (postWorkSec >= 360) {
+        flags.push({ code: 'POST_WORK_DELAY', txt: '🚬 आखिरी काम के ' + fmtSecHindi(postWorkSec) + ' बाद Check-Out (संभावित देरी/टाइम-पास!)' });
+      }
+      if (sig.awaySec >= 240) {
+        flags.push({ code: 'INSHOP_AWAY', txt: '📵 दुकान के अंदर रहते हुए ' + fmtSecHindi(sig.awaySec) + ' ऐप बंद/बैकग्राउंड रहा!' });
+      }
+      let checkoutDriftM = 0;
+      if (isReliableGpsObj(v.checkInGps) && isReliableGpsObj(v.checkOutGps)) {
+        const dM = haversineMeters(v.checkInGps.lat, v.checkInGps.lng, v.checkOutGps.lat, v.checkOutGps.lng);
+        if (dM > 150 && dM <= 15000) {
+          checkoutDriftM = dM;
+          flags.push({ code: 'GPS_DRIFT', txt: '📍 दुकान से ' + dM + 'm दूर जाकर Check-Out किया!' });
+        }
+      }
+      const pastStays = sp ? sp.visits.filter(x => x.v.date !== dt && x.staySec >= 15 && x.staySec <= 5400).map(x => x.staySec) : [];
+      const baseStaySec = pastStays.length ? robustMedian(pastStays, 0.5) : 0;
+      if (baseStaySec > 0 && (staySec - baseStaySec) >= 360 && staySec >= baseStaySec * 1.8) {
+        flags.push({ code: 'UNUSUAL_STAY', txt: '⏳ सामान्य समय ' + fmtSecHindi(baseStaySec) + ' है, पर आज ' + fmtSecHindi(staySec) + ' रुके (+' + fmtSecHindi(staySec - baseStaySec) + ' ज़्यादा)' });
+      } else if (!w.productive && staySec >= 600) {
+        flags.push({ code: 'EMPTY_LONG_STAY', txt: '⚠️ बिना किसी बिल/ऑर्डर/पेमेंट के ' + fmtSecHindi(staySec) + ' रुके रहे!' });
+      }
+
+      visitAudits[v.id] = { visit: v, shopProfile: sp, work: w, staySec, baseStaySec, postWorkSec, checkoutDriftM, sig, flags };
+      if (flags.length) {
+        anomalies.push({
+          type: 'LATE_CHECKOUT', severity: (postWorkSec >= 480 || checkoutDriftM > 200 || sig.awaySec >= 360) ? 'high' : 'med',
+          title: '🚬 दुकान ठहराव / Check-Out जाँच: ' + v.partyName,
+          summary: flags.map(x => x.txt).join(' • '),
+          proof: 'In: ' + v.checkInTime + ' → Out: ' + (v.checkOutTime || 'चालू') + ' (' + fmtSecHindi(staySec) + ') • ' + (w.productive ? ('काम: ' + VX.u.inr(w.bizAmt)) : '❌ कोई बिल/पेमेंट नहीं'),
+          visitId: v.id, shopKey: sk, fromTs: v.checkInTs, toTs: endTsUse, fromTime: v.checkInTime, toTime: v.checkOutTime || 'चालू'
+        });
+      }
+    });
+
+    const shopList = Object.values(shopMap).sort((a, b) => b.totalBiz - a.totalBiz || b.visitCount - a.visitCount);
+    const pairList = Object.values(pairMap).sort((a, b) => b.tripCount - a.tripCount || b.expectedSec - a.expectedSec);
+    return {
+      staffId, dt, dayVisits, legAudits, visitAudits, anomalies,
+      travelDelayCnt: anomalies.filter(a => a.type === 'TRAVEL_DELAY').length,
+      lateCheckoutCnt: anomalies.filter(a => a.type === 'LATE_CHECKOUT').length,
+      shopMap, shopList, pairMap, pairList
+    };
+  }
+
+  // ==================== VISUAL BEHAVIOUR INTELLIGENCE CARD (STATISTICS + DIARY) ====================
+  function renderBehaviourIntelligenceCard(st, dt) {
+    if (!st) return '';
+    const bh = analyzeSalesmanBehaviour(st.id, dt);
+    const totalAnom = bh.anomalies.length;
+    const anomHtml = bh.anomalies.slice(0, 6).map((a) =>
+      '<div class="bh-anom-row ' + (a.severity === 'high' ? 'bha-high' : 'bha-med') + '" onclick="' + (a.visitId ? ('VX.report.openShopDeep(\'' + a.visitId + '\')') : ('VX.staff.openPairBehaviourModal(\'' + st.id + '\',\'' + VX.u.jsStr(a.fromKey || '') + '\',\'' + VX.u.jsStr(a.toKey || '') + '\',\'' + dt + '\')')) + '">' +
+        '<div style="flex:1;min-width:0;">' +
+          '<div style="font-weight:950;font-size:0.84rem;">' + VX.u.esc(a.title) + '</div>' +
+          '<div style="font-size:0.77rem;margin-top:2px;line-height:1.38;">' + VX.u.esc(a.summary) + '</div>' +
+          (a.proof ? '<div class="text-muted" style="font-size:0.71rem;margin-top:3px;">' + VX.u.esc(a.proof) + '</div>' : '') +
+        '</div>' +
+        '<span class="drill-hint" style="flex-shrink:0;">जाँचें ›</span>' +
+      '</div>'
+    ).join('');
+
+    return '<div class="bh-intel-card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">' +
+        '<strong style="font-size:0.90rem;color:var(--text);">🧠 व्यवहार, मार्ग-अध्ययन व एंटी-चीटिंग विश्लेषण</strong>' +
+        '<button type="button" class="status-pill ' + (totalAnom ? 'st-rejected' : 'st-verified') + '" style="border:none;cursor:pointer;font-size:0.68rem;" onclick="VX.staff.openBehaviourDrill(\'' + st.id + '\',\'' + dt + '\',\'anomalies\')">' + (totalAnom ? ('🚨 ' + totalAnom + ' असामान्य व्यवहार ›') : '✅ सामान्य व्यवहार ›') + '</button>' +
+      '</div>' +
+      '<div class="bh-kpi-grid">' +
+        '<button type="button" class="bh-kpi-btn ' + (bh.travelDelayCnt ? 'bkb-red' : 'bkb-blue') + '" onclick="VX.staff.openBehaviourDrill(\'' + st.id + '\',\'' + dt + '\',\'pairs\')">' +
+          '<div class="bkb-l">🛣️ दुकान→दुकान मार्ग ›</div>' +
+          '<div class="bkb-v">' + bh.pairList.length + ' जोड़े</div>' +
+          '<div class="bkb-s">' + (bh.travelDelayCnt ? ('🚨 ' + bh.travelDelayCnt + ' देरी मिली') : 'A↔B समय सीख रहा') + '</div>' +
+        '</button>' +
+        '<button type="button" class="bh-kpi-btn ' + (bh.lateCheckoutCnt ? 'bkb-red' : 'bkb-green') + '" onclick="VX.staff.openBehaviourDrill(\'' + st.id + '\',\'' + dt + '\',\'gaming\')">' +
+          '<div class="bkb-l">🚬 देरी Check-Out जाँच ›</div>' +
+          '<div class="bkb-v">' + (bh.lateCheckoutCnt ? (bh.lateCheckoutCnt + ' पकड़ 🚨') : 'साफ़ ✓') + '</div>' +
+          '<div class="bkb-s">काम के बाद / BG जाँच</div>' +
+        '</button>' +
+        '<button type="button" class="bh-kpi-btn bkb-purple" onclick="VX.staff.openBehaviourDrill(\'' + st.id + '\',\'' + dt + '\',\'shops\')">' +
+          '<div class="bkb-l">🏪 दुकान भीड़ व क्षमता ›</div>' +
+          '<div class="bkb-v">' + bh.shopList.length + ' दुकानें</div>' +
+          '<div class="bkb-s">औसत समय + पोटेंशियल</div>' +
+        '</button>' +
+        '<button type="button" class="bh-kpi-btn ' + (totalAnom ? 'bkb-red' : 'bkb-teal') + '" onclick="VX.staff.openBehaviourDrill(\'' + st.id + '\',\'' + dt + '\',\'anomalies\')">' +
+          '<div class="bkb-l">🔍 आज के सभी अलर्ट ›</div>' +
+          '<div class="bkb-v">' + totalAnom + ' अलर्ट</div>' +
+          '<div class="bkb-s">गहराई से देखें</div>' +
+        '</button>' +
+      '</div>' +
+      (anomHtml || '<div class="text-muted" style="font-size:0.76rem;padding:4px 2px;">✅ ' + VX.u.fmtDateDash(dt) + ' को कोई असामान्य रास्ता-देरी या देरी से Check-Out नहीं पकड़ा गया। ऊपर किसी भी बॉक्स पर टैप करके पूरा A↔B मार्ग और दुकान क्षमता अध्ययन देखें।</div>') +
+    '</div>';
+  }
+
+  // ==================== REUSABLE UNVISITED / SKIPPED SHOPS BLOCK (RED — CRYSTAL CLEAR!) ====================
+  function renderMissedBeatShopsBlock(st, dt, bs, isEndedOrPast) {
+    if (!bs || !bs.beats.length) return '';
+    if (!bs.remainingShops.length && bs.beatTotal > 0) {
+      return '<div class="bm-all-done">🎉 शाबाश! बीट <b>' + VX.u.esc(bs.beats.join(', ')) + '</b> की सभी <b>' + bs.beatTotal + '</b> दुकानें पूरी कवर हो गईं — एक भी दुकान नहीं छोड़ी!</div>';
+    }
+    if (!bs.remainingShops.length) return '';
+    const remCnt = bs.remainingShops.length;
+    const badgeTxt = isEndedOrPast ? '🚫 छोड़ दी (नहीं गए)' : '🔴 गया ही नहीं (बाकी)';
+    const hdrTitle = isEndedOrPast
+      ? ('🚫 इन ' + remCnt + ' दुकानों पर गया ही नहीं / छोड़ दीं (कुल ' + bs.beatTotal + ' में से)')
+      : ('🔴 अभी इन ' + remCnt + ' दुकानों पर नहीं गया (कुल ' + bs.beatTotal + ' में से बाकी)');
+    return '<div id="bm-missed-' + st.id + '-' + dt + '" class="bm-missed-wrap">' +
+      '<div class="bm-missed-hdr">' +
+        '<div><div style="font-weight:950;font-size:0.86rem;color:var(--red);">' + hdrTitle + '</div><div style="font-size:0.72rem;opacity:0.88;margin-top:1px;">बीट: <b>' + VX.u.esc(bs.beats.join(', ')) + '</b> • किसी भी दुकान पर टैप कर खाता देखें या सीधा कॉल करें</div></div>' +
+        '<span class="vpill vp-none">🚫 ' + remCnt + ' बाकी</span>' +
+      '</div>' +
+      bs.remainingShops.map((p, i) => {
+        const bal = VX.db.getPartyBalance(p.id);
+        return '<div class="bm-missed-row" onclick="VX.u.closeModal();VX.app.openParty(\'' + p.id + '\')">' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="font-weight:950;font-size:0.88rem;">' + (bs.visitedBeatCount + i + 1) + '. 🏪 ' + VX.u.esc(p.name) + '</div>' +
+            '<div style="font-size:0.74rem;margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+              '<span class="text-muted">🛣️ ' + VX.u.esc(p.route || 'General') + '</span>' +
+              (bal > 0.01 ? ('<b class="text-red">• 💰 बकाया: ' + VX.u.inr(bal) + '</b>') : '') +
+              (p.phone ? ('<span class="text-muted">• 📞 ' + VX.u.esc(p.phone) + '</span>') : '') +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
+            (p.phone ? '<button type="button" class="btn btn-green btn-xs" style="padding:4px 7px;min-height:28px;" onclick="event.stopPropagation();VX.staff.trackCall(\'' + VX.u.jsStr(p.name) + '\',\'' + VX.u.jsStr(p.phone) + '\',\'' + p.id + '\')">📞</button>' : '') +
+            '<span class="vpill vp-none" style="font-size:0.68rem;">' + badgeTxt + ' ›</span>' +
+          '</div>' +
+        '</div>';
+      }).join('') +
+    '</div>';
+  }
+
+  // ==================== 100% DEEP INTERACTIVE DRILL-DOWN MODALS (SCREENSHOT 1 + BIKE + BEHAVIOUR + SKIPPED SHOPS!) ====================
+  function openStatDrill(staffId, dt, kind) {
+    const f = VX.db.firm();
+    const st = staffId === 'ALL' ? null : (f.staff || []).find(x => x.id === staffId);
+    const stName = st ? st.name : 'सभी स्टाफ';
+    const daySm = st ? computeDailyStaffSummary(st, dt) : null;
+    const bh = st ? analyzeSalesmanBehaviour(st.id, dt) : null;
+    const bs = st ? getBeatVisitStats(st.id, dt) : null;
+    const dayLogs = (f.staffActivityLogs || []).filter(l => (l.date || '') === dt && (staffId === 'ALL' || l.staffId === staffId));
+
+    if (kind === 'shops') {
+      const visits = (f.staffVisits || []).filter(v => v.date === dt && (staffId === 'ALL' || v.staffId === staffId)).slice().sort((a, b) => (a.checkInTs || 0) - (b.checkInTs || 0));
+      const isEnded = Boolean(dt < VX.u.todayISO() || (daySm && daySm.duty && daySm.duty.endTime));
+      const summaryHdr = bs && bs.beatTotal > 0
+        ? '<div class="bm-top-legend" style="margin-bottom:10px;">' +
+            '<div style="font-size:0.80rem;font-weight:900;margin-bottom:6px;">🛣️ बीट: <b>' + VX.u.esc(bs.beats.join(', ')) + '</b> • कुल <b>' + bs.beatTotal + '</b> दुकानें</div>' +
+            '<div class="bm-3-pills">' +
+              '<span class="bm-p bm-p-green">🟢 काम हुआ: ' + bs.workDoneCount + '</span>' +
+              '<span class="bm-p bm-p-amber">🟠 काम नहीं: ' + bs.noWorkVisitedCount + '</span>' +
+              '<span class="bm-p bm-p-red">🔴 नहीं गए: ' + bs.remainingShops.length + '</span>' +
+            '</div>' +
+          '</div>'
+        : '';
+      const visHtml = visits.length ? visits.map((v, i) => {
+        const w = getShopVisitWork(v.staffId, v);
+        const done = (w.orders.length + w.sales.length + w.payIns.length) > 0;
+        const va = bh && bh.visitAudits[v.id];
+        const stayS = v.durationSec || (v.durationMin ? v.durationMin * 60 : 0);
+        return '<div class="sd-row ' + (done ? 'sd-done' : 'sd-amber') + '" onclick="VX.u.closeModal();VX.report.openShopDeep(\'' + v.id + '\')">' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="font-weight:950;font-size:0.92rem;">' + (i + 1) + '. 🏪 ' + VX.u.esc(v.partyName) + '</div>' +
+            '<div class="text-muted" style="font-size:0.76rem;margin-top:2px;">⏰ ' + VX.u.esc(v.checkInTime) + ' → ' + VX.u.esc(v.checkOutTime || 'चालू') + ' • ⏱️ <b>' + fmtSecHindi(stayS) + '</b>' + (va && va.baseStaySec ? (' (सामान्य ' + fmtSecHindi(va.baseStaySec) + ')') : '') + '</div>' +
+            '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;">' +
+              (done ? ('<span class="vpill vp-done" style="font-size:0.70rem;">🟢 काम हुआ (' + (w.orders.length + w.sales.length) + ' बिल/ऑर्डर • ' + w.payIns.length + ' उगाही)</span>') : '<span class="vpill vp-amber" style="font-size:0.70rem;">🟠 गए, पर कोई बिल/पेमेंट नहीं</span>') +
+              (va && va.flags.length ? '<span class="vpill vp-none" style="font-size:0.70rem;">🚬 ' + va.flags.length + ' चेक-आउट अलर्ट</span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<span class="drill-hint">खोलें ›</span>' +
+        '</div>';
+      }).join('') : '<div class="text-muted" style="text-align:center;padding:12px;">इस दिन अभी तक किसी दुकान पर चेक-इन नहीं हुआ।</div>';
+      const missedHtml = (st && bs) ? renderMissedBeatShopsBlock(st, dt, bs, isEnded) : '';
+      VX.u.modal('🏪 बीट की सभी दुकानें (गए बनाम छोड़ीं) — ' + stName, summaryHdr + visHtml + missedHtml, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+      return;
+    }
+
+    if (kind === 'transit') {
+      if (!st || !bh) { VX.u.toast('एक स्टाफ चुनें।', 'warn'); return; }
+      const legs = bh.legAudits;
+      const body = (legs.length ? legs.map(lg =>
+        '<div class="sd-row ' + (lg.isDelayed ? 'sd-none' : 'sd-done') + '" onclick="VX.staff.openPairBehaviourModal(\'' + st.id + '\',\'' + VX.u.jsStr(lg.fromKey) + '\',\'' + VX.u.jsStr(lg.toKey) + '\',\'' + dt + '\')">' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="font-weight:950;font-size:0.86rem;">🚶 ' + VX.u.esc(lg.fromName) + ' → ' + VX.u.esc(lg.toName) + '</div>' +
+            '<div style="font-size:0.76rem;margin-top:2px;">⏰ ' + VX.u.esc(lg.fromTime) + ' → ' + VX.u.esc(lg.toTime) + ' • लगा समय: <b>' + fmtSecHindi(lg.gapSec) + '</b>' + (lg.expectedSec > 0 ? (' • सामान्य: <b>' + fmtSecHindi(lg.expectedSec) + '</b>') : '') + '</div>' +
+            (lg.isDelayed ? '<div class="text-red" style="font-size:0.75rem;font-weight:900;margin-top:2px;">🚨 +' + fmtSecHindi(lg.extraSec) + ' अतिरिक्त समय लगा! (' + VX.u.esc(lg.source) + ')</div>' : '<div class="text-green" style="font-size:0.73rem;margin-top:2px;">✅ सामान्य रफ़्तार (' + VX.u.esc(lg.source) + ')</div>') +
+          '</div>' +
+          '<span class="drill-hint">इतिहास ›</span>' +
+        '</div>'
+      ).join('') : '<div class="text-muted" style="text-align:center;padding:18px;">अभी 2+ दुकानों के बीच कोई सफ़र अंतराल दर्ज नहीं हुआ।</div>') +
+      '<button class="btn btn-outline btn-sm btn-block" style="margin-top:8px;" onclick="VX.u.closeModal();VX.staff.setMapFilter(\'' + st.id + '\',\'' + dt + '\');VX.app.goStaffTab(\'map\')">🗺️ इस दिन का पूरा रूट मैप देखें</button>';
+      VX.u.modal('🚶 सफ़र व अंतराल विश्लेषण — ' + stName, body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+      return;
+    }
+
+    if (kind === 'photos') {
+      const photos = [];
+      const duties = (f.staffDutyLogs || []).filter(d => d.date === dt && (staffId === 'ALL' || d.staffId === staffId));
+      duties.forEach(d => {
+        if (d.officeSelfie) photos.push({ src: d.officeSelfie, title: '🏢 ऑफिस सेल्फी — ' + d.staffName, loc: d.startPhotoPlace || VX.geo.displayName(d.startGps), sub: VX.u.fmtDateDash(dt) + ' • ' + (d.startTime || ''), k: 'meter', id: d.id, slot: 'start' });
+        if (d.startPhoto) photos.push({ src: d.startPhoto, title: '🏍️ सुबह Start मीटर (' + (d.startKm || 0) + ' km)', loc: d.startPhotoPlace || VX.geo.displayName(d.startGps), sub: VX.u.fmtDateDash(dt) + ' • ' + (d.startTime || ''), k: 'meter', id: d.id, slot: 'start' });
+        if (d.endPhoto) photos.push({ src: d.endPhoto, title: '🌇 शाम End मीटर (' + (d.endKm || 0) + ' km)', loc: d.endPhotoPlace || VX.geo.displayName(d.endGps), sub: VX.u.fmtDateDash(dt) + ' • ' + (d.endTime || ''), k: 'meter', id: d.id, slot: 'end' });
+      });
+      (f.staffVisits || []).filter(v => v.date === dt && v.shopPhoto && (staffId === 'ALL' || v.staffId === staffId)).forEach(v => {
+        photos.push({ src: v.shopPhoto, title: '🏪 ' + v.partyName, loc: v.placeName || v.route || '', sub: VX.u.fmtDateDash(dt) + ' • ' + (v.checkInTime || ''), k: 'visit', id: v.id, slot: '' });
+      });
+      const body = photos.length
+        ? '<div class="pv-photo-grid">' + photos.map(ph =>
+            '<div class="pv-photo-tile" onclick="VX.staff.openPhoto(\'' + VX.u.jsStr(ph.src) + '\',\'' + VX.u.jsStr(ph.title) + '\',\'' + VX.u.jsStr(ph.loc) + '\',\'' + VX.u.jsStr(ph.sub) + '\',\'' + ph.k + '\',\'' + ph.id + '\',\'' + ph.slot + '\')">' +
+              '<img src="' + ph.src + '" alt="Photo">' +
+              '<div class="pv-photo-meta"><div style="font-weight:900;font-size:0.78rem;">' + VX.u.esc(ph.title) + '</div><div class="text-muted" style="font-size:0.68rem;">' + VX.u.esc(ph.sub) + '</div></div>' +
+            '</div>'
+          ).join('') + '</div>'
+        : '<div class="text-muted" style="text-align:center;padding:18px;">इस दिन कोई फोटो अपलोड नहीं हुई।</div>';
+      VX.u.modal('📸 दिन के सभी फोटो प्रमाण (' + photos.length + ')', body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+      return;
+    }
+
+    if (kind === 'app_bg') {
+      const appEvs = dayLogs.filter(l => ['LOGIN','LOGOUT','FG','BG','CLOSE'].includes(l.code));
+      const body = appEvs.length ? appEvs.map(l =>
+        '<div class="act-log-row" style="border-left:4px solid ' + (l.code === 'CLOSE' ? 'var(--red)' : (l.code === 'BG' ? '#f59e0b' : 'var(--blue)')) + ';">' +
+          '<div class="act-time-col">' + VX.u.esc(l.time) + '</div>' +
+          '<div style="flex:1;min-width:0;"><b>' + VX.u.esc(l.label) + '</b>' + (l.details ? '<div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(l.details) + '</div>' : '') + '</div>' +
+        '</div>'
+      ).join('') : '<div class="text-muted" style="text-align:center;padding:18px;">कोई ऐप सक्रिय/BG लॉग नहीं।</div>';
+      VX.u.modal('📱 ऐप सक्रिय / बैकग्राउंड / बंद लॉग (' + appEvs.length + ')', body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+      return;
+    }
+
+    if (kind === 'calls_breaks') {
+      const cbEvs = dayLogs.filter(l => ['CALL','LONG_AWAY'].includes(l.code));
+      const calls = (f.staffCallLogs || []).filter(c => c.date === dt && (staffId === 'ALL' || c.staffId === staffId));
+      const body = (calls.length ? '<div style="font-weight:900;font-size:0.84rem;margin-bottom:6px;">📞 दर्ज कॉल (' + calls.length + ')</div>' + calls.map(c => '<div class="sd-row sd-done" onclick="' + (c.partyId ? ('VX.u.closeModal();VX.app.openParty(\'' + c.partyId + '\')') : '') + '"><div><b>' + VX.u.esc(c.partyName || c.phone) + '</b><div class="text-muted" style="font-size:0.74rem;">⏰ ' + VX.u.esc(c.time) + ' • ' + VX.u.esc(c.note || '') + '</div></div><strong>' + fmtSecHindi(c.durSec || 0) + '</strong></div>').join('') : '') +
+        '<div style="font-weight:900;font-size:0.84rem;margin:8px 0 6px;">📵 लंबे ऐप-अवे / ब्रेक अलर्ट (' + cbEvs.filter(x => x.code === 'LONG_AWAY').length + ')</div>' +
+        (cbEvs.length ? cbEvs.map(l => '<div class="sd-row ' + (l.code === 'LONG_AWAY' ? 'sd-none' : 'sd-done') + '"><div style="flex:1;"><b>' + VX.u.esc(l.label) + '</b><div class="text-muted" style="font-size:0.75rem;">⏰ ' + VX.u.esc(l.time) + (l.details ? (' • ' + VX.u.esc(l.details)) : '') + '</div></div></div>').join('') : '<div class="text-muted" style="text-align:center;padding:14px;">कोई कॉल या लंबा ब्रेक अलर्ट नहीं।</div>');
+      VX.u.modal('📞 कॉल व लंबे ब्रेक जाँच — ' + stName, body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+      return;
+    }
+
+    if (kind === 'bills_close') {
+      const invs = (f.invoices || []).filter(i => i.date === dt && (staffId === 'ALL' || i.salesmanId === staffId));
+      const pays = (f.payments || []).filter(p => p.date === dt && p.type === 'In' && (staffId === 'ALL' || p.salesmanId === staffId));
+      const closes = dayLogs.filter(l => l.code === 'CLOSE');
+      const body =
+        '<div style="font-weight:900;font-size:0.84rem;margin-bottom:6px;">🧾 बिल व ऑर्डर (' + invs.length + ')</div>' +
+        (invs.length ? invs.map(i => '<div class="sd-row sd-done" onclick="VX.u.closeModal();VX.app.openTxnDetail(\'invoice\',\'' + i.id + '\')"><div><b>' + (i.type === 'Order' ? '📦 ' : '🧾 ') + VX.u.esc(i.partyName) + '</b><div class="text-muted" style="font-size:0.74rem;">#' + VX.u.esc(i.docNo) + ' • ' + VX.u.esc(i.time || '') + '</div></div><strong class="num text-blue">' + VX.u.inr(i.grandTotal) + ' ›</strong></div>').join('') : '<div class="sd-row sd-none"><div>❌ इस दिन कोई बिल/ऑर्डर नहीं कटा।</div></div>') +
+        '<div style="font-weight:900;font-size:0.84rem;margin:9px 0 6px;">💰 आई उगाही (' + pays.length + ')</div>' +
+        (pays.length ? pays.map(p => '<div class="sd-row sd-done" onclick="VX.u.closeModal();VX.app.openTxnDetail(\'payment\',\'' + p.id + '\')"><div><b>' + VX.u.esc(p.partyName) + '</b><div class="text-muted" style="font-size:0.74rem;">' + VX.u.esc(p.mode || 'Cash') + ' • ' + VX.u.esc(p.time || '') + '</div></div><strong class="num text-green">+' + VX.u.inr(p.amount) + ' ›</strong></div>').join('') : '<div class="sd-row sd-none"><div>❌ इस दिन कोई उगाही नहीं आई।</div></div>') +
+        (closes.length ? '<div style="font-weight:900;font-size:0.84rem;margin:9px 0 6px;">📴 ऐप बंद किया (' + closes.length + ' बार)</div>' + closes.map(c => '<div class="sd-row sd-none"><div>⏰ <b>' + VX.u.esc(c.time) + '</b> • ' + VX.u.esc(c.details || c.label) + '</div></div>').join('') : '');
+      VX.u.modal('🧾 बिल, उगाही व ऐप-बंद विवरण — ' + stName, body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+    }
+  }
+
+  function openBikeDrill(staffId, dt, kind) {
+    const f = VX.db.firm(), st = (f.staff || []).find(x => x.id === staffId); if (!st) return;
+    const rs = computeDailyRideSummary(staffId, dt);
+    const duty = (f.staffDutyLogs || []).find(d => d && d.staffId === staffId && d.date === dt) || null;
+    if (kind === 'rides' || kind === 'dist') {
+      const body =
+        (duty ? '<div class="sd-row sd-done" onclick="VX.u.closeModal();VX.staff.ownerVerifyDutyModal(\'' + duty.id + '\')"><div><b>🏍️ बाइक मीटर रीडिंग</b><div class="text-muted" style="font-size:0.76rem;">Start: ' + (duty.startKm || 0) + ' → End: ' + (duty.endKm || 0) + ' (' + (duty.roundedKm || 0) + ' km)</div></div><span class="drill-hint">फ़ोटो जाँचें ›</span></div>' : '') +
+        '<div style="font-weight:900;font-size:0.84rem;margin:8px 0 6px;">🏍️ सेंसर द्वारा दर्ज मोटरसाइकिल ड्राइव (' + rs.rides.length + ')</div>' +
+        (rs.rides.length ? rs.rides.map(r => '<div class="bike-log-row blr-ride"><div><b>' + VX.u.esc(r.startTime) + ' → ' + VX.u.esc(r.endTime || 'चालू') + '</b><div class="text-muted" style="font-size:0.74rem;">' + (r.distM >= 100 ? ((r.distM/1000).toFixed(1) + ' km • ') : '') + (r.maxKmh ? ('मैक्स ' + r.maxKmh + ' km/h • ') : '') + VX.u.esc(r.startPlace || '') + ' → ' + VX.u.esc(r.endPlace || '') + '</div></div><strong class="text-blue">' + fmtSecHindi(r.durationSec || 60) + '</strong></div>').join('') : '<div class="text-muted" style="font-size:0.80rem;padding:8px;">ड्यूटी के दौरान GPS/Motion सेंसर पर कोई लाइव बाइक ड्राइव लॉग नहीं मिली। नीचे रूट मैप देखें।</div>') +
+        '<button class="btn btn-blue btn-sm btn-block" style="margin-top:8px;" onclick="VX.u.closeModal();VX.staff.setMapFilter(\'' + staffId + '\',\'' + dt + '\');VX.app.goStaffTab(\'map\')">🗺️ पूरा GPS रूट मैप देखें</button>';
+      VX.u.modal('🏍️ मोटरसाइकिल ड्राइव व दूरी विवरण — ' + st.name, body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+      return;
+    }
+    const body =
+      '<div style="font-weight:900;font-size:0.84rem;margin-bottom:6px;">🛑 बिना चेक-इन रास्ते में ठहराव (' + rs.halts.length + ')</div>' +
+      (rs.halts.length ? rs.halts.map(h => '<div class="bike-log-row blr-halt"><div><b>⏰ ' + VX.u.esc(h.startTime) + ' → ' + VX.u.esc(h.endTime || 'चालू') + '</b><div class="text-muted" style="font-size:0.74rem;">📍 ' + VX.u.esc(h.startPlace || 'अज्ञात') + (h.lat != null ? (' <a href="https://maps.google.com/?q=' + h.lat + ',' + h.lng + '" target="_blank" style="color:var(--blue);font-weight:900;">[🗺️ मैप ↗]</a>') : '') + '</div></div><strong class="text-red">' + fmtSecHindi(h.durationSec || 240) + '</strong></div>').join('') : '<div class="sd-row sd-done"><div>✅ कोई लाइव सड़क/घर ठहराव सेंसर पर नहीं पकड़ा गया।</div></div>') +
+      '<div style="font-weight:900;font-size:0.84rem;margin:9px 0 6px;">🚨 टाइम-बनाम-दूरी संदिग्ध गैप (' + rs.suspectStops.length + ')</div>' +
+      (rs.suspectStops.length ? rs.suspectStops.map((s) => '<div class="bike-suspect-row" style="cursor:pointer;" onclick="VX.staff.openWindowForensicsModal(\'' + staffId + '\',\'' + dt + '\',' + (s.fromTs || 0) + ',' + (s.toTs || 0) + ',\'' + VX.u.jsStr(s.label) + '\')"><b>' + VX.u.esc(s.label) + '</b><div style="font-size:0.76rem;margin-top:2px;">' + VX.u.esc(s.fromTime) + ' → ' + VX.u.esc(s.toTime) + ' • कुल ' + s.gapMin + ' मि. • <b class="text-red">~' + s.idleMin + ' मि. अनावश्यक ठहराव ›</b></div></div>').join('') : '<div class="sd-row sd-done"><div>✅ कोई संदिग्ध टाइम-गैप अलर्ट नहीं।</div></div>');
+    VX.u.modal('🛑 संदिग्ध ठहराव व होम-स्टॉप ऑडिट — ' + st.name, body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+  }
+
+  function openWindowForensicsModal(staffId, dt, fromTs, toTs, titleLbl) {
+    const f = VX.db.firm();
+    const wActs = (f.staffActivityLogs || []).filter(a => a.staffId === staffId && a.date === dt && (!fromTs || a.ts >= fromTs - 60000) && (!toTs || a.ts <= toTs + 60000));
+    const wPings = (f.staffLocationPings || []).filter(p => p.staffId === staffId && p.date === dt && (!fromTs || p.ts >= fromTs - 60000) && (!toTs || p.ts <= toTs + 60000));
+    const body =
+      '<div style="font-weight:900;font-size:0.84rem;margin-bottom:6px;">📍 इस समय के बीच लोकेशन पिंग्स (' + wPings.length + ')</div>' +
+      (wPings.length ? wPings.map(p => '<div class="act-log-row"><div class="act-time-col">' + VX.u.esc(p.time) + '</div><div style="flex:1;"><b>' + VX.u.esc(p.placeName || p.placeLabel) + '</b><div class="text-muted" style="font-size:0.72rem;">' + VX.u.esc(p.src || '') + (p.note ? (' • ' + VX.u.esc(p.note)) : '') + (p.lat != null ? (' <a href="https://maps.google.com/?q=' + p.lat + ',' + p.lng + '" target="_blank" style="color:var(--blue);font-weight:900;">[🗺️ मैप ↗]</a>') : '') + '</div></div></div>').join('') : '<div class="text-muted" style="font-size:0.78rem;margin-bottom:8px;">इस अंतराल में कोई GPS पिंग दर्ज नहीं (संभावित फ़ोन लॉक या ऐप बंद)।</div>') +
+      '<div style="font-weight:900;font-size:0.84rem;margin:9px 0 6px;">📜 इस समय के बीच ऐप गतिविधियाँ (' + wActs.length + ')</div>' +
+      (wActs.length ? wActs.map(a => '<div class="act-log-row"><div class="act-time-col">' + VX.u.esc(a.time) + '</div><div style="flex:1;"><b>' + VX.u.esc(a.label) + '</b>' + (a.details ? '<div class="text-muted" style="font-size:0.74rem;">' + VX.u.esc(a.details) + '</div>' : '') + '</div></div>').join('') : '<div class="text-muted" style="font-size:0.78rem;">कोई ऐप गतिविधि नहीं हुई।</div>');
+    VX.u.modal('🔎 समय-अंतराल फ़ॉरेंसिक जाँच: ' + (titleLbl || ''), body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+  }
+
+  function openPairBehaviourModal(staffId, keyA, keyB, focusDate) {
+    const st = (VX.db.firm().staff || []).find(x => x.id === staffId); if (!st) return;
+    const bh = analyzeSalesmanBehaviour(staffId, focusDate || VX.u.todayISO());
+    const ord = [keyA, keyB].sort(), pk = ord[0] + '||' + ord[1];
+    const pm = bh.pairMap[pk];
+    const sA = bh.shopMap[keyA], sB = bh.shopMap[keyB];
+    const titleA = (sA && sA.partyName) || (pm && pm.nameA) || 'दुकान A';
+    const titleB = (sB && sB.partyName) || (pm && pm.nameB) || 'दुकान B';
+    const tripsHtml = pm && pm.trips.length
+      ? pm.trips.slice().reverse().map(t => {
+          const extra = pm.expectedSec > 0 ? Math.max(0, t.gapSec - pm.expectedSec) : 0;
+          const late = pm.expectedSec > 0 && extra >= 240 && t.gapSec >= pm.expectedSec * 1.6;
+          return '<div class="sd-row ' + (late ? 'sd-none' : 'sd-done') + '" onclick="VX.staff.openWindowForensicsModal(\'' + staffId + '\',\'' + t.date + '\',' + (t.fromTs || 0) + ',' + (t.toTs || 0) + ',\'' + VX.u.jsStr(t.dirLabel) + '\')">' +
+            '<div style="flex:1;min-width:0;">' +
+              '<div style="font-weight:900;font-size:0.84rem;">📅 ' + VX.u.fmtDateDash(t.date) + ' • ' + VX.u.esc(t.dirLabel) + '</div>' +
+              '<div class="text-muted" style="font-size:0.74rem;">⏰ ' + VX.u.esc(t.fromTime) + ' → ' + VX.u.esc(t.toTime) + (late ? (' • <b class="text-red">🚨 +' + fmtSecHindi(extra) + ' ज़्यादा लगे!</b>') : ' • <b class="text-green">सामान्य ✓</b>') + '</div>' +
+            '</div>' +
+            '<strong class="' + (late ? 'text-red' : 'text-blue') + '">' + fmtSecHindi(t.gapSec) + ' ›</strong>' +
+          '</div>';
+        }).join('')
+      : '<div class="text-muted" style="text-align:center;padding:14px;">इस जोड़े का अभी केवल 1 ट्रिप या अनुमानित चेन डेटा है।</div>';
+
+    const body =
+      '<div style="padding:10px 12px;border-radius:12px;background:var(--blue-soft);border:1.3px solid var(--blue-border);margin-bottom:10px;font-size:0.82rem;">' +
+        '<div style="font-weight:950;font-size:0.92rem;color:var(--blue);">🔄 ' + VX.u.esc(titleA) + ' ↔ ' + VX.u.esc(titleB) + '</div>' +
+        '<div style="margin-top:4px;">सामान्य समय (दोनों दिशा A→B व B→A मिलाकर): <b>' + (pm ? fmtSecHindi(pm.expectedSec) : '-') + '</b>' + (pm ? (' • सबसे तेज़: <b>' + fmtSecHindi(pm.minGapSec) + '</b> • सबसे धीमा: <b>' + fmtSecHindi(pm.maxGapSec) + '</b>') : '') + (pm && pm.distM != null ? (' • दूरी: <b>' + (pm.distM / 1000).toFixed(2) + ' km</b>') : '') + '</div>' +
+      '</div>' +
+      '<div style="font-weight:900;font-size:0.82rem;margin-bottom:6px;">📜 इस मार्ग के सभी ट्रिप (' + (pm ? pm.tripCount : 0) + ') — किसी पर भी टैप कर सबूत देखें:</div>' +
+      tripsHtml +
+      '<button class="btn btn-outline btn-sm btn-block" style="margin-top:8px;" onclick="VX.u.closeModal();VX.staff.setMapFilter(\'' + staffId + '\',\'' + (focusDate || VX.u.todayISO()) + '\');VX.app.goStaffTab(\'map\')">🗺️ रूट मैप खोलें</button>';
+    VX.u.modal('🛣️ दुकान-से-दुकान समय अध्ययन (A ↔ B)', body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+  }
+
+  function openShopBehaviourDossier(staffId, shopKey) {
+    const st = (VX.db.firm().staff || []).find(x => x.id === staffId); if (!st) return;
+    const bh = analyzeSalesmanBehaviour(staffId, VX.u.todayISO());
+    const sp = bh.shopMap[shopKey];
+    if (!sp) { VX.u.toast('इस दुकान का विजिट इतिहास अभी उपलब्ध नहीं है।', 'warn'); return; }
+    const body =
+      '<div style="padding:11px 12px;border-radius:13px;background:var(--surface-2);border:1.3px solid var(--border-strong);margin-bottom:10px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><strong style="font-size:0.98rem;">🏪 ' + VX.u.esc(sp.partyName) + '</strong><span class="status-pill ' + sp.potentialCls + '">' + VX.u.esc(sp.potentialLabel) + '</span></div>' +
+        '<div class="stat-kpi-strip" style="margin:8px 0 0;">' +
+          '<div class="stat-mini"><div class="stat-mini-lbl">सामान्य ठहराव</div><div class="stat-mini-val text-blue">' + fmtSecHindi(sp.usualStaySec) + '</div></div>' +
+          '<div class="stat-mini"><div class="stat-mini-lbl">काम सफलता</div><div class="stat-mini-val ' + (sp.convPct >= 50 ? 'text-green' : 'text-red') + '">' + sp.convPct + '% (' + sp.prodCount + '/' + sp.visitCount + ')</div></div>' +
+          '<div class="stat-mini"><div class="stat-mini-lbl">औसत व्यापार</div><div class="stat-mini-val text-green">' + VX.u.inr(sp.avgBiz) + '</div></div>' +
+        '</div>' +
+        '<div class="text-muted" style="font-size:0.74rem;margin-top:6px;">सबसे कम समय: <b>' + fmtSecHindi(sp.minStaySec) + '</b> • सबसे ज़्यादा: <b>' + fmtSecHindi(sp.maxStaySec) + '</b> • कुल व्यापार: <b>' + VX.u.inr(sp.totalBiz) + '</b></div>' +
+      '</div>' +
+      '<div style="font-weight:900;font-size:0.82rem;margin-bottom:6px;">📜 इस दुकान की सभी विजिट (' + sp.visitCount + ') — हरा = काम हुआ, नारंगी = खाली:</div>' +
+      sp.visits.slice().reverse().map(({ v, staySec, w }) =>
+        '<div class="sd-row ' + (w.productive ? 'sd-done' : 'sd-amber') + '" onclick="VX.u.closeModal();VX.report.openShopDeep(\'' + v.id + '\')">' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="font-weight:900;font-size:0.84rem;">📅 ' + VX.u.fmtDateDash(v.date) + ' • ⏰ ' + VX.u.esc(v.checkInTime) + ' → ' + VX.u.esc(v.checkOutTime || 'चालू') + '</div>' +
+            '<div style="font-size:0.74rem;margin-top:2px;">' + (w.productive ? ('<b class="text-green">🟢 काम हुआ: ' + VX.u.inr(w.bizAmt) + '</b> (' + w.bills.length + ' बिल/ऑर्डर, ' + w.pays.length + ' उगाही)') : '<b style="color:var(--amber);">🟠 गए, पर कोई बिल/ऑर्डर/पेमेंट नहीं</b>') + '</div>' +
+          '</div>' +
+          '<strong class="' + (sp.usualStaySec > 0 && staySec > sp.usualStaySec * 1.8 && (staySec - sp.usualStaySec) >= 300 ? 'text-red' : 'text-blue') + '">' + fmtSecHindi(staySec) + ' ›</strong>' +
+        '</div>'
+      ).join('') +
+      (sp.partyId ? '<button class="btn btn-outline btn-sm btn-block" style="margin-top:8px;" onclick="VX.u.closeModal();VX.app.openParty(\'' + sp.partyId + '\')">📒 इस दुकान का पूरा उधार खाता खोलें ›</button>' : '');
+    VX.u.modal('📊 दुकान क्षमता, भीड़ व व्यवहार इतिहास', body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+  }
+
+  function openBehaviourDrill(staffId, dt, mode) {
+    const st = (VX.db.firm().staff || []).find(x => x.id === staffId); if (!st) return;
+    const bh = analyzeSalesmanBehaviour(staffId, dt);
+    if (mode === 'pairs') {
+      const body = bh.pairList.length
+        ? '<div style="font-size:0.78rem;margin-bottom:8px;" class="text-muted">दोनों दिशाओं (A→B व B→A) का संयुक्त समय अध्ययन — किसी भी जोड़े पर टैप कर पूरा इतिहास देखें:</div>' +
+          bh.pairList.slice(0, 40).map(pm =>
+            '<div class="sd-row sd-done" onclick="VX.staff.openPairBehaviourModal(\'' + staffId + '\',\'' + VX.u.jsStr(pm.keyA) + '\',\'' + VX.u.jsStr(pm.keyB) + '\',\'' + dt + '\')">' +
+              '<div style="flex:1;min-width:0;">' +
+                '<div style="font-weight:900;font-size:0.84rem;">🔄 ' + VX.u.esc(pm.nameA) + ' ↔ ' + VX.u.esc(pm.nameB) + '</div>' +
+                '<div class="text-muted" style="font-size:0.73rem;">' + pm.tripCount + ' ट्रिप • तेज़: ' + fmtSecHindi(pm.minGapSec) + ' • धीमा: ' + fmtSecHindi(pm.maxGapSec) + (pm.distM != null ? (' • ' + (pm.distM / 1000).toFixed(1) + ' km') : '') + '</div>' +
+              '</div>' +
+              '<strong class="text-blue">~' + fmtSecHindi(pm.expectedSec) + ' ›</strong>' +
+            '</div>'
+          ).join('')
+        : '<div class="text-muted" style="text-align:center;padding:18px;">जैसे ही सेल्समैन 2+ दुकानों पर विजिट करेगा, A↔B समय मैट्रिक्स अपने आप तैयार हो जाएगा।</div>';
+      VX.u.modal('🛣️ दुकान-से-दुकान समय मैट्रिक्स (A ↔ B) — ' + st.name, body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+      return;
+    }
+    if (mode === 'shops') {
+      const body = bh.shopList.length
+        ? '<div style="font-size:0.78rem;margin-bottom:8px;" class="text-muted">हर दुकान का औसत ठहराव, भीड़/क्षमता और काम की सफलता दर — किसी भी दुकान पर टैप करें:</div>' +
+          bh.shopList.slice(0, 50).map(sp =>
+            '<div class="sd-row ' + (sp.prodCount > 0 ? 'sd-done' : 'sd-amber') + '" onclick="VX.staff.openShopBehaviourDossier(\'' + staffId + '\',\'' + VX.u.jsStr(sp.key) + '\')">' +
+              '<div style="flex:1;min-width:0;">' +
+                '<div style="font-weight:900;font-size:0.86rem;">🏪 ' + VX.u.esc(sp.partyName) + '</div>' +
+                '<div style="font-size:0.74rem;margin-top:2px;">सामान्य समय: <b>' + fmtSecHindi(sp.usualStaySec) + '</b> • सफलता: <b>' + sp.convPct + '%</b> (' + sp.prodCount + '/' + sp.visitCount + ') • कुल: <b>' + VX.u.inr(sp.totalBiz) + '</b></div>' +
+                '<div style="margin-top:4px;"><span class="status-pill ' + sp.potentialCls + '" style="font-size:0.66rem;">' + VX.u.esc(sp.potentialLabel) + '</span></div>' +
+              '</div>' +
+              '<span class="drill-hint">इतिहास ›</span>' +
+            '</div>'
+          ).join('')
+        : '<div class="text-muted" style="text-align:center;padding:18px;">अभी कोई दुकान विजिट डेटा नहीं।</div>';
+      VX.u.modal('🏪 दुकान क्षमता, भीड़ व सामान्य समय — ' + st.name, body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+      return;
+    }
+    if (mode === 'gaming') {
+      const visits = bh.dayVisits;
+      const body = visits.length ? visits.map(v => {
+        const va = bh.visitAudits[v.id];
+        const hasFlag = va && va.flags.length > 0;
+        return '<div class="sd-row ' + (hasFlag ? 'sd-none' : 'sd-done') + '" onclick="VX.u.closeModal();VX.report.openShopDeep(\'' + v.id + '\')">' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="font-weight:900;font-size:0.86rem;">🏪 ' + VX.u.esc(v.partyName) + ' (' + fmtSecHindi(va.staySec) + ')</div>' +
+            '<div style="font-size:0.75rem;margin-top:2px;">' + (hasFlag ? ('<b class="text-red">' + va.flags.map(fl => VX.u.esc(fl.txt)).join('<br>') + '</b>') : ('<span class="text-green">✅ सामान्य Check-Out • काम बाद देरी: ' + fmtSecHindi(va.postWorkSec || 0) + ' • इन-शॉप BG: ' + fmtSecHindi(va.sig.awaySec || 0) + '</span>')) + '</div>' +
+          '</div>' +
+          '<span class="drill-hint">खोलें ›</span>' +
+        '</div>';
+      }).join('') : '<div class="text-muted" style="text-align:center;padding:18px;">इस दिन कोई दुकान विजिट नहीं।</div>';
+      VX.u.modal('🚬 एंटी-चीटिंग: देरी से Check-Out व इन-शॉप जाँच', body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+      return;
+    }
+    const body = bh.anomalies.length
+      ? bh.anomalies.map(a =>
+          '<div class="bh-anom-row ' + (a.severity === 'high' ? 'bha-high' : 'bha-med') + '" onclick="' + (a.visitId ? ('VX.u.closeModal();VX.report.openShopDeep(\'' + a.visitId + '\')') : ('VX.staff.openPairBehaviourModal(\'' + staffId + '\',\'' + VX.u.jsStr(a.fromKey || '') + '\',\'' + VX.u.jsStr(a.toKey || '') + '\',\'' + dt + '\')')) + '">' +
+            '<div style="flex:1;"><div style="font-weight:950;font-size:0.86rem;">' + VX.u.esc(a.title) + '</div><div style="font-size:0.78rem;margin-top:2px;">' + VX.u.esc(a.summary) + '</div><div class="text-muted" style="font-size:0.72rem;margin-top:3px;">' + VX.u.esc(a.proof || '') + '</div></div>' +
+            '<span class="drill-hint">सबूत ›</span>' +
+          '</div>'
+        ).join('')
+      : '<div class="sd-row sd-done"><div>✅ इस तारीख को कोई असामान्य व्यवहार, रास्ता देरी या संदिग्ध Check-Out नहीं मिला!</div></div>';
+    VX.u.modal('🚨 असामान्य व्यवहार व एंटी-चीटिंग रिपोर्ट (' + VX.u.fmtDateDash(dt) + ')', body, '<button class="btn btn-blue btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+  }
+
   // ==================== STRICTLY ISOLATED PER-STAFF & PER-DAY COLORED STATISTICS (FIXES RISHI vs RISHI 2!) ====================
   function renderJourneyTimerCard(st, dt) {
     const f = VX.db.firm(), sm = computeDailyStaffSummary(st, dt);
-    if (!sm.journeySteps.length && !sm.duty) return '';
+    const bs = getBeatVisitStats(st.id, dt);
+    if (!sm.journeySteps.length && !sm.duty && !bs.beatTotal) return '';
+    const bh = analyzeSalesmanBehaviour(st.id, dt);
+    const legByToId = {};
+    bh.legAudits.forEach(lg => { if (lg.toVisit && lg.toVisit.id) legByToId[lg.toVisit.id] = lg; });
+
+    const isEndedOrPast = Boolean(dt < VX.u.todayISO() || (sm.duty && sm.duty.endTime));
+    const remCnt = bs.remainingShops.length;
+    const totBeat = bs.beatTotal;
+    const totDenom = Math.max(1, totBeat || (bs.workDoneCount + bs.noWorkVisitedCount));
+    const pDone = Math.round((bs.workDoneCount / totDenom) * 100);
+    const pAmber = Math.round((bs.noWorkVisitedCount / totDenom) * 100);
+    const pMiss = Math.max(0, 100 - pDone - pAmber);
+    const transitMinsNow = (sm.liveMode === 'transit' && sm.liveSinceTs) ? Math.round((Date.now() - sm.liveSinceTs) / 60000) : 0;
+
+    // Crystal-Clear 3-Color Beat Master Header (Green = काम हुआ | Amber = गए पर काम नहीं | Red = गए ही नहीं / छोड़ दीं)
+    const beatBannerHtml = (totBeat > 0 || sm.journeySteps.length > 0)
+      ? '<div class="bm-master-box">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px;">' +
+            '<div style="font-size:0.84rem;font-weight:950;color:var(--text);">🛣️ ' + (bs.beats.length ? ((bs.inferredFromVisits ? 'आज का क्षेत्र: ' : 'सुबह चुनी बीट: ') + '<span class="text-blue">' + VX.u.esc(bs.beats.join(', ')) + '</span>') : 'आज की दुकान विजिट') + '</div>' +
+            '<span class="vpill ' + (remCnt > 0 ? 'vp-none' : 'vp-done') + '" style="font-size:0.72rem;">' + (totBeat > 0 ? ('कुल ' + totBeat + ' में से ' + bs.visitedBeatCount + ' गए • ' + remCnt + ' बाकी') : (sm.journeySteps.length + ' दुकानें गए')) + '</span>' +
+          '</div>' +
+          '<div class="bm-seg-bar" title="हरा=काम हुआ, नारंगी=खाली लौटे, लाल=गए ही नहीं">' +
+            (pDone > 0 ? '<div class="bms-green" style="width:' + pDone + '%;"></div>' : '') +
+            (pAmber > 0 ? '<div class="bms-amber" style="width:' + pAmber + '%;"></div>' : '') +
+            (pMiss > 0 && totBeat > 0 ? '<div class="bms-red" style="width:' + pMiss + '%;"></div>' : '') +
+          '</div>' +
+          '<div class="bm-3-pills">' +
+            '<button type="button" class="bm-p bm-p-green" onclick="VX.staff.openStatDrill(\'' + st.id + '\',\'' + dt + '\',\'shops\')">🟢 काम हुआ: <b>' + bs.workDoneCount + '</b></button>' +
+            '<button type="button" class="bm-p bm-p-amber" onclick="VX.staff.openStatDrill(\'' + st.id + '\',\'' + dt + '\',\'shops\')">🟠 काम नहीं: <b>' + bs.noWorkVisitedCount + '</b></button>' +
+            '<button type="button" class="bm-p bm-p-red" onclick="const el=document.getElementById(\'bm-missed-' + st.id + '-' + dt + '\');if(el){el.scrollIntoView({behavior:\'smooth\',block:\'center\'});}else{VX.staff.openStatDrill(\'' + st.id + '\',\'' + dt + '\',\'shops\');}">🔴 नहीं गए: <b>' + remCnt + '</b> ›</button>' +
+          '</div>' +
+        '</div>'
+      : '';
+
     return '<div class="st-journey-box">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">' +
-        '<strong style="font-size:0.9rem;color:var(--text);">⏱️ दुकान-वार समय और अंतराल (Timer Report)</strong>' +
-        '<span class="mini-tag mt-nav">दुकान समय: ' + fmtSecHindi(sm.totalStaySec) + ' • सफ़र: ' + (sm.totalTransitMin || 0) + ' मि.</span>' +
+        '<strong style="font-size:0.9rem;color:var(--text);">⏱️ दुकान-वार समय, अंतराल व पूरी बीट स्थिति</strong>' +
+        '<button type="button" class="mini-tag mt-nav" style="cursor:pointer;" onclick="VX.staff.openBehaviourDrill(\'' + st.id + '\',\'' + dt + '\',\'pairs\')">दुकान समय: ' + fmtSecHindi(sm.totalStaySec) + ' • सफ़र: ' + (sm.totalTransitMin || 0) + ' मि. ›</button>' +
       '</div>' +
+      beatBannerHtml +
       (sm.duty && sm.duty.startTime ? '<div class="st-j-start" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;" onclick="' + (sm.duty.startPhoto ? ('VX.staff.openPhoto(\'' + VX.u.jsStr(sm.duty.startPhoto) + '\',\'सुबह Start मीटर — ' + VX.u.jsStr(st.name) + '\',\'' + VX.u.jsStr(sm.duty.startPhotoPlace || VX.geo.displayName(sm.duty.startGps)) + '\',\'' + VX.u.fmtDateDash(dt) + ' • ' + VX.u.jsStr(sm.duty.startTime) + '\',\'meter\',\'' + sm.duty.id + '\',\'start\')') : ('VX.staff.ownerVerifyDutyModal(\'' + sm.duty.id + '\')')) + '"><span>🌅 <b>सुबह ड्यूटी शुरू:</b> ' + VX.u.esc(sm.duty.startTime) + (sm.duty.startPhoto ? ' • <span class="text-green">📸 मीटर फोटो ✓</span>' : '') + '</span><span class="drill-hint">देखें ›</span></div>' : '') +
       (sm.journeySteps.length ? sm.journeySteps.map((js, idx) => {
         const v = js.visit;
         const sBills = (f.invoices || []).filter(i => i.salesmanId === st.id && i.date === dt && ((v.partyId && i.partyId === v.partyId) || (i.partyName || '').toLowerCase() === (v.partyName || '').toLowerCase()));
-        const sPays = (f.payments || []).filter(p => p.salesmanId === st.id && p.date === dt && ((v.partyId && p.partyId === v.partyId) || (p.partyName || '').toLowerCase() === (v.partyName || '').toLowerCase()));
-        const prevV = idx > 0 ? sm.journeySteps[idx - 1].visit : null;
-        const gDistKm = (prevV && prevV.checkInGps && prevV.checkInGps.lat != null && v.checkInGps && v.checkInGps.lat != null) ? VX.u.r2(haversineMeters(prevV.checkInGps.lat, prevV.checkInGps.lng, v.checkInGps.lat, v.checkInGps.lng) / 1000) : null;
-        const gapWarn = !js.isFirst && js.gapSec > 420 && (gDistKm === null || gDistKm < 3.5);
+        const sPays = (f.payments || []).filter(p => p.salesmanId === st.id && p.date === dt && p.type === 'In' && ((v.partyId && p.partyId === v.partyId) || (p.partyName || '').toLowerCase() === (v.partyName || '').toLowerCase()));
+        const billTot = VX.u.r2(sBills.reduce((s, x) => s + VX.u.pos(x.grandTotal), 0));
+        const payTot = VX.u.r2(sPays.reduce((s, x) => s + VX.u.pos(x.amount), 0));
+        const hasWork = (sBills.length + sPays.length) > 0;
+        const lg = legByToId[v.id] || null;
+        const va = bh.visitAudits[v.id] || null;
+        const hasFlag = Boolean(va && va.flags && va.flags.length);
+        const gapWarn = lg ? lg.isDelayed : (!js.isFirst && js.gapSec > 420);
+        const gapSub = lg && lg.expectedSec > 0
+          ? (lg.isDelayed ? ('<div style="font-size:0.71rem;margin-top:2px;font-weight:900;">🚨 सामान्य ' + fmtSecHindi(lg.expectedSec) + ' होना चाहिए था → +' + fmtSecHindi(lg.extraSec) + ' अतिरिक्त!</div>') : ('<div style="font-size:0.70rem;opacity:0.86;margin-top:1px;">✅ सामान्य ~' + fmtSecHindi(lg.expectedSec) + ' (' + VX.u.esc(lg.source) + ')</div>'))
+          : '';
+        const gapClick = lg
+          ? ('VX.staff.openPairBehaviourModal(\'' + st.id + '\',\'' + VX.u.jsStr(lg.fromKey) + '\',\'' + VX.u.jsStr(lg.toKey) + '\',\'' + dt + '\')')
+          : ('VX.staff.openWindowForensicsModal(\'' + st.id + '\',\'' + dt + '\',' + ((sm.duty && sm.duty.startTs) || 0) + ',' + (v.checkInTs || 0) + ',\'ऑफिस → ' + VX.u.jsStr(v.partyName) + '\')');
         const gapHtml = js.gapSec > 0
-          ? ('<div class="st-j-gap ' + (gapWarn ? 'gap-warn' : '') + '" style="cursor:pointer;" onclick="VX.staff.setMapFilter(\'' + st.id + '\',\'' + dt + '\');VX.app.goStaffTab(\'map\')"><span>' + (js.isFirst ? '🏍️ ड्यूटी शुरू से पहली दुकान तक:' : '🚶 पिछली दुकान से अगली दुकान तक अंतराल:') + '</span><strong>' + fmtSecHindi(js.gapSec) + (gapWarn ? ' ⚠️' : '') + ' ›</strong></div>')
+          ? ('<div class="st-j-gap ' + (gapWarn ? 'gap-warn' : '') + '" style="cursor:pointer;" onclick="' + gapClick + '"><div style="flex:1;min-width:0;"><span>' + (js.isFirst ? '🏍️ ड्यूटी शुरू से पहली दुकान तक:' : ('🚶 ' + VX.u.esc(lg ? lg.fromName : 'पिछली दुकान') + ' → ' + VX.u.esc(v.partyName) + ':')) + '</span>' + gapSub + '</div><strong style="flex-shrink:0;">' + fmtSecHindi(js.gapSec) + (gapWarn ? ' 🚨' : '') + ' ›</strong></div>')
           : '';
         const stayBadge = v.checkOutTime
-          ? '<span class="status-pill st-verified">⏱️ ' + fmtSecHindi(js.staySec) + ' रुके</span>'
+          ? '<span class="status-pill ' + (hasFlag ? 'st-rejected' : (hasWork ? 'st-verified' : 'st-frozen')) + '">⏱️ ' + fmtSecHindi(js.staySec) + (hasFlag ? ' 🚨' : ' रुके') + '</span>'
           : '<span class="status-pill st-open vx-breathe">🟢 अभी दुकान में: <b data-live-since="' + (v.checkInTs || Date.now()) + '">' + fmtClockLive(v.checkInTs) + '</b></span>';
+        const cleanPlace = (String(v.placeName || '').toLowerCase().includes('meerut') && !String(f.address || '').toLowerCase().includes('meerut')) ? (v.route || 'बीट क्षेत्र') : (v.placeName || v.route);
         return gapHtml +
-          '<div class="st-j-shop" onclick="VX.report.openShopDeep(\'' + v.id + '\')">' +
+          '<div class="st-j-shop ' + (hasWork ? 'sjs-done' : 'sjs-nowork') + '" onclick="VX.report.openShopDeep(\'' + v.id + '\')">' +
             '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">' +
               '<div style="min-width:0;flex:1;">' +
-                '<div style="font-weight:900;font-size:0.94rem;">' + (idx + 1) + '. 🏪 ' + VX.u.esc(v.partyName) + '</div>' +
-                '<div class="text-muted" style="font-size:0.76rem;margin-top:2px;">⏰ ' + VX.u.esc(v.checkInTime) + (v.checkOutTime ? (' → ' + VX.u.esc(v.checkOutTime)) : ' → चालू') + ' • 📍 ' + VX.u.esc(v.placeName || v.route) + '</div>' +
+                '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="font-weight:950;font-size:0.94rem;">' + (idx + 1) + '. 🏪 ' + VX.u.esc(v.partyName) + '</span><span class="vpill ' + (hasWork ? 'vp-done' : 'vp-amber') + '" style="font-size:0.65rem;padding:2px 7px;">' + (hasWork ? '🟢 काम हुआ' : '🟠 काम नहीं हुआ') + '</span></div>' +
+                '<div class="text-muted" style="font-size:0.75rem;margin-top:2px;">⏰ ' + VX.u.esc(v.checkInTime) + (v.checkOutTime ? (' → ' + VX.u.esc(v.checkOutTime)) : ' → चालू') + ' • 📍 ' + VX.u.esc(cleanPlace) + (va && va.baseStaySec ? (' • सामान्य: <b>' + fmtSecHindi(va.baseStaySec) + '</b>') : '') + '</div>' +
               '</div>' +
               stayBadge +
             '</div>' +
-            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">' +
-              (v.shopPhoto ? '<span class="mini-tag mt-ok" style="cursor:pointer;" onclick="event.stopPropagation();VX.staff.openPhoto(\'' + VX.u.jsStr(v.shopPhoto) + '\',\'🏪 ' + VX.u.jsStr(v.partyName) + '\',\'' + VX.u.jsStr(v.placeName || v.route || '') + '\',\'' + VX.u.fmtDateDash(v.date) + ' • ' + VX.u.jsStr(v.checkInTime || '') + '\',\'visit\',\'' + v.id + '\',\'\')">📸 लाइव फोटो ✓ ›</span>' : '<span class="mini-tag mt-warn">फोटो नहीं</span>') +
-              (sBills.length ? '<span class="mini-tag mt-nav" style="cursor:pointer;" onclick="event.stopPropagation();VX.diary.openVisitBillsPicker(\'' + v.id + '\')">🧾 ' + sBills.length + ' बिल/ऑर्डर ›</span>' : '') +
-              (sPays.length ? '<span class="mini-tag mt-ok" style="cursor:pointer;" onclick="event.stopPropagation();VX.diary.openVisitPaysPicker(\'' + v.id + '\')">💰 ' + sPays.length + ' उगाही ›</span>' : '') +
+            (hasFlag ? '<div style="margin-top:5px;padding:5px 8px;border-radius:8px;background:var(--red-soft);color:var(--red);font-size:0.73rem;font-weight:850;">' + VX.u.esc(va.flags[0].txt) + '</div>' : '') +
+            '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">' +
+              (v.shopPhoto ? '<span class="mini-tag mt-ok" style="cursor:pointer;" onclick="event.stopPropagation();VX.staff.openPhoto(\'' + VX.u.jsStr(v.shopPhoto) + '\',\'🏪 ' + VX.u.jsStr(v.partyName) + '\',\'' + VX.u.jsStr(cleanPlace || '') + '\',\'' + VX.u.fmtDateDash(v.date) + ' • ' + VX.u.jsStr(v.checkInTime || '') + '\',\'visit\',\'' + v.id + '\',\'\')">📸 फोटो ✓ ›</span>' : '<span class="mini-tag mt-warn">❌ फोटो नहीं</span>') +
+              (sBills.length ? '<span class="mini-tag mt-ok" style="cursor:pointer;" onclick="event.stopPropagation();VX.diary.openVisitBillsPicker(\'' + v.id + '\')">✅ ' + sBills.length + ' बिल/ऑर्डर (' + VX.u.inr(billTot) + ') ›</span>' : '<span class="mini-tag mt-amber">⚠️ बिल/ऑर्डर नहीं</span>') +
+              (sPays.length ? '<span class="mini-tag mt-ok" style="cursor:pointer;" onclick="event.stopPropagation();VX.diary.openVisitPaysPicker(\'' + v.id + '\')">✅ उगाही ' + VX.u.inr(payTot) + ' ›</span>' : '<span class="mini-tag mt-amber">⚠️ पेमेंट नहीं</span>') +
               ((v.voiceNotes && v.voiceNotes.length) ? '<span class="mini-tag mt-staff" style="cursor:pointer;" onclick="event.stopPropagation();VX.report.openShopDeep(\'' + v.id + '\')">🎙️ ' + v.voiceNotes.length + ' वॉइस ›</span>' : '') +
             '</div>' +
           '</div>';
       }).join('') : '<div class="text-muted" style="font-size:0.82rem;padding:6px 0;">अभी तक किसी दुकान पर Check-In दर्ज नहीं हुआ है।</div>') +
-      (sm.liveMode === 'transit' && sm.lastClosedVis ? '<div class="st-j-gap gap-live"><span>🚶 अभी <b>' + VX.u.esc(sm.lastClosedVis.partyName) + '</b> से निकले हुए (अगली दुकान बाकी):</span><strong data-live-since="' + sm.liveSinceTs + '">' + fmtClockLive(sm.liveSinceTs) + '</strong></div>' : '') +
+      (sm.liveMode === 'transit' && sm.lastClosedVis
+        ? '<div class="st-j-gap ' + (transitMinsNow >= 15 ? 'gap-warn vx-breathe-border' : 'gap-live') + '" style="cursor:pointer;margin-top:8px;" onclick="VX.staff.openWindowForensicsModal(\'' + st.id + '\',\'' + dt + '\',' + (sm.liveSinceTs || 0) + ',' + Date.now() + ',\'अभी रास्ते में — अगली दुकान बाकी\')">' +
+            '<div style="flex:1;min-width:0;">' +
+              '<b>' + (transitMinsNow >= 15 ? '🚨 अलर्ट: ' : '🚶 अभी ') + VX.u.esc(sm.lastClosedVis.partyName) + ' से निकले हुए (अगली दुकान में Check-In नहीं हुआ!):</b>' +
+              (remCnt > 0 ? '<div style="font-size:0.72rem;margin-top:2px;">नीचे इस बीट की <b>' + remCnt + ' बची हुई दुकानें</b> देखें जहाँ अभी तक नहीं गया।</div>' : '') +
+            '</div>' +
+            '<strong style="flex-shrink:0;" data-live-since="' + sm.liveSinceTs + '">' + fmtClockLive(sm.liveSinceTs) + ' ›</strong>' +
+          '</div>'
+        : '') +
+      renderMissedBeatShopsBlock(st, dt, bs, isEndedOrPast) +
     '</div>';
   }
 
@@ -7353,14 +8108,14 @@ VX.staff = (function() {
           '</div>' +
           '<div style="display:flex;gap:5px;align-items:center;">' + (!isStaffMode() ? '<button class="btn btn-red btn-xs" onclick="event.stopPropagation();VX.staff.clearDayActivityLogs(\'' + statsStaffId + '\',\'' + dt + '\')" title="इस दिन के लॉग हटाएँ">🗑️</button>' : '') + '<button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.85);">' + (isOpen ? '▲ समेटें' : '▼ देखें') + '</button></div>' +
         '</div>' +
-        '<div class="stat-kpi-strip">' +
-          '<div class="stat-mini"><div class="stat-mini-lbl">🏪 दुकान समय</div><div class="stat-mini-val text-green">' + (daySm ? (daySm.visits.length + ' • ' + fmtSecHindi(daySm.totalStaySec)) : firstLogin) + '</div></div>' +
-          '<div class="stat-mini"><div class="stat-mini-lbl">🚶 कुल सफ़र/गैप</div><div class="stat-mini-val ' + (daySm && daySm.maxTransitMin >= 15 ? 'text-red' : 'text-blue') + '">' + (daySm ? (daySm.totalTransitMin + ' मि.' + (daySm.maxTransitMin ? (' (मैक्स ' + daySm.maxTransitMin + ')') : '')) : fmtDur(activeMs)) + '</div></div>' +
-          '<div class="stat-mini"><div class="stat-mini-lbl">📸 फोटो प्रमाण</div><div class="stat-mini-val text-blue">' + Math.max(photoEvCnt, daySm ? daySm.photoCnt : 0) + ' फोटो</div></div>' +
-          '<div class="stat-mini"><div class="stat-mini-lbl">📱 सक्रिय / BG</div><div class="stat-mini-val">' + fmtDur(activeMs) + ' / ' + bgCnt + '</div></div>' +
-          '<div class="stat-mini"><div class="stat-mini-lbl">📞 कॉल / 📵 ब्रेक</div><div class="stat-mini-val ' + (awayCnt ? 'text-red' : '') + '">' + callCnt + ' / ' + awayCnt + '</div></div>' +
-          '<div class="stat-mini"><div class="stat-mini-lbl">🧾 बिल / बंद</div><div class="stat-mini-val">' + billsCnt + ' / ' + closeCnt + '</div></div>' +
-        '</div>' +
+        (function(){ const dayBs = selSt ? getBeatVisitStats(selSt.id, dt) : null; return '<div class="stat-kpi-strip">' +
+          '<button type="button" class="stat-mini sm-tap" onclick="VX.staff.openStatDrill(\'' + statsStaffId + '\',\'' + dt + '\',\'shops\')"><div class="stat-mini-lbl">🏪 दुकान (' + (dayBs && dayBs.beatTotal ? (dayBs.visitedBeatCount + '/' + dayBs.beatTotal) : (daySm ? daySm.visits.length : 0)) + ') ›</div><div class="stat-mini-val ' + (dayBs && dayBs.remainingShops.length ? 'text-red' : 'text-green') + '">' + (daySm ? (fmtSecHindi(daySm.totalStaySec) + (dayBs && dayBs.remainingShops.length ? (' • ' + dayBs.remainingShops.length + ' बाकी') : '')) : firstLogin) + '</div></button>' +
+          '<button type="button" class="stat-mini sm-tap" onclick="VX.staff.openStatDrill(\'' + statsStaffId + '\',\'' + dt + '\',\'transit\')"><div class="stat-mini-lbl">🚶 कुल सफ़र/गैप ›</div><div class="stat-mini-val ' + (daySm && daySm.maxTransitMin >= 15 ? 'text-red' : 'text-blue') + '">' + (daySm ? (daySm.totalTransitMin + ' मि.' + (daySm.maxTransitMin ? (' (मैक्स ' + daySm.maxTransitMin + ')') : '')) : fmtDur(activeMs)) + '</div></button>' +
+          '<button type="button" class="stat-mini sm-tap" onclick="VX.staff.openStatDrill(\'' + statsStaffId + '\',\'' + dt + '\',\'photos\')"><div class="stat-mini-lbl">📸 फोटो प्रमाण ›</div><div class="stat-mini-val text-blue">' + Math.max(photoEvCnt, daySm ? daySm.photoCnt : 0) + ' फोटो</div></button>' +
+          '<button type="button" class="stat-mini sm-tap" onclick="VX.staff.openStatDrill(\'' + statsStaffId + '\',\'' + dt + '\',\'app_bg\')"><div class="stat-mini-lbl">📱 सक्रिय / BG ›</div><div class="stat-mini-val">' + fmtDur(activeMs) + ' / ' + bgCnt + '</div></button>' +
+          '<button type="button" class="stat-mini sm-tap" onclick="VX.staff.openStatDrill(\'' + statsStaffId + '\',\'' + dt + '\',\'calls_breaks\')"><div class="stat-mini-lbl">📞 कॉल / 📵 ब्रेक ›</div><div class="stat-mini-val ' + (awayCnt ? 'text-red' : '') + '">' + callCnt + ' / ' + awayCnt + '</div></button>' +
+          '<button type="button" class="stat-mini sm-tap" onclick="VX.staff.openStatDrill(\'' + statsStaffId + '\',\'' + dt + '\',\'bills_close\')"><div class="stat-mini-lbl">🧾 बिल / बंद ›</div><div class="stat-mini-val">' + billsCnt + ' / ' + closeCnt + '</div></button>' +
+        '</div>'; })() +
         (isOpen && selSt ? (function() {
           const rs = computeDailyRideSummary(selSt.id, dt);
           const rideRowsHtml = rs.allLogs.map(r => {
@@ -7376,25 +8131,25 @@ VX.staff = (function() {
             '</div>';
           }).join('');
           const suspectHtml = rs.suspectStops.map(s =>
-            '<div class="bike-suspect-row">' +
-              '<div style="font-weight:900;font-size:0.82rem;color:var(--red);">🚨 ' + VX.u.esc(s.label) + '</div>' +
-              '<div style="font-size:0.75rem;margin-top:2px;">समय: <b>' + VX.u.esc(s.fromTime) + ' → ' + VX.u.esc(s.toTime) + '</b> • कुल गैप: <b>' + s.gapMin + ' मि.</b> • ' + (s.rideMin > 0 ? ('असली बाइक ड्राइव: <b>' + s.rideMin + ' मि.</b>') : (s.expDriveMin != null ? ('दूरी ' + s.distKm + ' km के लिए अपेक्षित ड्राइव: ~<b>' + s.expDriveMin + ' मि.</b>') : 'अपेक्षित सफ़र: ~10 मि.')) + ' → <b class="text-red">~' + s.idleMin + ' मि. कहीं और (घर/ठहराव) बिताए!</b></div>' +
+            '<div class="bike-suspect-row" style="cursor:pointer;" onclick="VX.staff.openWindowForensicsModal(\'' + selSt.id + '\',\'' + dt + '\',' + (s.fromTs || 0) + ',' + (s.toTs || 0) + ',\'' + VX.u.jsStr(s.label) + '\')">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><div style="font-weight:900;font-size:0.82rem;color:var(--red);">🚨 ' + VX.u.esc(s.label) + '</div><span class="drill-hint">सबूत ›</span></div>' +
+              '<div style="font-size:0.75rem;margin-top:2px;">समय: <b>' + VX.u.esc(s.fromTime) + ' → ' + VX.u.esc(s.toTime) + '</b> • कुल गैप: <b>' + s.gapMin + ' मि.</b> • ' + (s.rideMin > 0 ? ('असली बाइक ड्राइव: <b>' + s.rideMin + ' मि.</b>') : (s.expDriveMin != null ? ('दूरी ' + s.distKm + ' km के लिए अपेक्षित ड्राइव: ~<b>' + s.expDriveMin + ' मि.</b>') : 'अपेक्षित सफ़र: ~15 मि.')) + ' → <b class="text-red">~' + s.idleMin + ' मि. कहीं और (घर/ठहराव) बिताए!</b></div>' +
             '</div>'
           ).join('');
           return '<div class="bike-audit-box">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
               '<strong style="font-size:0.88rem;color:var(--blue);">🏍️ मोटरसाइकिल ड्राइव बनाम रास्ते का ठहराव (होम-स्टॉप जाँच)</strong>' +
-              '<span class="status-pill ' + (rs.haltCount || rs.suspectStops.length ? 'st-rejected' : 'st-verified') + '" style="font-size:0.66rem;">' + (rs.haltCount || rs.suspectStops.length ? ('⚠️ ' + (rs.haltCount + rs.suspectStops.length) + ' अलर्ट') : 'साफ़ ✓') + '</span>' +
+              '<button type="button" class="status-pill ' + (rs.haltCount || rs.suspectStops.length ? 'st-rejected' : 'st-verified') + '" style="border:none;cursor:pointer;font-size:0.66rem;" onclick="VX.staff.openBikeDrill(\'' + selSt.id + '\',\'' + dt + '\',\'halts\')">' + (rs.haltCount || rs.suspectStops.length ? ('⚠️ ' + (rs.haltCount + rs.suspectStops.length) + ' अलर्ट ›') : 'साफ़ ✓ ›') + '</button>' +
             '</div>' +
             '<div class="stat-kpi-strip" style="margin:0 0 8px;">' +
-              '<div class="stat-mini"><div class="stat-mini-lbl">🏍️ कुल ड्राइव समय</div><div class="stat-mini-val text-blue">' + (rs.totalRideSec ? fmtSecHindi(rs.totalRideSec) : '0 मि.') + '</div></div>' +
-              '<div class="stat-mini"><div class="stat-mini-lbl">🏁 राइड / दूरी</div><div class="stat-mini-val">' + rs.rideCount + ' बार' + (rs.totalRideKm > 0 ? (' • ' + rs.totalRideKm + ' km') : '') + '</div></div>' +
-              '<div class="stat-mini"><div class="stat-mini-lbl">🛑 संदिग्ध ठहराव</div><div class="stat-mini-val ' + ((rs.totalHaltSec >= 300 || rs.suspectIdleTotalMin >= 12) ? 'text-red' : 'text-green') + '">' + (rs.totalHaltSec > 0 ? fmtSecHindi(rs.totalHaltSec) : (rs.suspectIdleTotalMin > 0 ? ('~' + rs.suspectIdleTotalMin + ' मि. 🚨') : '0 मि. ✓')) + '</div></div>' +
+              '<button type="button" class="stat-mini sm-tap" onclick="VX.staff.openBikeDrill(\'' + selSt.id + '\',\'' + dt + '\',\'rides\')"><div class="stat-mini-lbl">🏍️ कुल ड्राइव समय ›</div><div class="stat-mini-val text-blue">' + (rs.totalRideSec ? fmtSecHindi(rs.totalRideSec) : '0 मि.') + '</div></button>' +
+              '<button type="button" class="stat-mini sm-tap" onclick="VX.staff.openBikeDrill(\'' + selSt.id + '\',\'' + dt + '\',\'dist\')"><div class="stat-mini-lbl">🏁 राइड / दूरी ›</div><div class="stat-mini-val">' + rs.rideCount + ' बार' + (rs.totalRideKm > 0 ? (' • ' + rs.totalRideKm + ' km') : '') + '</div></button>' +
+              '<button type="button" class="stat-mini sm-tap" onclick="VX.staff.openBikeDrill(\'' + selSt.id + '\',\'' + dt + '\',\'halts\')"><div class="stat-mini-lbl">🛑 संदिग्ध ठहराव ›</div><div class="stat-mini-val ' + ((rs.totalHaltSec >= 300 || rs.suspectIdleTotalMin >= 12) ? 'text-red' : 'text-green') + '">' + (rs.totalHaltSec > 0 ? fmtSecHindi(rs.totalHaltSec) : (rs.suspectIdleTotalMin > 0 ? ('~' + rs.suspectIdleTotalMin + ' मि. 🚨') : '0 मि. ✓')) + '</div></button>' +
             '</div>' +
             (rideRowsHtml || '<div class="text-muted" style="font-size:0.76rem;padding:4px 2px;">अभी तक इस दिन कोई लाइव मोटरसाइकिल ड्राइव/ठहराव सेंसर लॉग नहीं हुआ (ड्यूटी के दौरान बाइक चलते ही अपने आप दर्ज होगा)।</div>') +
             (suspectHtml ? '<div style="margin-top:7px;">' + suspectHtml + '</div>' : '') +
           '</div>';
-        })() + renderJourneyTimerCard(selSt, dt) : '') +
+        })() + renderBehaviourIntelligenceCard(selSt, dt) + renderJourneyTimerCard(selSt, dt) : '') +
         (isOpen ? '<div style="margin-top:8px;">' +
           '<div style="font-size:0.78rem;font-weight:850;color:var(--text-muted);margin-bottom:5px;">📜 पल-पल की लाइव गतिविधि (' + dayLogs.length + '):</div>' +
           (dayLogs.length ? dayLogs.slice(0, 80).map(l => {
@@ -9172,7 +9927,7 @@ VX.staff = (function() {
 
   return { isTestSalesman, isTestMode, resetTestSandbox, setDutyKmLive, toggleInsideLedger, computeRecoveryCommission, openItemCommissionModal, filterItemCommList, setItemCommRate, openStaffQrFullscreen, goBeatShopList, openAddNewBeatShopModal, saveNewBeatShopAndCheckIn, enterShopFlow, openShopCheckInScreen, renderShopCheckInScreen, focusCheckInPhone, onStep2PhoneInput, setBeatShopQ, setBeatShopFilter, setInsideLedgerQ, getDutyPage: () => dutyPage, setDutyPageSilent: (p) => { dutyPage = p || 'auto'; }, setDutyPage, goEveningClose, openActivityLogItem, openPostCheckoutGuideModal, getShopVisitWork,
     DEFAULT_PERMS, ROLE_PRESETS, PERM_LABELS, roundKmExact, daysInMonth, dayColorClass, getSession, isDeviceStaffBound, forceLockSession, isStaffMode, currentStaff, hasPerm, getActiveVisit, checkFieldGate,
-    logActivity, recordLocationPing, captureLocationResilient, computeDailyRideSummary, processRideSample, closeOpenRideLog,
+    logActivity, recordLocationPing, captureLocationResilient, computeDailyRideSummary, processRideSample, closeOpenRideLog, analyzeSalesmanBehaviour, renderBehaviourIntelligenceCard, renderMissedBeatShopsBlock, openStatDrill, openBikeDrill, openWindowForensicsModal, openPairBehaviourModal, openShopBehaviourDossier, openBehaviourDrill,
     checkUrlStaffBoot, restoreStaffSession, isStaffLockedOut, startLiveClockTick, fmtClockLive, fmtSecHindi, renderJourneyTimerCard, renderSalesmanMissionCard, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA, getStaffUrl: (sid) => { const st = (VX.db.firm().staff || []).find(x => x.id === sid); return st ? buildStaffInstallLink(st) : ''; },
     applyRolePreset, getDailyOfficeCode, openOfficeLockModal, saveOfficeCfg, saveOfficeGpsNow, shareCodeToFatherWA, printMonthlyOfficeCodes, openStartDutyModal, setStartSelfie, confirmStartDuty, recalcOwnerVerifyKm, refreshVisitPhoneBox, openStaffModal, saveStaffModal, openGiveAdvanceModal, saveGiveAdvance, toggleStaffActive, deleteStaff, getOrphanStaffCount, cleanOrphanStaffData, deleteVisit, deleteDutyLog, deleteSchedule, deleteActivityLog, clearDayActivityLogs, dismissAlert, clearAllDayAlerts, buildStaffAlertsList, buildDayRouteEvents, weekdayHindi, yesterdayISO, fmtDur,
     getTodayDutyLog, startDuty, endDuty, toggleRouteVisit, clearTodayBeats, setDutyField, snapMeterPhoto, uploadMeterPhoto, deleteMeterPhoto, deleteVisitPhoto, openPhoto, freezeStartMeter, freezeDutyLog, getBeatVisitStats, openRemainingBeatShopsModal,
@@ -9290,13 +10045,13 @@ VX.report = (function() {
               '<span class="live-status-pill ' + sm.statusCls + '">' + VX.u.esc(sm.statusTxt) + '</span>' +
             '</div>' +
 
-            (isToday && (sm.liveMode === 'in_shop' || sm.liveMode === 'transit') ? ('<div class="cmd-live-ticker ' + (sm.liveMode === 'in_shop' ? 'clt-shop' : 'clt-transit') + '"><span class="vx-live-dot"></span><span style="flex:1;">' + (sm.liveMode === 'in_shop' ? ('अभी दुकान में: <b>' + VX.u.esc(sm.activeVis.partyName) + '</b>') : ('पिछली दुकान <b>' + VX.u.esc(sm.lastClosedVis.partyName) + '</b> से निकले — अगली दुकान बाकी')) + '</span><strong class="clt-clock" data-live-since="' + sm.liveSinceTs + '">' + VX.staff.fmtClockLive(sm.liveSinceTs) + '</strong></div>') : '') +
+            (isToday && (sm.liveMode === 'in_shop' || sm.liveMode === 'transit') ? ('<div class="cmd-live-ticker ' + (sm.liveMode === 'in_shop' ? 'clt-shop' : 'clt-transit') + '" style="cursor:pointer;" onclick="' + (sm.liveMode === 'in_shop' && sm.activeVis ? ('VX.report.openShopDeep(\'' + sm.activeVis.id + '\')') : ('VX.staff.setStatsFilter(\'' + st.id + '\',null);VX.app.goStaffTab(\'stats\')')) + '"><span class="vx-live-dot"></span><span style="flex:1;">' + (sm.liveMode === 'in_shop' ? ('अभी दुकान में: <b>' + VX.u.esc(sm.activeVis.partyName) + '</b> ›') : ('पिछली दुकान <b>' + VX.u.esc(sm.lastClosedVis.partyName) + '</b> से निकले — अगली दुकान बाकी ›')) + '</span><strong class="clt-clock" data-live-since="' + sm.liveSinceTs + '">' + VX.staff.fmtClockLive(sm.liveSinceTs) + '</strong></div>') : '') +
             '<div class="cmd-story-ribbon">' +
-              '<span class="cmd-story-step">🌅 ' + (sm.duty && sm.duty.startTime ? sm.duty.startTime : 'आए नहीं') + '</span>' +
-              '<span>→</span><span class="cmd-story-step">🏪 ' + sm.visits.length + ' दुकान</span>' +
-              '<span>→</span><span class="cmd-story-step">🧾 ' + sm.sales.length + ' बिल</span>' +
-              '<span>→</span><span class="cmd-story-step">🏍️ ' + sm.totalKm + ' km</span>' +
-              '<span>→</span><span class="cmd-story-step">🌇 ' + (sm.duty && sm.duty.endTime ? sm.duty.endTime : (sm.duty && sm.duty.startTime ? 'चालू' : '-')) + '</span>' +
+              '<span class="cmd-story-step" style="cursor:pointer;" onclick="' + (sm.duty ? ('VX.staff.ownerVerifyDutyModal(\'' + sm.duty.id + '\')') : ('VX.report.openDeep(\'' + st.id + '\',\'bike\')')) + '">🌅 ' + (sm.duty && sm.duty.startTime ? sm.duty.startTime : 'आए नहीं') + '</span>' +
+              '<span>→</span><span class="cmd-story-step" style="cursor:pointer;" onclick="VX.report.openDeep(\'' + st.id + '\',\'shops\')">🏪 ' + sm.visits.length + ' दुकान</span>' +
+              '<span>→</span><span class="cmd-story-step" style="cursor:pointer;" onclick="VX.report.openDeep(\'' + st.id + '\',\'sales\')">🧾 ' + sm.sales.length + ' बिल</span>' +
+              '<span>→</span><span class="cmd-story-step" style="cursor:pointer;" onclick="VX.report.openDeep(\'' + st.id + '\',\'bike\')">🏍️ ' + sm.totalKm + ' km</span>' +
+              '<span>→</span><span class="cmd-story-step" style="cursor:pointer;" onclick="VX.staff.setStatsFilter(\'' + st.id + '\',null);VX.app.goStaffTab(\'stats\')">🌇 ' + (sm.duty && sm.duty.endTime ? sm.duty.endTime : (sm.duty && sm.duty.startTime ? 'चालू' : '-')) + '</span>' +
             '</div>' +
 
             (bikePend || ordApprPend.length || retApprPend.length ? (
@@ -9451,25 +10206,42 @@ VX.report = (function() {
     let body = '';
 
     if (deepKind === 'shops') {
-      body = sm.visits.length ? sm.visits.map((v, idx) => {
+      const bsD = VX.staff.getBeatVisitStats(st.id, repDate);
+      const isEndD = Boolean(repDate < VX.u.todayISO() || (sm.duty && sm.duty.endTime));
+      const topSumD = bsD && bsD.beatTotal > 0
+        ? '<div class="bm-master-box" style="margin-bottom:11px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">' +
+              '<strong style="font-size:0.88rem;">🛣️ बीट: ' + VX.u.esc(bsD.beats.join(', ')) + ' (कुल ' + bsD.beatTotal + ' दुकानें)</strong>' +
+              '<span class="vpill ' + (bsD.remainingShops.length ? 'vp-none' : 'vp-done') + '">' + bsD.visitedBeatCount + '/' + bsD.beatTotal + ' कवर</span>' +
+            '</div>' +
+            '<div class="bm-3-pills">' +
+              '<span class="bm-p bm-p-green">🟢 काम हुआ: ' + bsD.workDoneCount + '</span>' +
+              '<span class="bm-p bm-p-amber">🟠 काम नहीं: ' + bsD.noWorkVisitedCount + '</span>' +
+              '<span class="bm-p bm-p-red">🔴 नहीं गए: ' + bsD.remainingShops.length + '</span>' +
+            '</div>' +
+          '</div>'
+        : '';
+      const visCardsD = sm.visits.length ? sm.visits.map((v, idx) => {
         const sBills = (f.invoices || []).filter(i => i.salesmanId === st.id && i.date === repDate && ((v.partyId && i.partyId === v.partyId) || (i.partyName || '').toLowerCase() === (v.partyName || '').toLowerCase()));
-        const sPays = (f.payments || []).filter(p => p.salesmanId === st.id && p.date === repDate && ((v.partyId && p.partyId === v.partyId) || (p.partyName || '').toLowerCase() === (v.partyName || '').toLowerCase()));
+        const sPays = (f.payments || []).filter(p => p.salesmanId === st.id && p.date === repDate && p.type === 'In' && ((v.partyId && p.partyId === v.partyId) || (p.partyName || '').toLowerCase() === (v.partyName || '').toLowerCase()));
         const totB = VX.u.r2(sBills.reduce((s, x) => s + VX.u.pos(x.grandTotal), 0));
         const totP = VX.u.r2(sPays.reduce((s, x) => s + VX.u.pos(x.amount), 0));
-        return '<div class="vy-card ' + VX.staff.dayColorClass(v.date) + '" onclick="VX.report.openShopDeep(\'' + v.id + '\')" style="cursor:pointer;">' +
+        const hasW = (sBills.length + sPays.length) > 0;
+        return '<div class="vy-card ' + (hasW ? 'sjs-done' : 'sjs-nowork') + '" onclick="VX.report.openShopDeep(\'' + v.id + '\')" style="cursor:pointer;">' +
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
-            '<div><div style="font-size:1.04rem;font-weight:900;">' + (idx + 1) + '. 🏪 ' + VX.u.esc(v.partyName) + '</div><div class="text-muted" style="font-size:0.8rem;">📍 ' + VX.u.esc(v.placeName || v.route) + ' • ⏰ ' + VX.u.esc(v.checkInTime) + (v.checkOutTime ? (' → ' + VX.u.esc(v.checkOutTime)) : ' (अभी वहीं)') + '</div></div>' +
+            '<div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span style="font-size:1.02rem;font-weight:950;">' + (idx + 1) + '. 🏪 ' + VX.u.esc(v.partyName) + '</span><span class="vpill ' + (hasW ? 'vp-done' : 'vp-amber') + '" style="font-size:0.68rem;">' + (hasW ? '🟢 काम हुआ' : '🟠 काम नहीं हुआ') + '</span></div><div class="text-muted" style="font-size:0.8rem;margin-top:2px;">📍 ' + VX.u.esc(v.placeName || v.route) + ' • ⏰ ' + VX.u.esc(v.checkInTime) + (v.checkOutTime ? (' → ' + VX.u.esc(v.checkOutTime)) : ' (अभी वहीं)') + '</div></div>' +
             '<div style="display:flex;align-items:center;gap:6px;"><span class="status-pill ' + (v.autoClosed || v.durationMin > 480 ? 'st-rejected' : (v.checkOutTime ? 'st-verified' : 'st-open')) + '">' + (v.checkOutTime ? fmtDurShort(v.durationMin) : 'Active') + '</span><button class="btn btn-outline btn-xs" style="color:var(--red);padding:3px 7px;" onclick="event.stopPropagation();VX.staff.deleteVisit(\'' + v.id + '\')">🗑️</button></div>' +
           '</div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:0.8rem;font-weight:800;">' +
-            '<span class="vy-chip" style="background:#d1fae5;color:#065f46;border-color:#6ee7b7;">🧾 ' + sBills.length + ' बिल/ऑर्डर (' + VX.u.inr(totB) + ')</span>' +
-            '<span class="vy-chip" style="background:#dbeafe;color:#1e40af;border-color:#93c5fd;">💰 उगाही ' + VX.u.inr(totP) + '</span>' +
-            '<span class="vy-chip" style="background:#ede9fe;color:#5b21b6;border-color:#c4b5fd;">🎙️ ' + ((v.voiceNotes && v.voiceNotes.length) || 0) + ' वॉइस</span>' +
-            (v.scheduleDate ? '<span class="vy-chip">📅 वादा ' + VX.u.fmtDateDash(v.scheduleDate) + '</span>' : '') +
+          '<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;font-size:0.78rem;font-weight:850;">' +
+            (sBills.length ? '<span class="vpill vp-done">✅ ' + sBills.length + ' बिल/ऑर्डर (' + VX.u.inr(totB) + ')</span>' : '<span class="vpill vp-amber">⚠️ बिल/ऑर्डर नहीं</span>') +
+            (sPays.length ? '<span class="vpill vp-done">✅ उगाही ' + VX.u.inr(totP) + '</span>' : '<span class="vpill vp-amber">⚠️ पेमेंट नहीं</span>') +
+            (((v.voiceNotes && v.voiceNotes.length) || 0) ? '<span class="vpill vp-voice">🎙️ ' + v.voiceNotes.length + ' वॉइस</span>' : '<span class="vpill vp-muted">🎙️ वॉइस नहीं</span>') +
+            (v.scheduleDate ? '<span class="vpill vp-voice">📅 वादा ' + VX.u.fmtDateDash(v.scheduleDate) + '</span>' : '') +
           '</div>' +
           '<div style="text-align:right;font-size:0.78rem;font-weight:850;color:var(--blue);margin-top:6px;">इस दुकान में क्या-क्या हुआ — पूरी गहराई देखें ›</div>' +
         '</div>';
-      }).join('') : '<div class="vy-card text-muted" style="text-align:center;padding:26px;">इस तारीख को कोई दुकान विजिट नहीं हुई।</div>';
+      }).join('') : '<div class="vy-card text-muted" style="text-align:center;padding:20px;">इस तारीख को अभी तक किसी दुकान पर चेक-इन नहीं हुआ।</div>';
+      body = topSumD + visCardsD + (VX.staff.renderMissedBeatShopsBlock ? VX.staff.renderMissedBeatShopsBlock(st, repDate, bsD, isEndD) : '');
     } else if (deepKind === 'sales') {
       body = sm.sales.length ? sm.sales.map(i => '<div class="vy-card" onclick="VX.app.openTxnDetail(\'invoice\',\'' + i.id + '\')" style="cursor:pointer;"><div style="display:flex;justify-content:space-between;"><strong>#' + VX.u.esc(i.docNo) + ' — ' + VX.u.esc(i.partyName) + '</strong><strong class="num text-green">' + VX.u.inr(i.grandTotal) + ' ›</strong></div><div class="text-muted" style="font-size:0.8rem;margin-top:4px;">आइटम: ' + (i.items || []).length + ' • मिला: ' + VX.u.inr(i.paidTotal) + ' (' + VX.u.esc(i.payMethod || 'Credit') + ') • बकाया: ' + VX.u.inr(i.balanceDue) + '</div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;padding:24px;">इस दिन कोई बिल नहीं कटा।</div>';
     } else if (deepKind === 'orders') {
@@ -9525,46 +10297,96 @@ VX.report = (function() {
     if (!v) { VX.app.goBack(false); return ''; }
     const pObj = v.partyId ? f.parties.find(x => x.id === v.partyId) : f.parties.find(x => x.name.toLowerCase() === (v.partyName || '').toLowerCase());
     const bills = (f.invoices || []).filter(i => i.date === v.date && ((v.partyId && i.partyId === v.partyId) || (i.partyName || '').toLowerCase() === (v.partyName || '').toLowerCase()));
-    const pays = (f.payments || []).filter(p => p.date === v.date && ((v.partyId && p.partyId === v.partyId) || (p.partyName || '').toLowerCase() === (v.partyName || '').toLowerCase()));
+    const pays = (f.payments || []).filter(p => p.date === v.date && p.type === 'In' && ((v.partyId && p.partyId === v.partyId) || (p.partyName || '').toLowerCase() === (v.partyName || '').toLowerCase()));
     const calls = (f.staffCallLogs || []).filter(c => c.date === v.date && c.staffId === v.staffId && ((v.partyId && c.partyId === v.partyId) || (c.partyName || '').toLowerCase() === (v.partyName || '').toLowerCase()));
     const bal = pObj ? VX.db.getPartyBalance(pObj.id) : null;
     const placeTxt = v.placeName || VX.geo.displayName(v.checkInGps, v.route);
     const navUrl = (v.checkInGps && v.checkInGps.lat != null) ? ('https://www.google.com/maps/dir/?api=1&destination=' + v.checkInGps.lat + ',' + v.checkInGps.lng) : (pObj && pObj.shopLat != null ? ('https://www.google.com/maps/dir/?api=1&destination=' + pObj.shopLat + ',' + pObj.shopLng) : '');
 
+    const billTotal = VX.u.r2(bills.reduce((s, x) => s + VX.u.pos(x.grandTotal), 0));
+    const payTotal = VX.u.r2(pays.reduce((s, x) => s + VX.u.pos(x.amount), 0));
+    const voiceCnt = (v.voiceNotes && v.voiceNotes.length) || 0;
+    const hasBills = bills.length > 0, hasPays = pays.length > 0, hasVoiceOrSched = voiceCnt > 0 || Boolean(v.scheduleDate);
+    const isProductive = hasBills || hasPays;
+    const staySec = v.durationSec || (v.checkOutTs && v.checkInTs ? Math.max(1, Math.round((v.checkOutTs - v.checkInTs) / 1000)) : (v.durationMin ? v.durationMin * 60 : 0));
+
+    const bh = v.staffId && VX.staff.analyzeSalesmanBehaviour ? VX.staff.analyzeSalesmanBehaviour(v.staffId, v.date) : null;
+    const va = bh && bh.visitAudits ? bh.visitAudits[v.id] : null;
+    const sp = va ? va.shopProfile : null;
+    const shopKey = v.partyId ? ('id:' + v.partyId) : ('nm:' + String(v.partyName || '').trim().toLowerCase());
+
     return VX.app.renderSubHeader('🏪 ' + v.partyName, '👤 ' + v.staffName + ' • 📅 ' + VX.u.fmtDateDash(v.date), '<button class="btn btn-red btn-xs" onclick="if(VX.staff.deleteVisit(\'' + v.id + '\'))VX.app.goBack(false);">🗑️ डिलीट</button>') +
-      '<main class="vy-content" style="padding-bottom:44px;">' +
-        '<div class="vy-card ' + VX.staff.dayColorClass(v.date) + '">' +
-          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;">' +
-            '<div><div style="font-size:1.12rem;font-weight:950;">🏪 ' + VX.u.esc(v.partyName) + '</div><div style="font-size:0.84rem;font-weight:750;margin-top:2px;">📍 ' + VX.u.esc(placeTxt) + ' • ' + VX.u.esc(v.route || '') + '</div><div class="text-muted" style="font-size:0.82rem;margin-top:2px;">⏰ In: <b>' + VX.u.esc(v.checkInTime) + '</b> • Out: <b>' + VX.u.esc(v.checkOutTime || 'अभी वहीं हैं') + '</b> (' + (v.checkOutTime ? fmtDurShort(v.durationMin) : 'Active') + ')</div></div>' +
-            (v.shopPhoto ? '<img src="' + v.shopPhoto + '" style="width:68px;height:68px;object-fit:cover;border-radius:11px;cursor:zoom-in;border:2px solid var(--border);" onclick="VX.staff.openPhoto(this.src,\'Shop: ' + VX.u.jsStr(v.partyName) + '\',\'' + VX.u.jsStr(placeTxt) + '\',\'' + VX.u.fmtDateDash(v.date) + ' • ' + VX.u.jsStr(v.checkInTime) + '\',\'visit\',\'' + v.id + '\',\'\')">' : '') +
+      '<main class="vy-content" style="padding-bottom:48px;">' +
+        '<div class="vy-card ' + (isProductive ? 'sd-hero-done' : 'sd-hero-empty') + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:9px;flex-wrap:wrap;">' +
+            '<span class="sd-verdict-pill ' + (isProductive ? 'vp-done' : 'vp-none') + '">' + (isProductive ? '✅ काम हुआ (सफल विजिट)' : '❌ खाली विजिट — कोई बिल या पेमेंट नहीं') + '</span>' +
+            '<span class="status-pill ' + (v.checkOutTime ? 'st-open' : 'st-verified') + '">⏱️ ' + (v.checkOutTime ? VX.staff.fmtSecHindi(staySec) : 'अभी दुकान में') + '</span>' +
           '</div>' +
-          (v.note ? '<div style="padding:7px 10px;background:rgba(255,255,255,0.75);border-radius:9px;font-size:0.84rem;margin-bottom:8px;"><b>📝 बातचीत नोट:</b> ' + VX.u.esc(v.note) + '</div>' : '') +
-          (v.scheduleDate ? '<div style="padding:7px 10px;background:var(--blue-soft);border-radius:9px;font-size:0.84rem;font-weight:750;color:var(--blue);margin-bottom:8px;">📅 पेमेंट वादा: <b>' + VX.u.fmtDateDash(v.scheduleDate) + '</b> • ' + VX.u.inr(v.scheduleAmt) + (v.scheduleNote ? (' — ' + VX.u.esc(v.scheduleNote)) : '') + '</div>' : '') +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;">' +
+            '<div style="min-width:0;flex:1;"><div style="font-size:1.12rem;font-weight:950;">🏪 ' + VX.u.esc(v.partyName) + '</div><div style="font-size:0.82rem;font-weight:750;margin-top:2px;">📍 ' + VX.u.esc(placeTxt) + ' • ' + VX.u.esc(v.route || '') + '</div><div class="text-muted" style="font-size:0.80rem;margin-top:2px;">⏰ In: <b>' + VX.u.esc(v.checkInTime) + '</b> • Out: <b>' + VX.u.esc(v.checkOutTime || 'अभी वहीं हैं') + '</b></div></div>' +
+            (v.shopPhoto ? '<img src="' + v.shopPhoto + '" style="width:70px;height:70px;object-fit:cover;border-radius:12px;cursor:zoom-in;border:2px solid var(--green);" onclick="VX.staff.openPhoto(this.src,\'Shop: ' + VX.u.jsStr(v.partyName) + '\',\'' + VX.u.jsStr(placeTxt) + '\',\'' + VX.u.fmtDateDash(v.date) + ' • ' + VX.u.jsStr(v.checkInTime) + '\',\'visit\',\'' + v.id + '\',\'\')">' : '<div style="width:70px;height:70px;border-radius:12px;background:var(--red-soft);border:1.5px dashed var(--red);display:flex;align-items:center;justify-content:center;font-size:0.7rem;text-align:center;color:var(--red);font-weight:900;">❌ फोटो नहीं</div>') +
+          '</div>' +
+          (v.note ? '<div style="padding:8px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;font-size:0.84rem;margin-bottom:8px;"><b>📝 बातचीत नोट:</b> ' + VX.u.esc(v.note) + '</div>' : '') +
+          (v.scheduleDate ? '<div style="padding:8px 10px;background:var(--blue-soft);border:1px solid var(--blue-border);border-radius:10px;font-size:0.84rem;font-weight:800;color:var(--blue);margin-bottom:8px;">📅 पेमेंट वादा: <b>' + VX.u.fmtDateDash(v.scheduleDate) + '</b> • ' + VX.u.inr(v.scheduleAmt) + (v.scheduleNote ? (' — ' + VX.u.esc(v.scheduleNote)) : '') + '</div>' : '') +
           '<div class="vx-grid-auto-2" style="margin-top:6px;">' +
             (pObj && pObj.phone ? '<button class="btn btn-green btn-xs" onclick="VX.staff.trackCall(\'' + VX.u.jsStr(pObj.name) + '\',\'' + VX.u.jsStr(pObj.phone) + '\',\'' + pObj.id + '\')">📞 ' + VX.u.esc(pObj.phone) + '</button>' : '') +
             (navUrl ? '<a class="btn btn-blue btn-xs" style="text-decoration:none;" href="' + navUrl + '" target="_blank">🗺️ दुकान का रास्ता</a>' : '') +
-            (pObj ? '<button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.85);" onclick="VX.app.openParty(\'' + pObj.id + '\')">📒 पूरा खाता (' + VX.u.inr(Math.abs(bal)) + ') ›</button>' : '') +
+            (pObj ? '<button class="btn btn-outline btn-xs" onclick="VX.app.openParty(\'' + pObj.id + '\')">📒 पूरा खाता (' + VX.u.inr(Math.abs(bal)) + ') ›</button>' : '') +
           '</div>' +
         '</div>' +
 
-        '<div class="deep-sec-card"><h3 class="vy-card-title" style="margin-bottom:8px;">🧾 इस दुकान पर कटे बिल व ऑर्डर (' + bills.length + ')</h3>' +
-          (bills.length ? bills.map(b =>
-            '<div style="padding:10px;border:1.3px solid var(--border);border-radius:11px;margin-bottom:8px;cursor:pointer;" onclick="VX.app.openTxnDetail(\'invoice\',\'' + b.id + '\')">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + (b.type === 'Order' ? '📦 ऑर्डर' : (b.type === 'Sale Return' ? '↩️ रिटर्न' : '🧾 बिल')) + ' #' + VX.u.esc(b.docNo) + '</strong><strong class="num text-blue">' + VX.u.inr(b.grandTotal) + ' ›</strong></div>' +
+        '<div class="sd-status-strip">' +
+          '<button type="button" class="sd-st-tile ' + (hasBills ? 'stt-yes' : 'stt-no') + '" onclick="const el=document.getElementById(\'sd-sec-bills\');if(el)el.scrollIntoView({behavior:\'smooth\',block:\'center\'});">' +
+            '<div class="stt-ic">' + (hasBills ? '✅' : '❌') + '</div>' +
+            '<div class="stt-t">बिल / ऑर्डर</div>' +
+            '<div class="stt-v">' + (hasBills ? (bills.length + ' • ' + VX.u.inr(billTotal)) : 'नहीं कटा') + '</div>' +
+          '</button>' +
+          '<button type="button" class="sd-st-tile ' + (hasPays ? 'stt-yes' : 'stt-no') + '" onclick="const el=document.getElementById(\'sd-sec-pays\');if(el)el.scrollIntoView({behavior:\'smooth\',block:\'center\'});">' +
+            '<div class="stt-ic">' + (hasPays ? '✅' : '❌') + '</div>' +
+            '<div class="stt-t">पेमेंट / उगाही</div>' +
+            '<div class="stt-v">' + (hasPays ? VX.u.inr(payTotal) : 'नहीं मिला') + '</div>' +
+          '</button>' +
+          '<button type="button" class="sd-st-tile ' + (hasVoiceOrSched ? 'stt-yes' : 'stt-no') + '" onclick="const el=document.getElementById(\'sd-sec-voice\');if(el)el.scrollIntoView({behavior:\'smooth\',block:\'center\'});">' +
+            '<div class="stt-ic">' + (hasVoiceOrSched ? '✅' : '❌') + '</div>' +
+            '<div class="stt-t">वॉइस / वादा</div>' +
+            '<div class="stt-v">' + (voiceCnt ? (voiceCnt + ' वॉइस') : (v.scheduleDate ? 'वादा दर्ज' : 'नहीं हुआ')) + '</div>' +
+          '</button>' +
+        '</div>' +
+
+        (va ? '<div class="bh-intel-card" style="margin-bottom:12px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap;">' +
+            '<strong style="font-size:0.86rem;">🧠 इस दुकान का व्यवहार व देरी-जाँच</strong>' +
+            (sp ? '<span class="status-pill ' + sp.potentialCls + '" style="font-size:0.66rem;">' + VX.u.esc(sp.potentialLabel) + '</span>' : '') +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:0.78rem;margin-bottom:7px;">' +
+            '<div class="vy-sub-box" style="padding:7px 9px;"><div class="text-muted" style="font-size:0.68rem;">आज रुके बनाम सामान्य</div><b>' + VX.staff.fmtSecHindi(staySec) + '</b> / ' + (va.baseStaySec ? VX.staff.fmtSecHindi(va.baseStaySec) : 'पहली बार') + '</div>' +
+            '<div class="vy-sub-box" style="padding:7px 9px;"><div class="text-muted" style="font-size:0.68rem;">काम बाद देरी / इन-शॉप BG</div><b class="' + (va.postWorkSec >= 360 || va.sig.awaySec >= 240 ? 'text-red' : 'text-green') + '">' + VX.staff.fmtSecHindi(va.postWorkSec || 0) + ' / ' + VX.staff.fmtSecHindi(va.sig.awaySec || 0) + '</b></div>' +
+          '</div>' +
+          (va.flags.length ? va.flags.map(fl => '<div class="bh-anom-row bha-high" style="margin-bottom:5px;cursor:default;"><div style="font-size:0.78rem;font-weight:850;">' + VX.u.esc(fl.txt) + '</div></div>').join('') : '<div style="font-size:0.76rem;color:var(--green);font-weight:800;">✅ इस दुकान में कोई संदिग्ध देरी से Check-Out या ऐप-बंद नहीं पकड़ा गया।</div>') +
+          '<button type="button" class="btn btn-outline btn-xs btn-block" style="margin-top:7px;" onclick="VX.staff.openShopBehaviourDossier(\'' + v.staffId + '\',\'' + VX.u.jsStr(shopKey) + '\')">📊 इस दुकान का पूरा इतिहास व व्यवहार देखें ›</button>' +
+        '</div>' : '') +
+
+        '<div id="sd-sec-bills" class="deep-sec-card ' + (hasBills ? 'ds-done' : 'ds-none') + '">' +
+          '<div class="ds-hdr"><h3 class="vy-card-title">🧾 इस दुकान पर कटे बिल व ऑर्डर (' + bills.length + ')</h3><span class="vpill ' + (hasBills ? 'vp-done' : 'vp-none') + '">' + (hasBills ? ('✅ हुआ • ' + VX.u.inr(billTotal)) : '❌ नहीं कटा') + '</span></div>' +
+          (hasBills ? bills.map(b =>
+            '<div class="ds-item-box" onclick="VX.app.openTxnDetail(\'invoice\',\'' + b.id + '\')">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;"><strong>' + (b.type === 'Order' ? '📦 ऑर्डर' : (b.type === 'Sale Return' ? '↩️ रिटर्न' : '🧾 बिल')) + ' #' + VX.u.esc(b.docNo) + '</strong><strong class="num text-green">' + VX.u.inr(b.grandTotal) + ' ›</strong></div>' +
               '<div style="font-size:0.78rem;margin-top:5px;">' + (b.items || []).map(it => '• <b>' + VX.u.esc(it.name) + '</b>: ' + it.qty + ' ' + VX.u.esc(it.unit || '') + ' × ' + VX.u.inr(it.netRate != null ? it.netRate : it.rate) + (it.discType === 'rs' && it.discRs > 0 ? (' (छूट ₹' + it.discRs + ')') : '') + ' = <b>' + VX.u.inr(it.total) + '</b>').join('<br>') + '</div>' +
             '</div>'
-          ).join('') : '<div class="text-muted">इस विजिट में कोई बिल या ऑर्डर नहीं कटा।</div>') +
+          ).join('') : '<div class="ds-empty-msg">❌ इस विजिट में कोई बिल या ऑर्डर नहीं कटा।</div>') +
         '</div>' +
 
-        '<div class="deep-sec-card"><h3 class="vy-card-title" style="margin-bottom:8px;">💰 इस दुकान पर आई उगाही (' + pays.length + ')</h3>' +
-          (pays.length ? pays.map(p => '<div class="drill-row" onclick="VX.app.openTxnDetail(\'payment\',\'' + p.id + '\')"><div><b>' + VX.u.esc(p.mode || 'Cash') + '</b>' + (p.refNo ? (' • #' + VX.u.esc(p.refNo)) : '') + (p.notes ? ('<div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(p.notes) + '</div>') : '') + '</div><strong class="num text-green">+' + VX.u.inr(p.amount) + ' ›</strong></div>').join('') : '<div class="text-muted">इस विजिट में कोई पेमेंट नहीं आया।</div>') +
+        '<div id="sd-sec-pays" class="deep-sec-card ' + (hasPays ? 'ds-done' : 'ds-none') + '">' +
+          '<div class="ds-hdr"><h3 class="vy-card-title">💰 इस दुकान पर आई उगाही (' + pays.length + ')</h3><span class="vpill ' + (hasPays ? 'vp-done' : 'vp-none') + '">' + (hasPays ? ('✅ मिला • ' + VX.u.inr(payTotal)) : '❌ नहीं मिला') + '</span></div>' +
+          (hasPays ? pays.map(p => '<div class="ds-item-box" onclick="VX.app.openTxnDetail(\'payment\',\'' + p.id + '\')"><div style="display:flex;justify-content:space-between;align-items:center;"><div><b>' + VX.u.esc(p.mode || 'Cash') + '</b>' + (p.refNo ? (' • #' + VX.u.esc(p.refNo)) : '') + (p.notes ? ('<div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(p.notes) + '</div>') : '') + '</div><strong class="num text-green">+' + VX.u.inr(p.amount) + ' ›</strong></div></div>').join('') : '<div class="ds-empty-msg">❌ इस विजिट में कोई पेमेंट नहीं आया।</div>') +
         '</div>' +
 
-        '<div class="deep-sec-card"><h3 class="vy-card-title" style="margin-bottom:8px;">🎙️ इस दुकान की वॉइस रिकॉर्डिंग (' + ((v.voiceNotes && v.voiceNotes.length) || 0) + ')</h3>' +
-          (v.voiceNotes && v.voiceNotes.length ? v.voiceNotes.map(vn => '<div class="audio-card"><div style="display:flex;justify-content:space-between;font-size:0.8rem;"><strong>🎙️ ' + VX.u.esc(vn.time) + (vn.durSec ? (' • ' + vn.durSec + 's') : '') + '</strong><button class="btn btn-outline btn-xs" style="color:var(--red);padding:2px 6px;" onclick="VX.staff.deleteVoiceNote(\'' + v.id + '\',\'' + vn.id + '\')">🗑️</button></div><audio controls preload="metadata" src="' + vn.dataUrl + '"></audio></div>').join('') : '<div class="text-muted">कोई वॉइस नोट रिकॉर्ड नहीं हुआ।</div>') +
+        '<div id="sd-sec-voice" class="deep-sec-card ' + (voiceCnt ? 'ds-done' : 'ds-none') + '">' +
+          '<div class="ds-hdr"><h3 class="vy-card-title">🎙️ इस दुकान की वॉइस रिकॉर्डिंग (' + voiceCnt + ')</h3><span class="vpill ' + (voiceCnt ? 'vp-done' : 'vp-none') + '">' + (voiceCnt ? ('✅ ' + voiceCnt + ' रिकॉर्ड') : '❌ रिकॉर्ड नहीं') + '</span></div>' +
+          (voiceCnt ? v.voiceNotes.map(vn => '<div class="audio-card"><div style="display:flex;justify-content:space-between;font-size:0.8rem;"><strong>🎙️ ' + VX.u.esc(vn.time) + (vn.durSec ? (' • ' + vn.durSec + 's') : '') + '</strong><button class="btn btn-outline btn-xs" style="color:var(--red);padding:2px 6px;" onclick="VX.staff.deleteVoiceNote(\'' + v.id + '\',\'' + vn.id + '\')">🗑️</button></div><audio controls preload="metadata" src="' + vn.dataUrl + '"></audio></div>').join('') : '<div class="ds-empty-msg">❌ कोई वॉइस नोट रिकॉर्ड नहीं हुआ।</div>') +
         '</div>' +
 
-        (calls.length ? '<div class="deep-sec-card"><h3 class="vy-card-title" style="margin-bottom:8px;">📞 कॉल लॉग (' + calls.length + ')</h3>' + calls.map(c => '<div class="drill-row"><div><b>' + VX.u.esc(c.phone || c.partyName) + '</b> • ' + VX.u.esc(c.time) + '<div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(c.note || '') + '</div></div><strong>' + Math.round((c.durSec || 0) / 60) + 'm ' + ((c.durSec || 0) % 60) + 's</strong></div>').join('') + '</div>' : '') +
+        (calls.length ? '<div class="deep-sec-card ds-done"><div class="ds-hdr"><h3 class="vy-card-title">📞 कॉल लॉग (' + calls.length + ')</h3><span class="vpill vp-done">✅ ' + calls.length + ' कॉल</span></div>' + calls.map(c => '<div class="drill-row"><div><b>' + VX.u.esc(c.phone || c.partyName) + '</b> • ' + VX.u.esc(c.time) + '<div class="text-muted" style="font-size:0.76rem;">' + VX.u.esc(c.note || '') + '</div></div><strong>' + Math.round((c.durSec || 0) / 60) + 'm ' + ((c.durSec || 0) % 60) + 's</strong></div>').join('') + '</div>' : '') +
       '</main>';
   }
 
@@ -9837,7 +10659,7 @@ VX.charts = (function() {
 })();
 
 
-/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v42.1.0 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
+/* ==================== 6F. OWNER-ONLY COMPLETE 40-REPORT VYAPAR SUITE (VX.rep — v43.1.0 ZERO-DRIFT ACCOUNTING ENGINE) ==================== */
 VX.rep = (function() {
   let hubQ = '', hubBannerDismissed = false;
   let activeId = '', tblQ = '', fromDt = '', toDt = '', preset = 'all';
@@ -11444,7 +12266,7 @@ VX.rep = (function() {
   }
 
 
-  // ==================== INTERACTIVE PER-BILL PROFIT FORMULA BREAKDOWN & KPI DRILLDOWNS (v42.1.0) ====================
+  // ==================== INTERACTIVE PER-BILL PROFIT FORMULA BREAKDOWN & KPI DRILLDOWNS (v43.1.0) ====================
   function openBillProfitFormula(invId) {
     const cur = VX.u.inr;
     if (!isOwnerAllowed()) { VX.u.toast('🔒 मुनाफा फॉर्मूला केवल सर (Owner) के लिए है!', 'err'); return; }
@@ -11690,7 +12512,7 @@ VX.rep = (function() {
 })();
 
 
-/* ==================== 6G. ENTERPRISE FMCG, TRUE FIFO/WAVG COSTING, SCHEMES, GODOWNS/VAN, BILL-BY-BILL, MCA AUDIT, REORDER, TALLY XML & FY CLOSING (VX.ent — v42.1.0 HARDENED) ==================== */
+/* ==================== 6G. ENTERPRISE FMCG, TRUE FIFO/WAVG COSTING, SCHEMES, GODOWNS/VAN, BILL-BY-BILL, MCA AUDIT, REORDER, TALLY XML & FY CLOSING (VX.ent — v43.1.0 HARDENED) ==================== */
 VX.ent = (function() {
   let activeTab = 'dispatch'; // dispatch | godowns | schemes | costing | reorder | audit | ca_tally | fy_close
   let dispatchBeat = 'ALL', dispatchStatus = 'ALL', dispatchDate = '';
@@ -13075,7 +13897,7 @@ VX.ent = (function() {
 })();
 
 
-/* ==================== 6H. SUPER-INTELLIGENT DAILY SECRETARY DIARY, SILENT AUTO-LOCATION, ORDER SUPPLY AUDIT, HOME PENDENCY CENTER & OWNER-ONLY UNIVERSAL UNDO (VX.diary — v42.1.0) ==================== */
+/* ==================== 6H. SUPER-INTELLIGENT DAILY SECRETARY DIARY, SILENT AUTO-LOCATION, ORDER SUPPLY AUDIT, HOME PENDENCY CENTER & OWNER-ONLY UNIVERSAL UNDO (VX.diary — v43.1.0) ==================== */
 VX.diary = (function() {
   let scopeId = 'ALL'; // 'ALL' (Full Business: Owner + All Staff) or specific staffId
   let diaryDate = VX.u.todayISO();
@@ -13789,13 +14611,13 @@ VX.diary = (function() {
             '<button class="btn btn-outline btn-xs" onclick="VX.staff.setMapFilter(\'' + selSt.id + '\',\'' + dt + '\');VX.app.goStaffTab(\'map\')">🗺️ रूट मैप</button>' +
           '</div>' +
         '</div>';
-      timerCard = VX.staff.renderJourneyTimerCard(selSt, dt);
+      timerCard = VX.staff.renderBehaviourIntelligenceCard(selSt, dt) + VX.staff.renderJourneyTimerCard(selSt, dt);
     } else {
       staffTopCard = '<div class="vy-card" style="border-left:5px solid var(--blue);">' +
         '<div class="vy-card-head"><h3 class="vy-card-title">👥 सभी स्टाफ की आज की स्थिति (' + staffList.length + ')</h3><button class="btn btn-outline btn-xs" onclick="VX.app.goRoot(\'staff_report\')">कमांड सेंटर ›</button></div>' +
         (staffList.length ? staffList.map(st => {
           const sm = VX.staff.computeDailyStaffSummary(st, dt), bs = VX.staff.getBeatVisitStats(st.id, dt);
-          return '<div class="drill-row" onclick="VX.diary.setScope(\'' + st.id + '\')"><div><strong>👤 ' + VX.u.esc(st.name) + '</strong> <span class="live-status-pill ' + sm.statusCls + '" style="padding:2px 7px;font-size:0.68rem;">' + VX.u.esc(sm.statusTxt) + '</span><div class="text-muted" style="font-size:0.74rem;margin-top:2px;">🌅 ' + (sm.duty && sm.duty.startTime ? sm.duty.startTime : 'नहीं आए') + ' • 🏪 ' + (bs.beatTotal > 0 ? (bs.visitedBeatCount + '/' + bs.beatTotal) : sm.visits.length) + ' दुकान • 🏍️ ' + sm.totalKm + ' km</div></div><div style="text-align:right;"><strong class="num text-green">' + VX.u.inr(sm.netCashHandover) + '</strong><div class="drill-hint">डायरी ›</div></div></div>';
+          const bhS = VX.staff.analyzeSalesmanBehaviour ? VX.staff.analyzeSalesmanBehaviour(st.id, dt) : null; const anomCnt = bhS ? bhS.anomalies.length : 0; return '<div class="drill-row" onclick="VX.diary.setScope(\'' + st.id + '\')"><div><strong>👤 ' + VX.u.esc(st.name) + '</strong> <span class="live-status-pill ' + sm.statusCls + '" style="padding:2px 7px;font-size:0.68rem;">' + VX.u.esc(sm.statusTxt) + '</span>' + (anomCnt ? (' <span class="status-pill st-rejected" style="padding:2px 6px;font-size:0.64rem;">🚨 ' + anomCnt + ' अलर्ट</span>') : '') + '<div class="text-muted" style="font-size:0.74rem;margin-top:2px;">🌅 ' + (sm.duty && sm.duty.startTime ? sm.duty.startTime : 'नहीं आए') + ' • 🏪 ' + (bs.beatTotal > 0 ? (bs.visitedBeatCount + '/' + bs.beatTotal + ' (' + bs.remainingShops.length + ' बाकी)') : sm.visits.length) + ' दुकान • 🏍️ ' + sm.totalKm + ' km</div></div><div style="text-align:right;"><strong class="num text-green">' + VX.u.inr(sm.netCashHandover) + '</strong><div class="drill-hint">डायरी ›</div></div></div>';
         }).join('') : '<div class="text-muted">कोई स्टाफ नहीं जुड़ा है।</div>') +
       '</div>';
     }
@@ -14174,7 +14996,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=42.1.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=43.1.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode vx-sheen' + (isTestS ? ' test-sandbox-bar' : '') + '"><span>' + (isTestS ? '🧪 TEST MODE: <b>' + VX.u.esc(sess.staffName) + '</b> (डेटाबेस में सेव नहीं होगा)' : ('💎 सेल्समैन पोर्टल: <b>' + VX.u.esc(sess.staffName) + '</b>' + (sess.previewing ? ' (सर प्रीव्यू)' : ''))) + '</span><div style="display:flex;gap:5px;">' + (isTestS ? '<button class="btn btn-xs" style="background:rgba(255,255,255,0.24);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="VX.staff.resetTestSandbox()">🧹 रीसेट</button>' : '') + '<button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34);" onclick="VX.staff.exitStaffPreview()">' + (sess.previewing ? 'प्रीव्यू बंद' : 'लॉगआउट') + '</button></div></div>'
@@ -15771,9 +16593,9 @@ VX.app = (function() {
     if (!editingTxnId && (txnDraft.type === 'Sale' || txnDraft.type === 'Order')) {
       const tdCheck = txnDraft.date || VX.u.todayISO();
       const recentDup = (f.invoices || []).find(x => x.date === tdCheck && x.type === txnDraft.type && ((txnDraft.partyId && x.partyId === txnDraft.partyId) || (x.partyName || '').toLowerCase() === pName.toLowerCase()) && (Date.now() - (x.seq || 0)) < 900000);
-      if (recentDup && !confirm('⚠️ सावधान! इस दुकान (' + pName + ') का अभी थोड़ी देर पहले ही ' + recentDup.type + ' #' + recentDup.docNo + ' (' + VX.u.inr(recentDup.grandTotal) + ') बन चुका है।\n\nक्या आप सच में एक और नया ' + txnDraft.type + ' बनाना चाहते हैं?')) unlockTxn(); return;
+      if (recentDup && !confirm('⚠️ सावधान! इस दुकान (' + pName + ') का अभी थोड़ी देर पहले ही ' + recentDup.type + ' #' + recentDup.docNo + ' (' + VX.u.inr(recentDup.grandTotal) + ') बन चुका है।\n\nक्या आप सच में एक और नया ' + txnDraft.type + ' बनाना चाहते हैं?')) { unlockTxn(); return; }
     }
-    if (c.paidTotal > c.grandTotal && !confirm('प्राप्त राशि (' + VX.u.inr(c.paidTotal) + ') कुल बिल (' + VX.u.inr(c.grandTotal) + ') से अधिक है! क्या अतिरिक्त राशि एडवांस के रूप में सेव करें?')) unlockTxn(); return;
+    if (c.paidTotal > c.grandTotal && !confirm('प्राप्त राशि (' + VX.u.inr(c.paidTotal) + ') कुल बिल (' + VX.u.inr(c.grandTotal) + ') से अधिक है! क्या अतिरिक्त राशि एडवांस के रूप में सेव करें?')) { unlockTxn(); return; }
     const sessSt = VX.staff.getSession();
     const rec = Object.assign({}, txnDraft, c, {
       partyName: pName,
@@ -16712,7 +17534,7 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => VX.cloud.pull(true), 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=42.1.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=43.1.0').catch(() => {});
   }
   window.addEventListener('DOMContentLoaded', boot);
 
