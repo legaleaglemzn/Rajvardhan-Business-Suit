@@ -3346,7 +3346,7 @@ VX.cloud = (function() {
   function _saveRetryMediaIds(s) {
     try { localStorage.setItem('RBA_RETRY_MEDIA_' + key(), JSON.stringify(Array.from(s).slice(-400))); } catch (e) {}
   }
-  const DELTA_COLS = ['invoices','payments','expenses','parties','items','staffVisits','staffDutyLogs','staffActivityLogs','staffRideLogs','staffChangeRequests','staffAccessRequests','staffSettlements','staffCallLogs','paymentSchedules','staffLocationPings','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','editLogs','businessTimeline','undoStack','schemes','stockTransfers'];
+  const DELTA_COLS = ['staff','invoices','payments','expenses','parties','items','staffVisits','staffDutyLogs','staffActivityLogs','staffRideLogs','staffChangeRequests','staffAccessRequests','staffSettlements','staffCallLogs','paymentSchedules','staffLocationPings','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','editLogs','businessTimeline','undoStack','schemes','stockTransfers'];
 
   function _cursorKey() { return 'RBA_SCUR_' + key(); }
   function loadCursors() {
@@ -3683,7 +3683,7 @@ VX.cloud = (function() {
       rec.name || rec.partyName || '', rec.phone || '', rec.route || '',
       (rec.voiceNotes && rec.voiceNotes.length) || 0, (rec.photoAlbum && rec.photoAlbum.length) || 0,
       rec.shopPhoto ? rec.shopPhoto.length : 0, rec.shopPhotoAt || 0, rec.reopenGrant ? ((rec.reopenGrant.updatedAt || 0) + ':' + (rec.reopenGrant.active ? 1 : 0) + ':' + Object.keys(rec.reopenGrant.completed || {}).filter(k => rec.reopenGrant.completed[k]).join(',')) : '', rec.dutyGrant ? ((rec.dutyGrant.updatedAt || 0) + ':' + (rec.dutyGrant.active ? 1 : 0) + ':' + Object.keys(rec.dutyGrant.completed || {}).filter(k => rec.dutyGrant.completed[k]).join(',')) : '', rec.startPhoto ? rec.startPhoto.length : 0, rec.startPhotoAt || 0, rec.startPhotoDeletedAt || 0, rec.endPhoto ? rec.endPhoto.length : 0, rec.endPhotoAt || 0, rec.endPhotoDeletedAt || 0,
-      rec.routesUpdatedAt || 0, rec.verifiedAt || 0, rec.ownerActAt || 0, rec.ownerCorrectedAt || 0, rec.handoverStatus || '', rec.handoverUpdatedAt || 0, rec.collectedById || '', rec.tempAccessUntil || 0, rec.tempAccessUpdatedAt || 0, rec.approvedHrs || '', rec.startTime || '', rec.endTime || '', rec.endTs || 0, rec.remoteNavAt || 0, rec.customPlace || '', Array.isArray(rec.routesVisited) ? rec.routesVisited.join(',') : ''
+      rec.routesUpdatedAt || 0, rec.verifiedAt || 0, rec.ownerActAt || 0, rec.ownerCorrectedAt || 0, rec.handoverStatus || '', rec.handoverUpdatedAt || 0, rec.collectedById || '', rec.tempAccessUntil || 0, rec.tempAccessUpdatedAt || 0, rec.perms ? JSON.stringify(rec.perms) : '', rec.active === false ? 0 : 1, rec.pin || '', rec.approvedHrs || '', rec.startTime || '', rec.endTime || '', rec.endTs || 0, rec.remoteNavAt || 0, rec.customPlace || '', Array.isArray(rec.routesVisited) ? rec.routesVisited.join(',') : ''
     ].join('|');
   }
   function seedPushedRecordSigs(fm) {
@@ -4014,14 +4014,18 @@ VX.cloud = (function() {
     const phSt = (s) => (typeof s === 'string' && s.startsWith('data:image/')) ? s.length : (s ? 1 : 0);
     const dSig = (fm.staffDutyLogs || []).map(d => (d.id || '') + ':' + (d.status || '') + ':' + (d.startKm || '') + ':' + (d.endKm || '') + ':' + (d.startTime || '') + ':' + (d.endTime || '') + ':' + (d.startFrozen ? 1 : 0) + ':' + (d.endFrozen ? 1 : 0) + ':' + phSt(d.startPhoto) + ':' + phSt(d.endPhoto) + ':' + (d.ownerActAt || 0) + ':' + (d.remoteNavAt || 0) + ':' + (Array.isArray(d.routesVisited) ? d.routesVisited.join(',') : '')).join('|');
     const vSig = (fm.staffVisits || []).slice(0, 12).map(v => (v.id || '') + ':' + (v.checkOutTs || 0) + ':' + phSt(v.shopPhoto) + ':' + (v.ownerActAt || 0) + ':' + (v.voiceNotes ? v.voiceNotes.length : 0)).join('|');
-    const sSig = (fm.staff || []).map(s => (s.id || '') + ':' + (s.active === false ? 0 : 1) + ':' + (s.pin || '') + ':' + (s.accessToken || '')).join('|');
+    const sSig = (fm.staff || []).map(s => (s.id || '') + ':' + (s.active === false ? 0 : 1) + ':' + (s.pin || '') + ':' + (s.accessToken || '') + ':' + (s.tempAccessUntil || 0) + ':' + (s.tempAccessUpdatedAt || 0) + ':' + (s._updatedAt || 0) + ':' + (s.perms ? JSON.stringify(s.perms) : '')).join('|');
+    const arSig = (fm.staffAccessRequests || []).slice(0, 10).map(r => (r.id || '') + ':' + (r.status || '') + ':' + (r.resolvedAt || 0)).join('|');
+    const crSig = (fm.staffChangeRequests || []).slice(0, 10).map(r => (r.id || '') + ':' + (r.status || '') + ':' + (r.resolvedAt || 0)).join('|');
+    const rgSig = (fm.staffVisits || []).filter(v => v && v.reopenGrant).map(v => v.id + ':' + (v.reopenGrant.active ? 1 : 0) + ':' + (v.reopenGrant.updatedAt || 0)).join('|');
+    const dgSig = (fm.staffDutyLogs || []).filter(d => d && d.dutyGrant).map(d => d.id + ':' + (d.dutyGrant.active ? 1 : 0) + ':' + (d.dutyGrant.updatedAt || 0)).join('|');
     return [
       lc(fm.parties), lc(fm.items), lc(fm.invoices), lc(fm.payments), lc(fm.expenses),
       lc(fm.gstInvoices), lc(fm.gstPurchases), lc(fm.gstCreditNotes), lc(fm.gstDebitNotes),
       lc(fm.routes), lc(fm.paymentSchedules), lc(fm.staffCallLogs), lc(fm.dismissedAlerts),
       lc(fm.staff), lc(fm.staffVisits), lc(fm.staffDutyLogs), lc(fm.staffRideLogs), lc(fm.staffActivityLogs),
       lc(fm.staffChangeRequests), lc(fm.staffSettlements), lc(fm.deletedIds), lc(fm.revokedStaffIds),
-      fm._ownerRev || 0, lastTs(fm.invoices), lastTs(fm.payments), lastTs(fm.staffActivityLogs), dSig, vSig, sSig
+      fm._ownerRev || 0, lastTs(fm.invoices), lastTs(fm.payments), lastTs(fm.staffActivityLogs), dSig, vSig, sSig, arSig, crSig, rgSig, dgSig, fm.officeConfig ? JSON.stringify(fm.officeConfig) : ''
     ].join('~');
   }
   function ready() { const c = VX.db.state.cloud || {}; return Boolean(c.enabled && base() && c.syncKey); }
@@ -4063,6 +4067,22 @@ VX.cloud = (function() {
     if (!remRec) return locRec;
     const isStaffDev = Boolean(VX.staff && VX.staff.isStaffMode());
 
+    if (arrKey === 'staff') {
+      const lTs = Number(locRec._updatedAt || locRec.tempAccessUpdatedAt || 0);
+      const rTs = Number(remRec._updatedAt || remRec.tempAccessUpdatedAt || 0);
+      const baseWin = isStaffDev ? (rTs >= lTs ? Object.assign({}, locRec, remRec) : Object.assign({}, remRec, locRec)) : (lTs >= rTs ? Object.assign({}, remRec, locRec) : Object.assign({}, locRec, remRec));
+      const lTemp = Number(locRec.tempAccessUpdatedAt || 0), rTemp = Number(remRec.tempAccessUpdatedAt || 0);
+      if (rTemp > lTemp) {
+        baseWin.tempAccessUntil = remRec.tempAccessUntil || 0;
+        baseWin.tempAccessMinutes = remRec.tempAccessMinutes || 0;
+        baseWin.tempAccessUpdatedAt = rTemp;
+      } else if (lTemp > rTemp) {
+        baseWin.tempAccessUntil = locRec.tempAccessUntil || 0;
+        baseWin.tempAccessMinutes = locRec.tempAccessMinutes || 0;
+        baseWin.tempAccessUpdatedAt = lTemp;
+      }
+      return baseWin;
+    }
     if (arrKey === 'staffChangeRequests' || arrKey === 'staffAccessRequests') {
       const remDone = remRec.status && remRec.status !== 'Pending';
       const locDone = locRec.status && locRec.status !== 'Pending';
@@ -4365,7 +4385,7 @@ VX.cloud = (function() {
   }
 
   window.addEventListener('online', () => { if (ready()) { healPendingMediaRefs(true); if (dirtyOffline) { dirtyOffline = false; push(true); } } });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ready() && navigator.onLine) { healPendingMediaRefs(true); pull(true); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ready() && navigator.onLine) { pollLiveSignals(); healPendingMediaRefs(true); pull(true); } });
 
   function buildStaffGatePayload(fm) {
     const activeTokens = {};
@@ -4671,6 +4691,7 @@ VX.cloud = (function() {
       VX.db.state.cloud.lastSyncAt = Date.now();
       if (changed || !silent) VX.db.saveLocal();
       if (VX.bell && VX.bell.checkAndNotifyNewStaffUpdate) VX.bell.checkAndNotifyNewStaffUpdate(locF);
+      if (VX.staff && VX.staff.checkAndShowOwnerRequestOverlay) VX.staff.checkAndShowOwnerRequestOverlay();
       if (VX.staff && VX.staff.restoreStaffSession && !VX.staff.isStaffMode()) VX.staff.restoreStaffSession();
       if (VX.beatSeq && VX.beatSeq.learnFromVisits) VX.beatSeq.learnFromVisits(locF, true);
       if (VX.staff && VX.staff.applyIncomingRemoteNav) VX.staff.applyIncomingRemoteNav();
@@ -4696,9 +4717,12 @@ VX.cloud = (function() {
     loadCursors();
     if (VX.db && VX.db.firm) seedPushedRecordSigs(VX.db.firm());
     if (!autoPullTimer) {
-      // Smart Radio-Coalesced 80-byte check: Staff 45s / Owner 30s (visible-only; instant Delta push on every action!)
-      const pollMs = (VX.staff && VX.staff.isStaffMode()) ? 90000 : 60000;
+      const pollMs = (VX.staff && VX.staff.isStaffMode()) ? 45000 : 30000;
       autoPullTimer = setInterval(() => { if (ready() && navigator.onLine && document.visibilityState === 'visible') pull(true); }, pollMs);
+    }
+    if (!liveSignalTimer) {
+      liveSignalTimer = setInterval(() => { pollLiveSignals(); }, 5000);
+      setTimeout(() => { pollLiveSignals(); }, 900);
     }
     setTimeout(() => { if (ready() && navigator.onLine) healPendingMediaRefs(true); }, 2800);
     if (!mediaRetryTimer) {
@@ -4858,7 +4882,241 @@ VX.cloud = (function() {
       return ll;
     } catch (e) { return null; }
   }
-  return { ready, firmDataScore, encodeCompactCloud, decodeCompactCloud, parseCloudFromAnyLink, connectFromAnyLink, smartRestoreFromCloud, rescueMissingPhotos, healPendingMediaRefs, hydrateDomImages, queueMediaUpload, getPendingUploadCount, fetchSingleMediaByRef, getStorageHealth, runAutoCloudDiet, estimateTextDbKB, markDirty, getSyncStats, push, pull, pushLiveLoc, pullLiveLocNow, pausePull, test, schedulePush, startDaily6PM };
+  // ==================== REAL-TIME LIVE PERMISSION & REQUEST ENGINE (v66.1.0) ====================
+  let liveSignalTimer = null, _lastLivePermAppliedAt = 0, _livePollBusy = false;
+
+  async function pushLiveRequest(req, kind) {
+    if (!req || !req.id || !ready() || !navigator.onLine) return false;
+    const col = (kind === 'change') ? 'staffChangeRequests' : 'staffAccessRequests';
+    const nowTs = Date.now();
+    const payload = Object.assign({}, req, { _reqKind: kind || 'access', _sentAt: nowTs });
+    try {
+      const [r1, r2] = await Promise.all([
+        fetch(base() + '/rba11/' + key() + '/liveRequests/' + encodeURIComponent(req.id) + '.json', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        }),
+        fetch(base() + '/rba11/' + key() + '/delta/' + col + '/' + encodeURIComponent(req.id) + '.json', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req)
+        })
+      ]);
+      await fetch(base() + '/rba11/' + key() + '/deltaMeta.json', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rev: nowTs, lastDeltaAt: nowTs })
+      }).catch(() => {});
+      return Boolean((r1 && r1.ok) || (r2 && r2.ok));
+    } catch (e) { return false; }
+  }
+
+  async function resolveLiveRequest(reqId, status, extra) {
+    if (!reqId || !ready() || !navigator.onLine) return false;
+    const nowTs = Date.now();
+    try {
+      await fetch(base() + '/rba11/' + key() + '/liveRequests/' + encodeURIComponent(reqId) + '.json', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ status: status || 'Approved', resolvedAt: nowTs }, extra || {}))
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async function pushStaffLivePerm(staffId, remoteMsg) {
+    if (!ready() || !navigator.onLine || !VX.db || !VX.db.firm) return false;
+    const f = VX.db.firm(), td = VX.u.todayISO(), nowTs = Date.now();
+    const targets = staffId ? (f.staff || []).filter(s => s && s.id === staffId) : (f.staff || []).filter(s => s && s.id);
+    if (!targets.length) return false;
+    try {
+      await Promise.all(targets.map(st => {
+        const tdLog = (f.staffDutyLogs || []).find(d => d && d.staffId === st.id && d.date === td) || null;
+        let leanDuty = null;
+        if (tdLog) {
+          leanDuty = Object.assign({}, tdLog);
+          if (typeof leanDuty.startPhoto === 'string' && leanDuty.startPhoto.startsWith('data:')) leanDuty.startPhoto = '__KEEP_LOCAL__';
+          if (typeof leanDuty.endPhoto === 'string' && leanDuty.endPhoto.startsWith('data:')) leanDuty.endPhoto = '__KEEP_LOCAL__';
+          if (typeof leanDuty.officeSelfie === 'string' && leanDuty.officeSelfie.startsWith('data:')) leanDuty.officeSelfie = '__KEEP_LOCAL__';
+        }
+        const activeReopens = (f.staffVisits || [])
+          .filter(v => v && v.staffId === st.id && v.reopenGrant)
+          .slice(0, 12)
+          .map(v => ({ visitId: v.id, reopenGrant: v.reopenGrant, ownerActAt: v.ownerActAt || 0, shopPhotoDeletedAt: v.shopPhotoDeletedAt || 0 }));
+        const pkg = {
+          updatedAt: nowTs,
+          staffId: st.id,
+          active: st.active !== false,
+          pin: st.pin || '1111',
+          accessToken: st.accessToken || '',
+          perms: st.perms || {},
+          allowedRoutes: st.allowedRoutes || [],
+          tempAccessUntil: Number(st.tempAccessUntil || 0),
+          tempAccessMinutes: Number(st.tempAccessMinutes || 0),
+          tempAccessUpdatedAt: Number(st.tempAccessUpdatedAt || 0),
+          officeConfig: f.officeConfig || {},
+          dailyShiftOverrides: f.dailyShiftOverrides || {},
+          todayDate: td,
+          todayDuty: leanDuty,
+          activeReopens,
+          remoteMsg: remoteMsg || ''
+        };
+        return fetch(base() + '/rba11/' + key() + '/livePerm/' + encodeURIComponent(st.id) + '.json', {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pkg)
+        });
+      }));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async function pullOwnerLiveRequests() {
+    if (!ready() || !navigator.onLine) return 0;
+    const isBoundSt = Boolean(VX.staff && VX.staff.isDeviceStaffBound && VX.staff.isDeviceStaffBound());
+    if (isBoundSt || (VX.staff && VX.staff.isStaffMode()) || (VX.ops && VX.ops.isSupervisorMode())) return 0;
+    try {
+      const r = await fetch(base() + '/rba11/' + key() + '/liveRequests.json', { cache: 'no-store' });
+      if (!r.ok) return 0;
+      const obj = await r.json();
+      if (!obj || typeof obj !== 'object') return 0;
+      const f = VX.db.firm();
+      f.staffAccessRequests = f.staffAccessRequests || [];
+      f.staffChangeRequests = f.staffChangeRequests || [];
+      let addedOrChanged = 0;
+      const vals = Object.values(obj).filter(x => x && x.id);
+      vals.forEach(req => {
+        const isChg = (req._reqKind === 'change') || Boolean(req.logId && req.newStartKm !== undefined);
+        const arr = isChg ? f.staffChangeRequests : f.staffAccessRequests;
+        const idx = arr.findIndex(x => x && x.id === req.id);
+        if (idx < 0) {
+          arr.unshift(req);
+          addedOrChanged++;
+        } else {
+          const cur = arr[idx];
+          const resolved = resolveRecord(isChg ? 'staffChangeRequests' : 'staffAccessRequests', cur, req);
+          if (resolved.status !== cur.status || (resolved.resolvedAt || 0) !== (cur.resolvedAt || 0)) {
+            arr[idx] = resolved;
+            addedOrChanged++;
+          }
+        }
+      });
+      if (addedOrChanged > 0) {
+        VX.db.saveLocal();
+        if (VX.bell && VX.bell.checkAndNotifyNewStaffUpdate) VX.bell.checkAndNotifyNewStaffUpdate(f);
+      }
+      if (VX.staff && VX.staff.checkAndShowOwnerRequestOverlay) VX.staff.checkAndShowOwnerRequestOverlay();
+      return addedOrChanged;
+    } catch (e) { return 0; }
+  }
+
+  async function pullStaffLivePerm(force) {
+    if (!ready() || !navigator.onLine) return false;
+    const isBoundSt = Boolean(VX.staff && VX.staff.isDeviceStaffBound && VX.staff.isDeviceStaffBound());
+    const inSt = Boolean(VX.staff && VX.staff.isStaffMode && VX.staff.isStaffMode());
+    if (!isBoundSt && !inSt) return false;
+    const sess = VX.staff.getSession ? VX.staff.getSession() : {};
+    if (sess && sess.previewing) return false;
+    const sid = (sess && sess.staffId) || localStorage.getItem('RBA_STAFF_DEVICE_ID') || '';
+    if (!sid) return false;
+    try {
+      const r = await fetch(base() + '/rba11/' + key() + '/livePerm/' + encodeURIComponent(sid) + '.json', { cache: 'no-store' });
+      if (!r.ok) return false;
+      const pkg = await r.json();
+      if (!pkg || typeof pkg !== 'object' || !pkg.updatedAt) return false;
+      const pkgAt = Number(pkg.updatedAt || 0);
+      const lsKey = 'RBA_LP_AT_' + sid;
+      const seenAt = Math.max(_lastLivePermAppliedAt, Number(localStorage.getItem(lsKey) || 0));
+      if (!force && pkgAt <= seenAt) return false;
+
+      const f = VX.db.firm();
+      const st = (f.staff || []).find(x => x && x.id === sid);
+      let uiChanged = false;
+      if (st) {
+        const prevTemp = Number(st.tempAccessUntil || 0);
+        const prevPerms = JSON.stringify(st.perms || {});
+        const newTemp = Number(pkg.tempAccessUntil || 0);
+        const newTempAt = Number(pkg.tempAccessUpdatedAt || pkgAt);
+        if (newTempAt >= Number(st.tempAccessUpdatedAt || 0) || force) {
+          st.tempAccessUntil = newTemp;
+          st.tempAccessMinutes = Number(pkg.tempAccessMinutes || 0);
+          st.tempAccessUpdatedAt = newTempAt;
+        }
+        if (pkg.perms && typeof pkg.perms === 'object') st.perms = Object.assign({}, st.perms || {}, pkg.perms);
+        if (Array.isArray(pkg.allowedRoutes)) st.allowedRoutes = pkg.allowedRoutes.slice();
+        if (pkg.pin) st.pin = pkg.pin;
+        if (pkg.active === false) st.active = false; else if (pkg.active === true) st.active = true;
+        st._updatedAt = Math.max(Number(st._updatedAt || 0), pkgAt);
+        if (prevTemp !== Number(st.tempAccessUntil || 0) || prevPerms !== JSON.stringify(st.perms || {})) uiChanged = true;
+      }
+      if (pkg.officeConfig && typeof pkg.officeConfig === 'object') {
+        f.officeConfig = Object.assign({}, f.officeConfig || {}, pkg.officeConfig);
+        uiChanged = true;
+      }
+      if (pkg.dailyShiftOverrides && typeof pkg.dailyShiftOverrides === 'object') {
+        f.dailyShiftOverrides = Object.assign({}, f.dailyShiftOverrides || {}, pkg.dailyShiftOverrides);
+        uiChanged = true;
+      }
+      if (pkg.todayDuty && pkg.todayDuty.id) {
+        f.staffDutyLogs = f.staffDutyLogs || [];
+        const dIdx = f.staffDutyLogs.findIndex(d => d && (d.id === pkg.todayDuty.id || (d.staffId === sid && d.date === pkg.todayDuty.date)));
+        const incoming = Object.assign({}, pkg.todayDuty);
+        if (dIdx >= 0) {
+          const locD = f.staffDutyLogs[dIdx];
+          if (incoming.startPhoto === '__KEEP_LOCAL__') incoming.startPhoto = locD.startPhoto || '';
+          if (incoming.endPhoto === '__KEEP_LOCAL__') incoming.endPhoto = locD.endPhoto || '';
+          if (incoming.officeSelfie === '__KEEP_LOCAL__') incoming.officeSelfie = locD.officeSelfie || '';
+          f.staffDutyLogs[dIdx] = resolveRecord('staffDutyLogs', locD, incoming);
+        } else {
+          if (incoming.startPhoto === '__KEEP_LOCAL__') incoming.startPhoto = '';
+          if (incoming.endPhoto === '__KEEP_LOCAL__') incoming.endPhoto = '';
+          if (incoming.officeSelfie === '__KEEP_LOCAL__') incoming.officeSelfie = '';
+          f.staffDutyLogs.unshift(incoming);
+        }
+        uiChanged = true;
+      }
+      if (Array.isArray(pkg.activeReopens) && pkg.activeReopens.length) {
+        pkg.activeReopens.forEach(item => {
+          const v = (f.staffVisits || []).find(x => x && x.id === item.visitId);
+          if (v && item.reopenGrant) {
+            const locGAt = Number((v.reopenGrant && v.reopenGrant.updatedAt) || 0);
+            const remGAt = Number(item.reopenGrant.updatedAt || 0);
+            if (remGAt >= locGAt) {
+              v.reopenGrant = item.reopenGrant;
+              if (item.shopPhotoDeletedAt && item.shopPhotoDeletedAt > Number(v.shopPhotoAt || 0)) {
+                v.shopPhoto = ''; v.shopPhotoDeletedAt = item.shopPhotoDeletedAt;
+              }
+              uiChanged = true;
+            }
+          }
+        });
+      }
+
+      _lastLivePermAppliedAt = pkgAt;
+      try { localStorage.setItem(lsKey, String(pkgAt)); } catch (e) {}
+      VX.db.saveLocal();
+      if (VX.staff && VX.staff.applyIncomingRemoteNav) VX.staff.applyIncomingRemoteNav();
+      if (pkgAt > seenAt && pkg.remoteMsg) VX.u.toast(pkg.remoteMsg, 'ok');
+      else if (pkgAt > seenAt && st && Number(st.tempAccessUntil || 0) > Date.now() && !inSt) {
+        VX.u.toast('🔓 सर ने लॉगिन अनुमति दे दी है! अब PIN डालकर लॉगिन करें ✓', 'ok');
+      }
+      if (uiChanged && VX.app && !(VX.cam && VX.cam.isOpen())) {
+        const ae = document.activeElement;
+        const typing = Boolean(ae && ['INPUT','TEXTAREA','SELECT'].includes(ae.tagName) && ae.id !== 'stl-pin');
+        if (!typing) VX.app.render();
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async function pollLiveSignals() {
+    if (_livePollBusy || !ready() || !navigator.onLine || document.visibilityState !== 'visible') return;
+    _livePollBusy = true;
+    try {
+      const isBoundSt = Boolean(VX.staff && VX.staff.isDeviceStaffBound && VX.staff.isDeviceStaffBound());
+      const inSt = Boolean(VX.staff && VX.staff.isStaffMode && VX.staff.isStaffMode());
+      if (isBoundSt || inSt) {
+        await pullStaffLivePerm(false);
+      } else {
+        await pullOwnerLiveRequests();
+      }
+    } catch (e) {}
+    _livePollBusy = false;
+  }
+
+  return { ready, firmDataScore, encodeCompactCloud, decodeCompactCloud, parseCloudFromAnyLink, connectFromAnyLink, smartRestoreFromCloud, rescueMissingPhotos, healPendingMediaRefs, hydrateDomImages, queueMediaUpload, getPendingUploadCount, fetchSingleMediaByRef, getStorageHealth, runAutoCloudDiet, estimateTextDbKB, markDirty, getSyncStats, push, pull, pushLiveLoc, pullLiveLocNow, pushLiveRequest, resolveLiveRequest, pushStaffLivePerm, pullOwnerLiveRequests, pullStaffLivePerm, pollLiveSignals, pausePull, test, schedulePush, startDaily6PM };
 })();
 
 /* ==================== 5B. BANK-GRADE SECURITY: AES-256-GCM ENCRYPTED BACKUP + 4-DIGIT OWNER PIN LOCK ==================== */
@@ -7719,28 +7977,162 @@ VX.staff = (function() {
     if (VX.app) VX.app.render();
     return true;
   }
-  function requestAfterHoursAccess() {
+  async function requestAfterHoursAccess() {
     const f = VX.db.firm();
     const devId = localStorage.getItem('RBA_STAFF_DEVICE_ID') || VX.u.val('stl-id') || '';
     const st = (f.staff || []).find(x => x && x.id === devId);
-    if (!st) { VX.u.toast('पहले ऊपर "🔄 Sync Team" दबाकर अपना खाता सिंक करें।', 'warn'); return; }
+    if (!st) { VX.u.toast('पहले नीचे "🔄 Sync Team" दबाकर अपना खाता सिंक करें।', 'warn'); return; }
     const reason = (prompt('शाम 7:00 बजे के बाद लॉगिन अनुमति का कारण लिखें (जैसे: शाम का मीटर भरना है / बिल बचा है):', 'शाम का मीटर व शेष कार्य पूरा करना है') || '').trim();
     if (!reason) return;
     f.staffAccessRequests = f.staffAccessRequests || [];
     const req = {
-      id: VX.u.uid('areq'), staffId: st.id, staffName: st.name, date: VX.u.todayISO(),
+      id: VX.u.uid('areq'), staffId: st.id, staffName: st.name, role: st.role || 'Salesman', date: VX.u.todayISO(),
       time: VX.u.nowTimeStr(), requestedAt: Date.now(), reason, status: 'Pending', grantedMinutes: 0
     };
     f.staffAccessRequests.unshift(req);
     if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffAccessRequests', req.id);
     logActivity('ACCESS_REQ', '📩 7 PM के बाद लॉगिन अनुमति अनुरोध भेजा', reason, 0, st);
-    VX.db.save(false);
-    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
-    VX.u.toast('✅ आपका अनुमति अनुरोध सर को भेज दिया गया है! सर की स्वीकृति के बाद "🔄 अनुमति जाँचें" दबाएँ।', 'ok');
-    if (f.phone && confirm('क्या आप सर को WhatsApp पर भी तुरंत सूचना भेजना चाहते हैं?')) {
-      VX.u.wa(f.phone, 'नमस्ते सर 🙏\nमैं ' + st.name + ' बोल रहा हूँ। मुझे शाम 7:00 बजे के बाद ऐप में लॉगिन की अनुमति चाहिए।\nकारण: ' + reason + '\nकृपया ऐप के Master Control से कुछ मिनट की अनुमति प्रदान करें।');
-    }
+    VX.db.saveLocal();
     VX.app.render();
+    let delivered = false;
+    if (VX.cloud && VX.cloud.pushLiveRequest) {
+      VX.u.toast('📡 अनुरोध सर के फ़ोन पर भेजा जा रहा है...', 'warn');
+      delivered = await VX.cloud.pushLiveRequest(req, 'access');
+    }
+    if (delivered) {
+      VX.u.toast('✅ अनुमति अनुरोध सर के फ़ोन पर तुरंत पहुँच गया है! स्वीकृति मिलते ही आपकी स्क्रीन अपने आप खुल जाएगी ✓', 'ok');
+    } else {
+      VX.u.toast('⚠️ नेटवर्क कमज़ोर है — इंटरनेट चालू करके दोबारा भेजें या WhatsApp करें।', 'err');
+    }
+    if (f.phone && confirm('क्या आप सर को WhatsApp पर भी तुरंत सूचना भेजना चाहते हैं?')) {
+      VX.u.wa(f.phone, 'नमस्ते सर 🙏\nमैं ' + st.name + ' बोल रहा हूँ। मुझे शाम 7:00 बजे के बाद ऐप में लॉगिन की अनुमति चाहिए।\nकारण: ' + reason + '\nकृपया ऐप खोलकर अनुमति प्रदान करें।');
+    }
+  }
+
+  // ==================== FULL-SCREEN OWNER APPROVAL OVERLAY (NO SKIP — STRICT APPROVE OR REJECT!) ====================
+  let _reqOverlaySelectedMin = 45;
+  function getOwnerPendingRequestsQueue() {
+    const f = VX.db.firm();
+    if (!f) return [];
+    const out = [];
+    (f.staffAccessRequests || []).forEach(r => {
+      if (r && r.status === 'Pending') out.push({ kind: 'access', id: r.id, ts: r.requestedAt || 0, rec: r });
+    });
+    (f.staffChangeRequests || []).forEach(r => {
+      if (r && r.status === 'Pending') out.push({ kind: 'change', id: r.id, ts: r.createdAt || 0, rec: r });
+    });
+    out.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    return out;
+  }
+
+  function removeOwnerRequestOverlay() {
+    const el = document.getElementById('vx-req-fullscreen-overlay');
+    if (el) el.remove();
+  }
+
+  function setReqOverlayMin(m) {
+    _reqOverlaySelectedMin = Math.max(5, Math.min(360, Math.round(Number(m) || 45)));
+    const inp = document.getElementById('vx-rq-min-in');
+    if (inp) inp.value = String(_reqOverlaySelectedMin);
+    document.querySelectorAll('#vx-req-fullscreen-overlay .vx-rq-mchip').forEach(b => {
+      b.classList.toggle('active', Number(b.getAttribute('data-m')) === _reqOverlaySelectedMin);
+    });
+  }
+
+  function checkAndShowOwnerRequestOverlay() {
+    if (isStaffMode() || isDeviceStaffBound()) { removeOwnerRequestOverlay(); return; }
+    if (VX.ops && (VX.ops.isSupervisorMode() || VX.ops.isWipedLocked() || VX.ops.isBackupFrozen())) { removeOwnerRequestOverlay(); return; }
+    if (VX.sec && VX.sec.isPinActive && VX.sec.isPinActive()) { removeOwnerRequestOverlay(); return; }
+
+    const queue = getOwnerPendingRequestsQueue();
+    if (!queue.length) { removeOwnerRequestOverlay(); return; }
+
+    const cur = queue[0];
+    const r = cur.rec;
+    let host = document.getElementById('vx-req-fullscreen-overlay');
+    if (host && host.getAttribute('data-req-id') === cur.id && host.getAttribute('data-qlen') === String(queue.length)) return;
+
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'vx-req-fullscreen-overlay';
+      host.className = 'vx-rq-fs';
+      document.body.appendChild(host);
+    }
+    host.setAttribute('data-req-id', cur.id);
+    host.setAttribute('data-qlen', String(queue.length));
+
+    const badgeTxt = queue.length > 1 ? ('लंबित अनुरोध 1 / ' + queue.length) : 'तत्काल अनुमति अनुरोध';
+    if (cur.kind === 'access') {
+      const minPresets = [15, 30, 45, 60, 90, 120];
+      host.innerHTML =
+        '<div class="vx-rq-card">' +
+          '<div class="vx-rq-top-pill"><span class="vx-live-dot"></span><span>' + badgeTxt + '</span></div>' +
+          '<div class="vx-rq-icon">🔐</div>' +
+          '<h2 class="vx-rq-title">लॉगिन अनुमति का अनुरोध</h2>' +
+          '<div class="vx-rq-sub">शाम कार्य-समय के बाद ऐप खोलने हेतु अनुमति माँगी गई है</div>' +
+
+          '<div class="vx-rq-info-box">' +
+            '<div class="vx-rq-row"><span>सेल्समैन का नाम</span><strong>👤 ' + VX.u.esc(r.staffName || 'सेल्समैन') + '</strong></div>' +
+            '<div class="vx-rq-row"><span>दिनांक व समय</span><strong>📅 ' + VX.u.fmtDateDash(r.date || VX.u.todayISO()) + ' • ' + VX.u.esc(r.time || '') + '</strong></div>' +
+            '<div class="vx-rq-reason-box"><div class="vx-rq-rlbl">अनुरोध का कारण</div><div class="vx-rq-rval">' + VX.u.esc(r.reason || 'शेष कार्य पूरा करना है') + '</div></div>' +
+          '</div>' +
+
+          '<div class="vx-rq-min-box">' +
+            '<div class="vx-rq-mlbl">⏱️ कितने मिनट की अनुमति देनी है?</div>' +
+            '<div class="vx-rq-mchips">' +
+              minPresets.map(m => '<button type="button" class="vx-rq-mchip ' + (_reqOverlaySelectedMin === m ? 'active' : '') + '" data-m="' + m + '" onclick="VX.staff.setReqOverlayMin(' + m + ')">' + m + ' मि.</button>').join('') +
+            '</div>' +
+            '<div class="vx-rq-custom-row">' +
+              '<label for="vx-rq-min-in">या कस्टम मिनट लिखें:</label>' +
+              '<input id="vx-rq-min-in" type="number" min="5" max="360" class="vy-input vy-input-sm" value="' + _reqOverlaySelectedMin + '" oninput="VX.staff.setReqOverlayMin(this.value)">' +
+            '</div>' +
+            '<label class="vx-rq-chk"><input id="vx-rq-reopen-duty" type="checkbox" checked><span>🔓 आज की फ्रीज़ ड्यूटी भी साथ में अनलॉक करें</span></label>' +
+          '</div>' +
+
+          '<div class="vx-rq-actions">' +
+            '<button type="button" class="btn btn-green vx-rq-btn-yes" onclick="VX.staff.actOwnerRequestOverlay(\'access\',\'' + r.id + '\',\'' + r.staffId + '\',\'approve\')">✅ अनुमति दें (अभी लागू करें)</button>' +
+            '<button type="button" class="btn btn-red vx-rq-btn-no" onclick="VX.staff.actOwnerRequestOverlay(\'access\',\'' + r.id + '\',\'' + r.staffId + '\',\'reject\')">❌ अनुमति अस्वीकार करें</button>' +
+          '</div>' +
+        '</div>';
+    } else {
+      host.innerHTML =
+        '<div class="vx-rq-card">' +
+          '<div class="vx-rq-top-pill"><span class="vx-live-dot"></span><span>' + badgeTxt + '</span></div>' +
+          '<div class="vx-rq-icon">🏍️</div>' +
+          '<h2 class="vx-rq-title">मीटर / ड्यूटी सुधार अनुरोध</h2>' +
+          '<div class="vx-rq-sub">फ्रीज़ ड्यूटी में बदलाव हेतु सेल्समैन ने अनुमति माँगी है</div>' +
+
+          '<div class="vx-rq-info-box">' +
+            '<div class="vx-rq-row"><span>सेल्समैन का नाम</span><strong>👤 ' + VX.u.esc(r.staffName || 'सेल्समैन') + '</strong></div>' +
+            '<div class="vx-rq-row"><span>दिनांक</span><strong>📅 ' + VX.u.fmtDateDash(r.date || VX.u.todayISO()) + '</strong></div>' +
+            '<div class="vx-rq-row"><span>पुरानी रीडिंग</span><strong>' + VX.u.esc(r.oldStartKm) + ' → ' + VX.u.esc(r.oldEndKm) + ' km</strong></div>' +
+            '<div class="vx-rq-row"><span>नई माँगी गई रीडिंग</span><strong class="text-blue">' + VX.u.esc(r.newStartKm) + ' → ' + VX.u.esc(r.newEndKm) + ' km</strong></div>' +
+            '<div class="vx-rq-reason-box"><div class="vx-rq-rlbl">अनुरोध का कारण</div><div class="vx-rq-rval">' + VX.u.esc(r.reason || '-') + '</div></div>' +
+          '</div>' +
+
+          '<div class="vx-rq-actions">' +
+            '<button type="button" class="btn btn-green vx-rq-btn-yes" onclick="VX.staff.actOwnerRequestOverlay(\'change\',\'' + r.id + '\',\'' + r.staffId + '\',\'approve\')">✅ बदलाव मंज़ूर करें</button>' +
+            '<button type="button" class="btn btn-blue vx-rq-btn-yes" onclick="VX.staff.actOwnerRequestOverlay(\'change\',\'' + r.id + '\',\'' + r.staffId + '\',\'unlock\')">🔓 ड्यूटी अनलॉक करें (स्टाफ स्वयं सुधारे)</button>' +
+            '<button type="button" class="btn btn-red vx-rq-btn-no" onclick="VX.staff.actOwnerRequestOverlay(\'change\',\'' + r.id + '\',\'' + r.staffId + '\',\'reject\')">❌ अनुरोध अस्वीकार करें</button>' +
+          '</div>' +
+        '</div>';
+    }
+  }
+
+  function actOwnerRequestOverlay(kind, reqId, staffId, decision) {
+    if (kind === 'access') {
+      if (decision === 'approve') {
+        const mins = VX.u.val('vx-rq-min-in') || _reqOverlaySelectedMin || 45;
+        const reopen = Boolean((document.getElementById('vx-rq-reopen-duty') || { checked: true }).checked);
+        grantTempLoginMinutes(staffId, mins, reqId, reopen);
+      } else {
+        revokeTempLogin(staffId, reqId);
+      }
+    } else {
+      ownerActChangeReq(reqId, decision);
+    }
+    removeOwnerRequestOverlay();
+    setTimeout(() => checkAndShowOwnerRequestOverlay(), 120);
   }
   function grantTempLoginMinutes(staffId, minsVal, reqId, reopenFrozenDuty) {
     if (isStaffMode() && !session.previewing) return;
@@ -7755,22 +8147,32 @@ VX.staff = (function() {
     if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staff', st.id);
     if (reopenFrozenDuty !== false) {
       const tdLog = getTodayDutyLog(st.id, false);
-      if (tdLog && tdLog.autoClosed7Pm && tdLog.status === 'Frozen') {
+      if (tdLog && (tdLog.status === 'Frozen' || tdLog.autoClosed7Pm || tdLog.endFrozen)) {
         tdLog.status = 'Open';
-        tdLog.endTime = ''; tdLog.endTs = 0; tdLog.autoClosed7Pm = false; tdLog.autoClosed9Pm = false;
-        tdLog.ownerActAt = nowTs;
+        tdLog.endTime = ''; tdLog.endTs = 0; tdLog.endFrozen = false; tdLog.endFrozenAt = 0; tdLog.endFrozenTime = '';
+        tdLog.autoClosed7Pm = false; tdLog.autoClosed9Pm = false;
+        tdLog.ownerActAt = nowTs; tdLog._updatedAt = nowTs;
+        tdLog.remoteNavPage = tdLog.startFrozen ? 'field' : 'morning';
+        tdLog.remoteNavAt = nowTs;
+        tdLog.remoteMsg = '🔓 सर ने ' + mins + ' मिनट (' + untilStr + ' तक) लॉगिन व ड्यूटी अनलॉक कर दी है ✓';
         if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffDutyLogs', tdLog.id);
       }
     }
+    const resolvedReqIds = [];
     (f.staffAccessRequests || []).forEach(r => {
       if (r && r.status === 'Pending' && (r.id === reqId || r.staffId === st.id)) {
         r.status = 'Approved'; r.grantedMinutes = mins; r.grantedUntil = untilTs; r.resolvedAt = nowTs;
+        resolvedReqIds.push(r.id);
         if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffAccessRequests', r.id);
       }
     });
     if (VX.diary) VX.diary.logBizEvent('TEMP_ACCESS', '🔓 ' + st.name + ' को ' + mins + ' मिनट लॉगिन अनुमति दी', untilStr + ' तक सक्रिय', '', '', '');
     VX.db.save(false);
-    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true);
+    if (VX.cloud && VX.cloud.ready()) {
+      resolvedReqIds.forEach(rid => VX.cloud.resolveLiveRequest(rid, 'Approved', { grantedMinutes: mins, grantedUntil: untilTs }));
+      VX.cloud.pushStaffLivePerm(st.id, '🔓 सर ने ' + mins + ' मिनट (' + untilStr + ' तक) लॉगिन अनुमति दे दी है ✓');
+      VX.cloud.push(true, true);
+    }
     VX.u.toast('✅ ' + st.name + ' को ' + mins + ' मिनट (' + untilStr + ' तक) लॉगिन अनुमति दे दी गई!', 'ok');
     VX.app.render();
     if (document.getElementById('mc-root-flag')) openMasterControlModal();
@@ -7783,14 +8185,20 @@ VX.staff = (function() {
       st.tempAccessUntil = 0; st.tempAccessUpdatedAt = nowTs; st._updatedAt = nowTs;
       if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staff', st.id);
     }
+    const rejIds = [];
     (f.staffAccessRequests || []).forEach(r => {
       if (r && r.status === 'Pending' && (r.id === reqId || r.staffId === staffId)) {
         r.status = 'Rejected'; r.resolvedAt = nowTs;
+        rejIds.push(r.id);
         if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffAccessRequests', r.id);
       }
     });
     VX.db.save(false);
-    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true);
+    if (VX.cloud && VX.cloud.ready()) {
+      rejIds.forEach(rid => VX.cloud.resolveLiveRequest(rid, 'Rejected', {}));
+      if (st) VX.cloud.pushStaffLivePerm(st.id, '⛔ सर ने अतिरिक्त समय लॉगिन अनुमति अस्वीकार/बंद कर दी है।');
+      VX.cloud.push(true, true);
+    }
     VX.u.toast('⛔ अस्थायी लॉगिन अनुमति बंद कर दी गई।', 'warn');
     VX.app.render();
     if (document.getElementById('mc-root-flag')) openMasterControlModal();
@@ -7812,8 +8220,8 @@ VX.staff = (function() {
       date: dt, startStr: sRaw, endStr: eRaw, startHour: sHr, endHour: eHr, note, updatedAt: Date.now()
     };
     VX.db.save(false);
-    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true);
-    VX.u.toast('✅ विशेष शिफ्ट (' + VX.u.fmtDateDash(dt) + ': ' + sRaw + ' – ' + eRaw + ') सैलरी व लॉक दोनों पर लागू!', 'ok');
+    if (VX.cloud && VX.cloud.ready()) { VX.cloud.pushStaffLivePerm(sid === 'ALL' ? '' : sid, '✅ सर ने आज की विशेष शिफ्ट (' + sRaw + '–' + eRaw + ') लागू कर दी है ✓'); VX.cloud.push(true, true); }
+    VX.u.toast('✅ विशेष शिफ्ट (' + VX.u.fmtDateDash(dt) + ': ' + sRaw + ' – ' + eRaw + ') तुरंत सभी पर लागू!', 'ok');
     openMasterControlModal();
   }
   function deleteDailyShiftOverride(k) {
@@ -7821,8 +8229,8 @@ VX.staff = (function() {
     if (f.dailyShiftOverrides && f.dailyShiftOverrides[k]) {
       delete f.dailyShiftOverrides[k];
       VX.db.save(false);
-      if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true);
-      VX.u.toast('विशेष शिफ्ट हटाई गई — नियमित 10 AM–6 PM नियम पुनः लागू।', 'warn');
+      if (VX.cloud && VX.cloud.ready()) { VX.cloud.pushStaffLivePerm('', '🔄 विशेष शिफ्ट हटाकर नियमित समय नियम लागू हुए।'); VX.cloud.push(true, true); }
+      VX.u.toast('विशेष शिफ्ट हटाई गई — नियमित नियम पुनः लागू।', 'warn');
       openMasterControlModal();
     }
   }
@@ -7944,8 +8352,8 @@ VX.staff = (function() {
     cfg.shiftStartHour = Number(VX.u.val('mc-shs') || 10);
     cfg.shiftEndHour = Number(VX.u.val('mc-she') || 18);
     VX.db.save(false);
-    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true);
-    VX.u.toast('✅ सभी समय, 7 PM लॉक व शिफ्ट नियम सेव व सिंक हो गए!', 'ok');
+    if (VX.cloud && VX.cloud.ready()) { VX.cloud.pushStaffLivePerm('', '🔄 सर ने ड्यूटी समय व लॉक नियम अपडेट किए हैं ✓'); VX.cloud.push(true, true); }
+    VX.u.toast('✅ सभी समय, 7 PM लॉक व शिफ्ट नियम तुरंत सभी स्टाफ पर लागू हो गए!', 'ok');
     openMasterControlModal();
   }
   let _rcSelectedBeats = [];
@@ -7971,12 +8379,49 @@ VX.staff = (function() {
     VX.u.toast(log.remoteMsg || '🔄 सर ने आपकी ड्यूटी / बीट रिमोट से सुधार दी है — अब काम शुरू करें ✓', 'ok');
   }
 
-  function pushRemoteDutyChange(log, msgToast) {
+  function ensureAfterHoursUnlockForStaff(staffId, minsDefault) {
+    const f = VX.db.firm(), st = (f.staff || []).find(x => x && x.id === staffId);
+    if (!st) return false;
+    const cfg = getOfficeCfg();
+    if (cfg.autoNightLogout === false) return false;
+    const cutHr = Number(cfg.nightLogoutHour != null ? cfg.nightLogoutHour : 19);
+    const now = new Date();
+    const pastCut = (now.getHours() * 60 + now.getMinutes()) >= Math.round(cutHr * 60) || now.getHours() < 6;
+    if (pastCut && Number(st.tempAccessUntil || 0) <= Date.now() + 10 * 60000) {
+      const mins = minsDefault || 120;
+      const nowTs = Date.now();
+      st.tempAccessUntil = nowTs + mins * 60000;
+      st.tempAccessMinutes = mins;
+      st.tempAccessUpdatedAt = nowTs;
+      st._updatedAt = nowTs;
+      if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staff', st.id);
+      (f.staffAccessRequests || []).forEach(r => {
+        if (r && r.status === 'Pending' && r.staffId === st.id) {
+          r.status = 'Approved'; r.grantedMinutes = mins; r.grantedUntil = st.tempAccessUntil; r.resolvedAt = nowTs;
+          if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffAccessRequests', r.id);
+          if (VX.cloud && VX.cloud.resolveLiveRequest) VX.cloud.resolveLiveRequest(r.id, 'Approved', { grantedMinutes: mins, grantedUntil: st.tempAccessUntil });
+        }
+      });
+      return true;
+    }
+    return false;
+  }
+
+  function pushRemoteDutyChange(log, msgToast, autoUnlockCurfew) {
     if (!log) return;
+    log._updatedAt = Date.now();
+    let curfewOpened = false;
+    if (autoUnlockCurfew && log.staffId && log.status === 'Open') {
+      curfewOpened = ensureAfterHoursUnlockForStaff(log.staffId, 120);
+    }
     if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffDutyLogs', log.id);
     VX.db.save(false);
-    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true);
-    if (msgToast) VX.u.toast(msgToast, 'ok');
+    if (VX.cloud && VX.cloud.ready()) {
+      VX.cloud.pushStaffLivePerm(log.staffId, log.remoteMsg || msgToast || '🔓 सर ने आपकी ड्यूटी अनलॉक कर दी है ✓');
+      VX.cloud.push(true, true);
+    }
+    const finalMsg = curfewOpened ? ((msgToast || 'अनलॉक सफल') + ' (+ 7 PM के बाद 2 घंटे लॉगिन अनुमति भी चालू ✓)') : msgToast;
+    if (finalMsg) VX.u.toast(finalMsg, 'ok');
     VX.app.render();
   }
 
@@ -8065,6 +8510,23 @@ VX.staff = (function() {
         '<div class="vy-field" style="margin-bottom:0;"><label>तारीख़</label><input type="date" class="vy-input vy-input-sm" value="' + dt + '" onchange="VX.staff.openRemoteControlModal(\'' + st.id + '\',this.value)"></div>' +
       '</div>' +
 
+      (function(){
+        const uTs = Number(st.tempAccessUntil || 0);
+        const uOn = uTs > Date.now();
+        const remM = uOn ? Math.max(1, Math.ceil((uTs - Date.now()) / 60000)) : 0;
+        const uStr = uOn ? new Date(uTs).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : '';
+        return '<div style="padding:10px 11px;border-radius:14px;margin-bottom:10px;background:' + (uOn ? 'var(--green-soft)' : 'var(--blue-soft)') + ';border:1.5px solid ' + (uOn ? 'var(--green-border)' : 'var(--blue-border)') + ';">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">' +
+            '<strong style="font-size:0.86rem;">🔐 7 PM के बाद लॉगिन अनुमति स्थिति</strong>' +
+            (uOn ? '<span class="status-pill st-verified">✅ चालू (' + remM + ' मि. • ' + uStr + ' तक)</span>' : '<span class="status-pill st-open">नियमित 7 PM लॉक</span>') +
+          '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-green btn-xs" style="flex:1;" onclick="VX.staff.grantTempLoginMinutes(\'' + st.id + '\',60,\'\',true);VX.staff.openRemoteControlModal(\'' + st.id + '\',\'' + dt + '\')">🔓 60 मि. अनुमति दें</button>' +
+            '<button type="button" class="btn btn-blue btn-xs" style="flex:1;" onclick="VX.staff.grantTempLoginMinutes(\'' + st.id + '\',120,\'\',true);VX.staff.openRemoteControlModal(\'' + st.id + '\',\'' + dt + '\')">🔓 2 घंटे अनुमति</button>' +
+            (uOn ? '<button type="button" class="btn btn-red btn-xs" onclick="VX.staff.revokeTempLogin(\'' + st.id + '\',\'\');VX.staff.openRemoteControlModal(\'' + st.id + '\',\'' + dt + '\')">⛔ लॉक करें</button>' : '') +
+          '</div>' +
+        '</div>';
+      })() +
       '<div style="padding:11px 11px;border-radius:14px;background:var(--surface);border:1.6px solid var(--blue-border);margin-bottom:10px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">' +
           '<strong style="font-size:0.90rem;">1️⃣ 1-क्लिक ड्यूटी अनलॉक व त्वरित बचाव</strong>' + dutyStatusPill +
@@ -8158,7 +8620,7 @@ VX.staff = (function() {
       log.remoteNavAt = nowTs;
       log.remoteMsg = '🔓 सर ने आपका शाम Freeze/End हटा दिया है — अब वापस काम शुरू करें ✓';
       if (VX.diary) VX.diary.logBizEvent('REMOTE_UNLOCK', '🔓 रिमोट ड्यूटी अनलॉक: ' + log.staffName, 'शाम End/Freeze हटाकर वापस चालू किया', '', '', '');
-      pushRemoteDutyChange(log, '🔓 शाम End/Freeze हटा दिया गया — लड़के का फ़ोन तुरंत अनलॉक हो जाएगा ✓');
+      pushRemoteDutyChange(log, '🔓 शाम End/Freeze हटा दिया गया — सेल्समैन का फ़ोन तुरंत अनलॉक हो गया ✓', true);
     } else if (action === 'unlock_start') {
       log.status = 'Open';
       log.startFrozen = false; log.startFrozenAt = 0; log.startFrozenTime = '';
@@ -8168,7 +8630,7 @@ VX.staff = (function() {
       log.ownerNote = 'सर द्वारा Start Meter अनलॉक';
       log.remoteNavPage = 'morning'; log.remoteNavAt = nowTs;
       log.remoteMsg = '🔓 सर ने आपका सुबह Start Meter अनलॉक कर दिया है — सही KM/फ़ोटो भरें ✓';
-      pushRemoteDutyChange(log, '🔓 सुबह का Start Meter अनलॉक व सिंक हो गया ✓');
+      pushRemoteDutyChange(log, '🔓 सुबह का Start Meter अनलॉक व सिंक हो गया ✓', true);
     } else if (action === 'force_freeze') {
       if (!log.endTime) { log.endTime = nowStr; log.endTs = nowTs; if (log.startTs) log.dutyDurMs = Math.max(0, log.endTs - log.startTs); }
       log.startFrozen = true; log.endFrozen = true; log.endFrozenAt = nowTs; log.endFrozenTime = nowStr;
@@ -8211,7 +8673,7 @@ VX.staff = (function() {
       remoteNavPage: 'morning', remoteNavAt: nowTs, remoteMsg: '🌅 सर ने आपकी ड्यूटी रिमोट से चालू कर दी है — मीटर व बीट भरें ✓'
     };
     f.staffDutyLogs.unshift(rec);
-    pushRemoteDutyChange(rec, '🌅 रिमोट ड्यूटी शुरू कर दी गई ✓');
+    pushRemoteDutyChange(rec, '🌅 रिमोट ड्यूटी शुरू कर दी गई ✓', true);
     openRemoteControlModal(st.id, rec.date);
   }
 
@@ -8260,7 +8722,7 @@ VX.staff = (function() {
     log.ownerActAt = nowTs;
     log.remoteNavAt = nowTs;
     log.remoteMsg = '✏️ सर ने आपका ड्यूटी समय / मीटर सुधार दिया है ✓';
-    pushRemoteDutyChange(log, '✅ ड्यूटी समय व मीटर सुधार सेव व स्टाफ फ़ोन पर सिंक हो गया ✓');
+    pushRemoteDutyChange(log, '✅ ड्यूटी समय व मीटर सुधार सेव व स्टाफ फ़ोन पर सिंक हो गया ✓', newStat === 'Open');
     openRemoteControlModal(staffId || log.staffId, dateIso || log.date);
   }
 
@@ -8447,7 +8909,7 @@ VX.staff = (function() {
         '<input id="stl-pin" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.55rem;letter-spacing:10px;font-weight:900;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.staff.loginWithPin()" autofocus>' +
         '<button class="btn btn-green btn-block vx-emboss-btn" onclick="VX.staff.loginWithPin()">🔓 Login to Duty</button>' +
         '<div style="margin-top:10px;">' +
-          '<button class="btn btn-outline btn-sm btn-block" onclick="VX.cloud.pull(false).then(()=>VX.app.render())">🔄 Sync Team (डेटा ताज़ा करें)</button>' +
+          '<button class="btn btn-outline btn-sm btn-block" onclick="(VX.cloud.pullStaffLivePerm ? VX.cloud.pullStaffLivePerm(true) : Promise.resolve()).then(()=>VX.cloud.pull(false)).then(()=>VX.app.render())">🔄 अनुमति जाँचें व डेटा ताज़ा करें</button>' +
         '</div>' +
         '<div class="text-muted" style="font-size:0.74rem;margin-top:12px;">🔒 यह डिवाइस केवल Staff Duty मोड के लिए लॉक है।</div>' +
       '</div></div>';
@@ -8653,11 +9115,17 @@ VX.staff = (function() {
       joinDate: VX.u.val('sm-jd') || VX.u.todayISO(),
       advanceBal: VX.u.pos(VX.u.val('sm-adv')),
       allowedRoutes: VX.u.val('sm-rts').split(',').map(x => x.trim()).filter(Boolean),
-      active: true, accessToken: (sid && ((f.staff || []).find(x => x.id === sid) || {}).accessToken) || VX.u.uid('tk'), perms
+      active: true, accessToken: (sid && ((f.staff || []).find(x => x.id === sid) || {}).accessToken) || VX.u.uid('tk'), perms, _updatedAt: Date.now()
     };
     if (sid) { const i = f.staff.findIndex(x => x.id === sid); if (i >= 0) f.staff[i] = Object.assign(f.staff[i], obj); }
     else f.staff.push(obj);
-    VX.db.save(); VX.u.closeModal(); VX.u.toast(nm + ' जुड़ गए ✓ — अब QR स्कैन करवाएँ!', 'ok'); VX.app.render();
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staff', newId);
+    VX.db.save(false);
+    if (VX.cloud && VX.cloud.ready()) {
+      VX.cloud.pushStaffLivePerm(newId, '✅ सर ने आपके ऐप के अधिकार अपडेट कर दिए हैं ✓');
+      VX.cloud.push(true, true);
+    }
+    VX.u.closeModal(); VX.u.toast(sid ? ('✅ ' + nm + ' के अधिकार तुरंत सिंक व लागू हो गए ✓') : (nm + ' जुड़ गए ✓ — अब QR स्कैन करवाएँ!'), 'ok'); VX.app.render();
     if (!sid) setTimeout(() => shareStaffLink(newId), 160);
   }
 
@@ -9385,30 +9853,40 @@ VX.staff = (function() {
     if (!rs) { VX.u.toast('कारण लिखना अनिवार्य है!', 'err'); return; }
     if (ek < sk) { VX.u.toast('End KM, Start KM से कम नहीं हो सकता!', 'err'); return; }
     f.staffChangeRequests = f.staffChangeRequests || [];
-    f.staffChangeRequests.unshift({ id: VX.u.uid('chg'), logId, staffId: log.staffId, staffName: log.staffName, date: log.date, oldStartKm: log.startKm, oldEndKm: log.endKm, newStartKm: sk, newEndKm: ek, newCustomPlace: pl, reason: rs, status: 'Pending', createdAt: Date.now(), createdTime: VX.u.nowTimeStr() });
+    const chgRec = { id: VX.u.uid('chg'), logId, staffId: log.staffId, staffName: log.staffName, date: log.date, oldStartKm: log.startKm, oldEndKm: log.endKm, newStartKm: sk, newEndKm: ek, newCustomPlace: pl, reason: rs, status: 'Pending', createdAt: Date.now(), createdTime: VX.u.nowTimeStr() };
+    f.staffChangeRequests.unshift(chgRec);
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffChangeRequests', chgRec.id);
     logActivity('CHG_REQ', 'Owner को बदलाव की रिक्वेस्ट भेजी', 'Start:' + sk + ' End:' + ek + ' — ' + rs, 0, { id: log.staffId, name: log.staffName });
-    VX.db.save(); VX.u.closeModal(); VX.u.toast('📤 Change Request Owner को भेज दी गई!', 'ok'); VX.app.render();
+    VX.db.save(false);
+    if (VX.cloud && VX.cloud.pushLiveRequest) VX.cloud.pushLiveRequest(chgRec, 'change');
+    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
+    VX.u.closeModal(); VX.u.toast('📤 बदलाव अनुरोध सर के फ़ोन पर तुरंत भेज दिया गया ✓', 'ok'); VX.app.render();
   }
   function ownerActChangeReq(reqId, act) {
     if (isStaffMode()) return;
     const f = VX.db.firm(), req = (f.staffChangeRequests || []).find(x => x.id === reqId); if (!req || req.status !== 'Pending') return;
     const log = (f.staffDutyLogs || []).find(x => x.id === req.logId), nowTs = Date.now();
     req.resolvedAt = nowTs; req.resolvedTime = VX.u.nowTimeStr();
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffChangeRequests', req.id);
     if (act === 'approve') {
-      if (log) { log.startKm = req.newStartKm; log.endKm = req.newEndKm; if (req.newCustomPlace) log.customPlace = req.newCustomPlace; recalcDutyLog(log); if (log.status === 'Verified') { log.verifiedKm = log.roundedKm; log.verifiedAmount = log.amount; } log.ownerNote = 'Approved request (' + req.reason + ')'; log.ownerActAt = nowTs; }
+      if (log) { log.startKm = req.newStartKm; log.endKm = req.newEndKm; if (req.newCustomPlace) log.customPlace = req.newCustomPlace; recalcDutyLog(log); if (log.status === 'Verified') { log.verifiedKm = log.roundedKm; log.verifiedAmount = log.amount; } log.ownerNote = 'Approved request (' + req.reason + ')'; log.ownerActAt = nowTs; log._updatedAt = nowTs; if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffDutyLogs', log.id); }
       req.status = 'Approved';
-      VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
-      VX.u.toast('✅ Change Request Approved & Synced!', 'ok'); VX.app.render();
+      VX.db.save(false);
+      if (VX.cloud && VX.cloud.ready()) { VX.cloud.resolveLiveRequest(req.id, 'Approved'); VX.cloud.pushStaffLivePerm(req.staffId, '✅ सर ने आपका मीटर बदलाव अनुरोध मंज़ूर कर दिया है ✓'); VX.cloud.push(true, true); }
+      VX.u.toast('✅ बदलाव अनुरोध मंज़ूर व तुरंत सिंक हो गया!', 'ok'); VX.app.render();
     } else if (act === 'unlock') {
-      if (log) { log.status = 'Open'; log.verifiedByOwner = false; log.ownerNote = 'Unlocked via Request'; log.ownerActAt = nowTs; }
+      if (log) { log.status = 'Open'; log.startFrozen = false; log.endFrozen = false; log.verifiedByOwner = false; log.autoClosed7Pm = false; log.ownerNote = 'Unlocked via Request'; log.ownerActAt = nowTs; log._updatedAt = nowTs; log.remoteNavPage = 'evening'; log.remoteNavAt = nowTs; log.remoteMsg = '🔓 सर ने आपकी ड्यूटी अनलॉक कर दी है — सही रीडिंग भरें ✓'; if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffDutyLogs', log.id); }
+      ensureAfterHoursUnlockForStaff(req.staffId, 120);
       req.status = 'Approved (Unlocked)';
-      VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
-      VX.u.toast('🔓 Log Unlocked & Synced to Staff!', 'ok'); VX.app.render();
+      VX.db.save(false);
+      if (VX.cloud && VX.cloud.ready()) { VX.cloud.resolveLiveRequest(req.id, 'Approved (Unlocked)'); VX.cloud.pushStaffLivePerm(req.staffId, '🔓 सर ने आपकी ड्यूटी अनलॉक कर दी है ✓'); VX.cloud.push(true, true); }
+      VX.u.toast('🔓 ड्यूटी अनलॉक व सेल्समैन फ़ोन पर तुरंत सिंक हो गई ✓', 'ok'); VX.app.render();
     } else {
-      if (log) { log.ownerNote = 'Change request rejected by Sir'; log.ownerActAt = nowTs; }
+      if (log) { log.ownerNote = 'Change request rejected by Sir'; log.ownerActAt = nowTs; log._updatedAt = nowTs; }
       req.status = 'Rejected';
-      VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
-      VX.u.toast('❌ Change Request Rejected & Synced to Staff!', 'warn'); VX.app.render();
+      VX.db.save(false);
+      if (VX.cloud && VX.cloud.ready()) { VX.cloud.resolveLiveRequest(req.id, 'Rejected'); VX.cloud.pushStaffLivePerm(req.staffId, '❌ सर ने मीटर बदलाव अनुरोध अस्वीकार किया।'); VX.cloud.push(true, true); }
+      VX.u.toast('❌ अनुरोध अस्वीकार व सिंक किया गया।', 'warn'); VX.app.render();
     }
   }
 
@@ -14879,7 +15357,7 @@ VX.staff = (function() {
   return { isTestSalesman, isTestMode, resetTestSandbox, setDutyKmLive, toggleInsideLedger, computeRecoveryCommission, openItemCommissionModal, filterItemCommList, setItemCommRate, openStaffQrFullscreen, goBeatShopList, openAddNewBeatShopModal, saveNewBeatShopAndCheckIn, enterShopFlow, openShopCheckInScreen, renderShopCheckInScreen, focusCheckInPhone, onStep2PhoneInput, setBeatShopQ, setBeatShopFilter, setInsideLedgerQ, getDutyPage: () => dutyPage, setDutyPageSilent: (p) => { dutyPage = p || 'auto'; }, setDutyPage, goEveningClose, openActivityLogItem, openPostCheckoutGuideModal, getShopVisitWork,
     DEFAULT_PERMS, ROLE_PRESETS, PERM_LABELS, roundKmExact, daysInMonth, dayColorClass, getSession, isDeviceStaffBound, forceLockSession, isStaffMode, currentStaff, hasPerm, getActiveVisit, checkFieldGate,
     logActivity, recordLocationPing, captureLocationResilient, getBestLivePosition, computeDailyRideSummary, processRideSample, closeOpenRideLog, analyzeSalesmanBehaviour, renderBehaviourIntelligenceCard, renderMissedBeatShopsBlock, setMissedBeatFilter, openEveningShopCleanupModal, emitLiveLocBeacon, setLiveLocMap, getBestLivePosition, startMapPinTag, cancelMapPinTag, saveShopMapPin, focusLiveSalesmanOnMap, fitAllShopsOnMap, refreshLiveMapOnly, setMapLayer, isMapFullscreen, toggleMapFullscreen, zoomToExactShop, mountShopMiniMap, openStatDrill, openBikeDrill, openMyDayDrill, openWindowForensicsModal, openPairBehaviourModal, openShopBehaviourDossier, openBehaviourDrill, buildClearDayTimeline, renderClearDayStoryPanel, openBreaksAuditModal, toggleStatsTechLogs, openVisitDetailForStaff, openPayrollDrill,
-    checkUrlStaffBoot, restoreStaffSession, enforceNightLogout, requestAfterHoursAccess, grantTempLoginMinutes, revokeTempLogin, saveDailyShiftOverride, deleteDailyShiftOverride, openMasterControlModal, saveMasterCoreRules, applyIncomingRemoteNav, openRemoteControlModal, rcToggleBeat, rcClearAllBeats, remoteRescueDuty, remoteResetDutyCompletely, remoteCreateOpenDuty, remoteSaveBeats, remoteSaveDutyEdits, remoteVisitAct, remoteRevertOrder, remoteDeleteTxn, getDutyDurationDetail, isStaffLockedOut, startLiveClockTick, fmtClockLive, fmtSecHindi, renderJourneyTimerCard, renderSalesmanMissionCard, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA, getStaffUrl: (sid) => { const st = (VX.db.firm().staff || []).find(x => x.id === sid); return st ? buildStaffInstallLink(st) : ''; },
+    checkUrlStaffBoot, restoreStaffSession, enforceNightLogout, requestAfterHoursAccess, grantTempLoginMinutes, revokeTempLogin, checkAndShowOwnerRequestOverlay, actOwnerRequestOverlay, setReqOverlayMin, ensureAfterHoursUnlockForStaff, saveDailyShiftOverride, deleteDailyShiftOverride, openMasterControlModal, saveMasterCoreRules, applyIncomingRemoteNav, openRemoteControlModal, rcToggleBeat, rcClearAllBeats, remoteRescueDuty, remoteResetDutyCompletely, remoteCreateOpenDuty, remoteSaveBeats, remoteSaveDutyEdits, remoteVisitAct, remoteRevertOrder, remoteDeleteTxn, getDutyDurationDetail, isStaffLockedOut, startLiveClockTick, fmtClockLive, fmtSecHindi, renderJourneyTimerCard, renderSalesmanMissionCard, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA, getStaffUrl: (sid) => { const st = (VX.db.firm().staff || []).find(x => x.id === sid); return st ? buildStaffInstallLink(st) : ''; },
     applyRolePreset, getDailyOfficeCode, openOfficeLockModal, saveOfficeCfg, saveOfficeGpsNow, shareCodeToFatherWA, printMonthlyOfficeCodes, openStartDutyModal, setStartSelfie, confirmStartDuty, recalcOwnerVerifyKm, refreshVisitPhoneBox, openStaffModal, saveStaffModal, openGiveAdvanceModal, saveGiveAdvance, toggleStaffActive, deleteStaff, getOrphanStaffCount, cleanOrphanStaffData, deleteVisit, deleteDutyLog, deleteSchedule, deleteActivityLog, clearDayActivityLogs, dismissAlert, clearAllDayAlerts, buildStaffAlertsList, buildDayRouteEvents, weekdayHindi, yesterdayISO, fmtDur,
     getTodayDutyLog, startDuty, endDuty, toggleRouteVisit, clearTodayBeats, setDutyField, snapMeterPhoto, uploadMeterPhoto, deleteMeterPhoto, deleteVisitPhoto, openPhoto, freezeStartMeter, freezeDutyLog, getBeatVisitStats, openRemainingBeatShopsModal,
     openChangeRequestModal, submitChangeRequest, ownerActChangeReq,
@@ -20244,10 +20722,11 @@ VX.reopen = (function() {
     if (VX.staff && VX.staff.logActivity) {
       VX.staff.logActivity('OWNER_GRANT', '🔓 सर ने सुधार इजाज़त दी (' + v.partyName + ')', labels + (note ? (' — ' + note) : ''), 0, { id: v.staffId, name: v.staffName }, { refKind: 'visit', refId: v.id });
     }
+    if (VX.staff && VX.staff.ensureAfterHoursUnlockForStaff) VX.staff.ensureAfterHoursUnlockForStaff(v.staffId, 120);
     VX.db.save(false);
-    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
+    if (VX.cloud && VX.cloud.ready()) { VX.cloud.pushStaffLivePerm(v.staffId, '🔓 सर ने ' + v.partyName + ' में सुधार इजाज़त दी है ✓'); VX.cloud.push(true, true); }
     VX.u.closeModal();
-    VX.u.toast('✅ इजाज़त सेल्समैन के फ़ोन पर भेज दी गई (' + pickedCnt + ' विकल्प खुले, बाकी सब लॉक) ✓', 'ok');
+    VX.u.toast('✅ इजाज़त सेल्समैन के फ़ोन पर तुरंत भेज दी गई (' + pickedCnt + ' विकल्प खुले) ✓', 'ok');
     if (VX.app) VX.app.render();
   }
 
@@ -20261,7 +20740,7 @@ VX.reopen = (function() {
     v._updatedAt = nowTs;
     if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffVisits', v.id);
     VX.db.save(false);
-    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
+    if (VX.cloud && VX.cloud.ready()) { VX.cloud.pushStaffLivePerm(v.staffId, '🔒 दुकान सुधार इजाज़त बंद कर दी गई।'); VX.cloud.push(true, true); }
     VX.u.closeModal();
     VX.u.toast('🔒 इस दुकान की सुधार इजाज़त बंद (लॉक) कर दी गई ✓', 'warn');
     if (VX.app) VX.app.render();
@@ -20383,10 +20862,11 @@ VX.reopen = (function() {
     if (VX.staff && VX.staff.logActivity) {
       VX.staff.logActivity('OWNER_GRANT', '🔓 सर ने मीटर सुधार इजाज़त दी', labels + (note ? (' — ' + note) : ''), 0, { id: d.staffId, name: d.staffName }, { refKind: 'duty', refId: d.id });
     }
+    if (VX.staff && VX.staff.ensureAfterHoursUnlockForStaff) VX.staff.ensureAfterHoursUnlockForStaff(d.staffId, 120);
     VX.db.save(false);
-    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
+    if (VX.cloud && VX.cloud.ready()) { VX.cloud.pushStaffLivePerm(d.staffId, '🔓 सर ने मीटर सुधार इजाज़त दी है ✓'); VX.cloud.push(true, true); }
     VX.u.closeModal();
-    VX.u.toast('✅ मीटर सुधार इजाज़त सेल्समैन के फ़ोन पर भेज दी गई (' + cnt + ' विकल्प खुले) ✓', 'ok');
+    VX.u.toast('✅ मीटर सुधार इजाज़त सेल्समैन के फ़ोन पर तुरंत भेज दी गई (' + cnt + ' विकल्प खुले) ✓', 'ok');
     if (VX.app) VX.app.render();
   }
   function revokeOwnerDutyGrant(logId) {
@@ -20394,7 +20874,8 @@ VX.reopen = (function() {
     const nowTs = Date.now();
     d.dutyGrant.active = false; d.dutyGrant.updatedAt = nowTs; d._updatedAt = nowTs;
     if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffDutyLogs', d.id);
-    VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
+    VX.db.save(false);
+    if (VX.cloud && VX.cloud.ready()) { VX.cloud.pushStaffLivePerm(d.staffId, '🔒 मीटर सुधार इजाज़त बंद कर दी गई।'); VX.cloud.push(true, true); }
     VX.u.closeModal(); VX.u.toast('🔒 मीटर सुधार इजाज़त बंद कर दी गई ✓', 'warn');
     if (VX.app) VX.app.render();
   }
@@ -25198,7 +25679,8 @@ VX.app = (function() {
     if (VX.mdm && VX.staff && VX.staff.isStaffMode()) VX.mdm.keepAwake();
     if (VX.bell && VX.bell.seedFromFirm) VX.bell.seedFromFirm(VX.db.firm());
     VX.cloud.startDaily6PM();
-    if (VX.cloud.ready() && navigator.onLine) setTimeout(() => VX.cloud.pull(true), 600);
+    if (VX.staff && VX.staff.checkAndShowOwnerRequestOverlay) setTimeout(() => VX.staff.checkAndShowOwnerRequestOverlay(), 350);
+    if (VX.cloud.ready() && navigator.onLine) setTimeout(() => { if (VX.cloud.pollLiveSignals) VX.cloud.pollLiveSignals(); VX.cloud.pull(true); }, 600);
     VX.ops.startReminderScheduler();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=66.0.0').catch(() => {});
     if (VX.updater && VX.updater.start) VX.updater.start();
