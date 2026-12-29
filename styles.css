@@ -9760,3 +9760,72 @@ html[data-theme="amoled_hd"] .vy-modal-ftr {
 }
 .tm-mph img { width: 100%; height: 115px; object-fit: cover; display: block; background: #0f172a; }
 .tm-mph div { padding: 5px 6px; font-size: 0.72rem; font-weight: 900; color: var(--text); }
+
+
+/* =========================================================================
+   v72.0.0 — FEATURE-RICH PHOTO ALBUM CONTROLS & UNIVERSAL INLINE DELETE UI
+   ========================================================================= */
+.v65-mini-del {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  padding: 4px 7px; border-radius: 8px;
+  background: var(--red-soft, #fff1f2);
+  border: 1.2px solid var(--red-border, #fda4af);
+  color: var(--red, #dc2626);
+  font-size: 0.72rem; font-weight: 850; cursor: pointer; font-family: inherit; white-space: nowrap;
+}
+.v65-mini-del:active { transform: scale(0.94); background: var(--red); color: #ffffff; }
+
+.pv-shop-card.pv-sel {
+  border: 2.5px solid var(--red) !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22) !important;
+}
+.pv-card-del-x {
+  position: absolute; top: 7px; right: 7px;
+  width: 30px; height: 30px; border-radius: 9px;
+  border: 1.4px solid rgba(255, 255, 255, 0.75);
+  background: rgba(220, 38, 38, 0.88); color: #ffffff;
+  font-size: 0.82rem; display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32);
+}
+.pv-card-del-x:active { transform: scale(0.90); }
+.pv-chk-badge {
+  position: absolute; top: 7px; right: 7px;
+  width: 26px; height: 26px; border-radius: 8px;
+  border: 2px solid #ffffff; background: rgba(15, 23, 42, 0.65); color: #ffffff;
+  font-size: 0.85rem; font-weight: 950;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.pv-chk-badge.on { background: #dc2626; border-color: #ffffff; }
+.pv-cover-tag {
+  position: absolute; top: 7px; left: 7px;
+  padding: 2px 8px; border-radius: 99px;
+  background: rgba(5, 150, 105, 0.92); color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  font-size: 0.68rem; font-weight: 900;
+}
+.pv-card-foot {
+  display: grid; grid-template-columns: 1fr 1fr auto; gap: 5px;
+  margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border);
+}
+.pv-cf-b {
+  padding: 5px 4px; border-radius: 8px; border: 1.1px solid var(--border-strong);
+  background: var(--surface-2); color: var(--text); font-size: 0.68rem; font-weight: 850;
+  cursor: pointer; font-family: inherit; text-align: center; white-space: nowrap;
+}
+.pv-cf-b:active { transform: scale(0.95); }
+.pv-cf-b.pv-del {
+  background: var(--red-soft); border-color: var(--red-border); color: var(--red); padding: 5px 7px;
+}
+.pv-tile-acts {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  padding: 0 7px 8px;
+}
+.pv-act-b {
+  padding: 6px 2px; border-radius: 8px; border: 1.1px solid var(--border-strong);
+  background: var(--surface-2); color: var(--text); font-size: 0.78rem;
+  cursor: pointer; text-align: center;
+}
+.pv-act-b:active { transform: scale(0.94); }
+.pv-act-b.pv-del {
+  background: var(--red-soft); border-color: var(--red-border); color: var(--red);
+}
