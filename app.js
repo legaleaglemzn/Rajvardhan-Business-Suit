@@ -1736,41 +1736,187 @@ VX.mdm = (function() {
 })();
 
 VX.fx = (function() {
-  let bound = false, idleTimer = null;
+  let bound = false, rafId = 0, lastFrame = 0, sparks = [], bgDots = [], bgW = 0, bgH = 0;
 
-  function wakeMotion() {
-    if (document.visibilityState !== 'visible') return;
-    document.documentElement.classList.remove('vx-idle-sleep');
-    clearTimeout(idleTimer);
-    // ZERO-BATTERY IDLE SLEEP: After 6s without touch/scroll, pause ALL CSS animations -> 0.00% CPU/GPU drain!
-    idleTimer = setTimeout(() => {
-      document.documentElement.classList.add('vx-idle-sleep');
-    }, 6000);
+  function isEnabled() {
+    return !(VX.db && VX.db.state && VX.db.state.ui && VX.db.state.ui.animations === false);
+  }
+
+  function applyAnimClass() {
+    const on = isEnabled();
+    document.documentElement.classList.remove('vx-idle-sleep', 'vx-ultra-lite');
+    if (on) {
+      document.documentElement.classList.remove('vx-anim-off');
+      document.documentElement.classList.add('vx-kinetic-on');
+      ensureKineticLayers();
+      startCanvasLoop();
+    } else {
+      document.documentElement.classList.add('vx-anim-off');
+      document.documentElement.classList.remove('vx-kinetic-on');
+      stopCanvasLoop();
+    }
+  }
+
+  function toggle(forceVal) {
+    if (!VX.db || !VX.db.state) return;
+    VX.db.state.ui = VX.db.state.ui || {};
+    const next = (typeof forceVal === 'boolean') ? forceVal : !isEnabled();
+    VX.db.state.ui.animations = next;
+    VX.db.saveLocal();
+    applyAnimClass();
+    VX.u.toast(next ? '✨ सभी 8K बैकग्राउंड व फॉरग्राउंड एनीमेशन चालू हो गए ✓' : '🔋 एनीमेशन बंद (बैटरी सेवर मोड) ✓', 'ok');
+    if (VX.app) VX.app.render();
+  }
+
+  function seedBgDots(w, h) {
+    bgW = w; bgH = h;
+    bgDots = [];
+    const cols = ['#38bdf8', '#34d399', '#818cf8', '#0ea5e9', '#10b981', '#a78bfa'];
+    for (let i = 0; i < 26; i++) {
+      bgDots.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 2.2 + Math.random() * 4.5,
+        vx: (Math.random() - 0.5) * 0.42,
+        vy: -0.25 - Math.random() * 0.55,
+        a: 0.28 + Math.random() * 0.42,
+        c: cols[i % cols.length],
+        shape: i % 3 === 0 ? 'diamond' : 'circle',
+        rot: Math.random() * 6.28
+      });
+    }
   }
 
   function ensureKineticLayers() {
     try {
-      // Remove any heavy JS canvases from older sessions so 0 bytes of canvas VRAM are used!
-      const oldFg = document.getElementById('vx-fg-canvas'); if (oldFg) oldFg.remove();
-      const oldBg = document.getElementById('vx-bg-canvas'); if (oldBg) oldBg.remove();
       let orbHost = document.getElementById('vx-bg-orbs');
+      const inner =
+        '<canvas id="vx-bg-canvas" class="vx-bg-canvas"></canvas>' +
+        '<div class="aurora-wave"></div>' +
+        '<span class="orb-1"></span><span class="orb-2"></span><span class="orb-3"></span><span class="orb-4"></span>' +
+        '<i class="pt-1"></i><i class="pt-2"></i><i class="pt-3"></i>' +
+        '<i class="dm-1"></i><i class="dm-2"></i><i class="dm-3"></i>';
       if (!orbHost) {
         orbHost = document.createElement('div');
         orbHost.id = 'vx-bg-orbs';
         orbHost.className = 'vx-bg-orbs';
         orbHost.setAttribute('aria-hidden', 'true');
-        orbHost.innerHTML = '<span class="orb-1"></span><span class="orb-2"></span>';
+        orbHost.innerHTML = inner;
         document.body.insertBefore(orbHost, document.body.firstChild);
-      } else {
-        orbHost.innerHTML = '<span class="orb-1"></span><span class="orb-2"></span>';
+      } else if (!orbHost.querySelector('#vx-bg-canvas') || !orbHost.querySelector('.pt-1')) {
+        orbHost.innerHTML = inner;
+      }
+      if (!document.getElementById('vx-fg-canvas')) {
+        const fg = document.createElement('canvas');
+        fg.id = 'vx-fg-canvas';
+        fg.className = 'vx-fg-canvas';
+        fg.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(fg);
       }
     } catch (e) {}
   }
 
-  function startCanvasLoop() { wakeMotion(); }
-  function stopCanvasLoop() { clearTimeout(idleTimer); document.documentElement.classList.add('vx-idle-sleep'); }
+  function spawnTouchSparks(cx, cy) {
+    if (!isEnabled()) return;
+    const pal = ['#38bdf8', '#10b981', '#818cf8', '#06b6d4', '#f472b6'];
+    for (let i = 0; i < 12; i++) {
+      const ang = (Math.PI * 2 * i) / 12 + (Math.random() * 0.35);
+      const spd = 1.6 + Math.random() * 3.1;
+      sparks.push({ x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 2.2 + Math.random() * 2.8, life: 1, c: pal[i % pal.length] });
+    }
+    if (sparks.length > 60) sparks.splice(0, sparks.length - 60);
+  }
+
+  function drawFrame(now) {
+    if (!isEnabled() || document.visibilityState !== 'visible' || document.documentElement.classList.contains('vx-report-clean')) {
+      rafId = 0;
+      return;
+    }
+    rafId = requestAnimationFrame(drawFrame);
+    if (now - lastFrame < 33) return;
+    lastFrame = now;
+    try {
+      const bgc = document.getElementById('vx-bg-canvas');
+      if (bgc) {
+        const w = window.innerWidth || 390, h = window.innerHeight || 780;
+        if (bgc.width !== w || bgc.height !== h) { bgc.width = w; bgc.height = h; seedBgDots(w, h); }
+        const ctx = bgc.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+        const t = now * 0.00055;
+        const isDk = document.documentElement.classList.contains('vx-dark');
+        const g1 = ctx.createLinearGradient(0, 0, w, h);
+        g1.addColorStop(0, isDk ? 'rgba(56,189,248,0.12)' : 'rgba(56,189,248,0.14)');
+        g1.addColorStop(0.5, isDk ? 'rgba(16,185,129,0.10)' : 'rgba(16,185,129,0.11)');
+        g1.addColorStop(1, isDk ? 'rgba(129,140,248,0.12)' : 'rgba(129,140,248,0.12)');
+        ctx.fillStyle = g1;
+        ctx.beginPath();
+        const baseY = h * 0.28 + Math.sin(t) * 28;
+        ctx.moveTo(0, baseY);
+        ctx.bezierCurveTo(w * 0.33, baseY - 52 * Math.cos(t * 1.2), w * 0.66, baseY + 56 * Math.sin(t * 0.9), w, baseY - 18 * Math.cos(t));
+        ctx.lineTo(w, baseY + 95);
+        ctx.bezierCurveTo(w * 0.66, baseY + 145 * Math.cos(t * 0.8), w * 0.33, baseY + 45, 0, baseY + 85);
+        ctx.closePath();
+        ctx.fill();
+
+        for (let i = 0; i < bgDots.length; i++) {
+          const p = bgDots[i];
+          p.x += p.vx + Math.sin(t + i) * 0.18;
+          p.y += p.vy;
+          p.rot += 0.014;
+          if (p.y < -14) { p.y = h + 14; p.x = Math.random() * w; }
+          if (p.x < -14) p.x = w + 14;
+          if (p.x > w + 14) p.x = -14;
+          ctx.save();
+          ctx.globalAlpha = p.a;
+          ctx.fillStyle = p.c;
+          ctx.translate(p.x, p.y);
+          if (p.shape === 'diamond') {
+            ctx.rotate(p.rot);
+            ctx.fillRect(-p.r, -p.r, p.r * 2, p.r * 2);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+      const fgc = document.getElementById('vx-fg-canvas');
+      if (fgc) {
+        const w = window.innerWidth || 390, h = window.innerHeight || 780;
+        if (fgc.width !== w || fgc.height !== h) { fgc.width = w; fgc.height = h; }
+        const fctx = fgc.getContext('2d');
+        fctx.clearRect(0, 0, w, h);
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.x += s.vx; s.y += s.vy; s.vx *= 0.94; s.vy *= 0.94; s.life -= 0.045;
+          if (s.life <= 0) { sparks.splice(i, 1); continue; }
+          fctx.save();
+          fctx.globalAlpha = s.life * 0.85;
+          fctx.fillStyle = s.c;
+          fctx.beginPath();
+          fctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2);
+          fctx.fill();
+          fctx.restore();
+        }
+      }
+    } catch (e) {}
+  }
+
+  function startCanvasLoop() {
+    if (!isEnabled() || document.visibilityState !== 'visible') return;
+    ensureKineticLayers();
+    if (!rafId) rafId = requestAnimationFrame(drawFrame);
+  }
+  function stopCanvasLoop() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    try {
+      const fgc = document.getElementById('vx-fg-canvas'); if (fgc) fgc.getContext('2d').clearRect(0, 0, fgc.width, fgc.height);
+    } catch (e) {}
+  }
 
   function spawnRipple(el, cx, cy) {
+    if (!isEnabled()) return;
     try {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) return;
@@ -1779,15 +1925,16 @@ VX.fx = (function() {
       if (cs.overflow === 'visible') el.style.overflow = 'hidden';
       const rip = document.createElement('span');
       rip.className = 'vx-tap-ripple';
-      const sz = Math.max(r.width, r.height) * 1.35;
+      const sz = Math.max(r.width, r.height) * 1.4;
       rip.style.width = sz + 'px'; rip.style.height = sz + 'px';
       rip.style.left = (cx - r.left) + 'px'; rip.style.top = (cy - r.top) + 'px';
       el.appendChild(rip);
-      setTimeout(() => { try { rip.remove(); } catch (e) {} }, 420);
+      setTimeout(() => { try { rip.remove(); } catch (e) {} }, 480);
     } catch (e) {}
   }
 
   function pulseNumbers() {
+    if (!isEnabled()) return;
     try {
       document.querySelectorAll('.sph-mv, .vy-kpi-val, .sf-ring-pct, .lh-pod-v').forEach(el => {
         el.classList.remove('vx-num-pop');
@@ -1798,32 +1945,27 @@ VX.fx = (function() {
   }
 
   function init3DTilt() {
-    if (bound) return;
+    if (bound) { applyAnimClass(); return; }
     bound = true;
-    try {
-      document.documentElement.classList.remove('vx-ultra-lite');
-      document.documentElement.classList.add('vx-kinetic-on');
-    } catch (e) {}
-    ensureKineticLayers();
-    wakeMotion();
+    applyAnimClass();
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         document.documentElement.classList.remove('vx-anim-paused');
-        wakeMotion();
+        if (isEnabled()) startCanvasLoop();
       } else {
         document.documentElement.classList.add('vx-anim-paused');
         stopCanvasLoop();
       }
     });
-    window.addEventListener('scroll', wakeMotion, { passive: true });
     document.addEventListener('pointerdown', (e) => {
-      wakeMotion();
-      const btn = e.target && e.target.closest ? e.target.closest('.btn, .sf-act-tile, .sf-sec-tile, .sf-ver-pill, .st-emboss-tab, .s1-shop-row, .sph-mini, .lh-pod, .las-row, .vy-kpi-card, .cmd-drill-tile') : null;
+      if (!isEnabled()) return;
+      if (e.clientX && e.clientY) spawnTouchSparks(e.clientX, e.clientY);
+      const btn = e.target && e.target.closest ? e.target.closest('.btn, .sf-act-tile, .sf-sec-tile, .sf-ver-pill, .st-emboss-tab, .s1-shop-row, .sph-mini, .lh-pod, .las-row, .vy-kpi-card, .cmd-drill-tile, .pv-shop-card') : null;
       if (btn && e.clientX && e.clientY) spawnRipple(btn, e.clientX, e.clientY);
     }, { passive: true });
   }
-  return { init3DTilt, pulseNumbers, startCanvasLoop, stopCanvasLoop, wakeMotion };
+  return { init3DTilt, pulseNumbers, startCanvasLoop, stopCanvasLoop, wakeMotion: startCanvasLoop, isEnabled, toggle, applyAnimClass };
 })();
 
 
@@ -2844,7 +2986,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '72.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '73.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -5529,7 +5671,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=72.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=73.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -5571,7 +5713,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v72.0.0';
+  const VERSION = 'v73.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -5592,7 +5734,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=66.0.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=' + VERSION.replace(/^v/i, '') + '&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -6657,7 +6799,7 @@ VX.ops = (function() {
     return '<div class="sup-wrap">' +
       '<div class="sup-hdr">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-          '<div class="sup-crest"><img src="./icon-192.png?v=72.0.0" alt=""></div>' +
+          '<div class="sup-crest"><img src="./icon-192.png?v=73.0.0" alt=""></div>' +
           '<div style="min-width:0;"><div style="font-size:1.12rem;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + VX.u.esc(f.name) + '</div><div style="font-size:0.74rem;opacity:0.90;display:flex;align-items:center;gap:5px;"><span class="vx-live-dot" style="width:7px!important;height:7px!important;"></span> डिस्ट्रीब्यूटर पोर्टल • ' + VX.u.fmtDateDash(td) + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:5px;flex-shrink:0;align-items:center;">' +
@@ -6730,7 +6872,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=72.0.0', badge: './icon-192.png?v=72.0.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=73.0.0', badge: './icon-192.png?v=73.0.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -9246,7 +9388,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=72.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=73.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:10px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें ' + VX.help.btn('st_req_after7') + '</div>' +
@@ -22793,10 +22935,32 @@ VX.summaryImg = (function() {
   };
 })();
 
-/* ==================== 11. ZERO-DISRUPTION SILENT GITHUB AUTO-UPDATER (`VX.updater`) ==================== */
+/* ==================== 11. ZERO-LOOP SAFE GITHUB AUTO-UPDATER (`VX.updater` — v73.0.0) ==================== */
 VX.updater = (function() {
-  const CUR_VER = '66.0.0';
+  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '73.0.0';
   let pendingNewVer = '', checking = false, started = false;
+
+  function isStrictlyNewer(rem, cur) {
+    const a = String(rem || '').split('.').map(n => parseInt(n, 10) || 0);
+    const b = String(cur || '').split('.').map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(a.length, b.length, 3); i++) {
+      if ((a[i] || 0) > (b[i] || 0)) return true;
+      if ((a[i] || 0) < (b[i] || 0)) return false;
+    }
+    return false;
+  }
+
+  function alreadyAttemptedVer(ver) {
+    try {
+      const qsVer = new URLSearchParams(location.search).get('v') || '';
+      if (qsVer === ver) return true;
+      if (sessionStorage.getItem('VX_UPD_TRIED_VER') === ver) return true;
+      const lastVer = localStorage.getItem('VX_UPD_LAST_VER') || '';
+      const lastTs = Number(localStorage.getItem('VX_UPD_LAST_TS') || 0);
+      if (lastVer === ver && (Date.now() - lastTs) < 900000) return true;
+    } catch (e) {}
+    return false;
+  }
 
   function isUserBusy() {
     try {
@@ -22806,19 +22970,23 @@ VX.updater = (function() {
       if (ae && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName)) return true;
       const root = document.getElementById('vy-root');
       if (root && (root.querySelector('.s2-checkin-page') || root.querySelector('.sale-bottom-bar') || root.querySelector('.voice-rec-bar'))) return true;
+      if ((window.scrollY || 0) > 120) return true;
     } catch (e) {}
     return false;
   }
 
   function applyPendingSilentlyIfIdle() {
-    if (!pendingNewVer || isUserBusy()) return false;
+    if (!pendingNewVer || !isStrictlyNewer(pendingNewVer, CUR_VER) || alreadyAttemptedVer(pendingNewVer) || isUserBusy()) return false;
     try {
+      const v = pendingNewVer;
+      pendingNewVer = '';
       if (VX.db && VX.db.saveLocal) VX.db.saveLocal();
       if (VX.app && VX.app.saveViewState) VX.app.saveViewState();
-      localStorage.setItem('VX_EXACT_VER', pendingNewVer);
-      const targetUrl = location.pathname + '?v=' + encodeURIComponent(pendingNewVer);
-      pendingNewVer = '';
-      location.replace(targetUrl);
+      sessionStorage.setItem('VX_UPD_TRIED_VER', v);
+      localStorage.setItem('VX_UPD_LAST_VER', v);
+      localStorage.setItem('VX_UPD_LAST_TS', String(Date.now()));
+      localStorage.setItem('VX_EXACT_VER', v);
+      location.replace(location.pathname + '?v=' + encodeURIComponent(v));
       return true;
     } catch (e) { return false; }
   }
@@ -22834,8 +23002,7 @@ VX.updater = (function() {
       const ic = (mj && Array.isArray(mj.icons) && mj.icons[0] && mj.icons[0].src) || '';
       const m = String(ic).match(/[?&]v=([0-9.]+)/);
       const remVer = m ? m[1] : '';
-      if (remVer && remVer !== CUR_VER) {
-        // ATOMIC VERIFICATION: Ensure GitHub Pages finished deploying ALL 3 core files (200 OK) before touching salesman's app!
+      if (remVer && isStrictlyNewer(remVer, CUR_VER) && !alreadyAttemptedVer(remVer)) {
         const [rIdx, rApp, rCss] = await Promise.all([
           fetch('./index.html?chk=' + Date.now(), { cache: 'no-store' }),
           fetch('./app.js?v=' + encodeURIComponent(remVer), { cache: 'no-store' }),
@@ -22848,8 +23015,6 @@ VX.updater = (function() {
               navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(reg => { try { reg.update(); } catch (e) {} })).catch(() => {});
             }
             pendingNewVer = remVer;
-            // Apply silently ONLY when user is completely idle (zero interruption to active billing/check-in/camera!)
-            setTimeout(applyPendingSilentlyIfIdle, 1800);
           }
         }
       }
@@ -22860,17 +23025,14 @@ VX.updater = (function() {
   function start() {
     if (started) return;
     started = true;
-    setTimeout(checkForGithubUpdate, 25000);
+    setTimeout(checkForGithubUpdate, 60000);
     setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        if (pendingNewVer) applyPendingSilentlyIfIdle();
-        else checkForGithubUpdate();
-      }
-    }, 240000); // Silent 800-byte check every 4 minutes
+      if (document.visibilityState === 'visible' && !pendingNewVer) checkForGithubUpdate();
+    }, 600000);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
-        if (pendingNewVer) setTimeout(applyPendingSilentlyIfIdle, 450);
-        else setTimeout(checkForGithubUpdate, 4000);
+        if (pendingNewVer) setTimeout(applyPendingSilentlyIfIdle, 600);
+        else setTimeout(checkForGithubUpdate, 8000);
       }
     });
   }
@@ -23232,6 +23394,7 @@ VX.app = (function() {
     const metaTc = document.querySelector('meta[name="theme-color"]');
     if (metaTc) metaTc.setAttribute('content', THEME_META_COLOR[th] || '#eef6fd');
     if (VX.staff && VX.staff.isStaffMode()) { document.body.classList.add('staff-protected'); document.body.classList.add('staff-easy-mode'); } else { document.body.classList.remove('staff-protected'); document.body.classList.remove('staff-easy-mode'); }
+    if (VX.fx && VX.fx.applyAnimClass) VX.fx.applyAnimClass();
   }
 
   function allTransactions() {
@@ -23271,7 +23434,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=72.0.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=73.0.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode sf-silk-ribbon' + (isTestS ? ' test-sandbox-bar' : '') + '">' +
@@ -23298,7 +23461,8 @@ VX.app = (function() {
       '<button class="vy-firm-btn" onclick="' + (inStaff ? "VX.app.goRoot('staff')" : "VX.app.navTo('profile')") + '"><div class="vy-shop-ring">' + shopInner + '</div><div class="vy-firm-name">' + VX.u.esc(f.name) + '</div></button>' +
       '<div class="vy-top-icons">' +
         '<button class="vy-icon-btn tm-top-cal-btn' + (VX.tm && VX.tm.isPast() ? ' active' : '') + '" onclick="VX.tm.openCalendar()" title="कैलेंडर — किसी भी तारीख़ का पूरा हिसाब देखें">' + VX.ico('cal', 'svg-sm') + '</button>' +
-        '<button class="vy-icon-btn" onclick="VX.app.openThemePicker()" title="थीम व फ़ॉन्ट बदलें">' + VX.ico('palette', 'svg-sm') + '</button>' +
+        '<button class="vy-icon-btn vx-anim-top-btn' + (VX.fx && VX.fx.isEnabled() ? ' on' : '') + '" onclick="VX.fx.toggle()" title="' + (VX.fx && VX.fx.isEnabled() ? 'एनीमेशन ON (बंद करने को टैप करें)' : 'एनीमेशन OFF (चालू करने को टैप करें)') + '">' + VX.sico('spark', 17) + '</button>' +
+        '<button class="vy-icon-btn" onclick="VX.app.openThemePicker()" title="थीम, एनीमेशन व फ़ॉन्ट बदलें">' + VX.ico('palette', 'svg-sm') + '</button>' +
         '<button class="lang-pill-btn" onclick="VX.lang.toggle()" title="Switch Hindi / English">' + (VX.lang.cur() === 'hi' ? 'हिं⇄EN' : 'EN⇄हिं') + '</button>' +
         '<button class="vy-icon-btn" onclick="VX.app.goRoot(\'sync\')" title="Backup &amp; Sync">' + VX.ico('sync', 'svg-sm') + '</button>' +
         '<button class="vy-icon-btn" onclick="VX.app.openNotifications()" title="Alerts">' + VX.ico('bell') + (lowCnt > 0 ? '<span class="vy-notif-dot"></span>' : '') + '</button>' +
@@ -26448,7 +26612,18 @@ VX.app = (function() {
         '<span style="flex:1;min-width:0;line-height:1.25;"><div style="font-weight:850;font-size:0.88rem;">' + n + '</div><div class="text-muted" style="font-size:0.72rem;font-weight:600;">' + sub + '</div></span>' +
         (curT === id ? '<strong class="text-blue">✓</strong>' : '') +
       '</button>';
-    VX.u.modal('🎨 कोमल मॉडर्न थीम्स, अक्षर व भाषा',
+    const animOn = !VX.fx || VX.fx.isEnabled();
+    VX.u.modal('🎨 थीम्स, एनीमेशन (ON/OFF), अक्षर व भाषा',
+      '<div class="vx-anim-toggle-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
+          '<div><div style="font-weight:950;font-size:0.90rem;color:var(--blue-deep);">✨ 8K बैकग्राउंड व फॉरग्राउंड एनीमेशन</div><div class="text-muted" style="font-size:0.72rem;font-weight:650;">' + (animOn ? 'अभी चालू है — चमकदार ऑरोरा, क्रिस्टल, शीन व टच स्पार्कल सक्रिय' : 'अभी बंद है — बैटरी बचत के लिए स्थिर (Static) मोड') + '</div></div>' +
+          '<span class="' + (animOn ? 'vy-on-pill' : 'vy-off-pill') + '">' + (animOn ? 'ON ✓' : 'OFF') + '</span>' +
+        '</div>' +
+        '<div class="vx-grid-2">' +
+          '<button type="button" class="btn ' + (animOn ? 'btn-green' : 'btn-outline') + ' btn-sm" onclick="VX.fx.toggle(true);VX.app.openThemePicker();">✨ एनीमेशन ON</button>' +
+          '<button type="button" class="btn ' + (!animOn ? 'btn-red' : 'btn-outline') + ' btn-sm" onclick="VX.fx.toggle(false);VX.app.openThemePicker();">🔋 एनीमेशन OFF</button>' +
+        '</div>' +
+      '</div>' +
       '<div style="font-weight:850;font-size:0.84rem;margin-bottom:6px;">1. भाषा चुनें (Language)</div>' +
       '<div class="vx-grid-2" style="margin-bottom:13px;">' +
         '<button class="btn ' + (curL === 'hi' ? 'btn-blue' : 'btn-outline') + ' btn-sm" onclick="VX.lang.set(\'hi\');VX.app.openThemePicker();">🇮🇳 सरल हिंदी</button>' +
@@ -26566,7 +26741,7 @@ VX.app = (function() {
     if (VX.staff && VX.staff.checkAndShowOwnerRequestOverlay) setTimeout(() => VX.staff.checkAndShowOwnerRequestOverlay(), 350);
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => { if (VX.cloud.pollLiveSignals) VX.cloud.pollLiveSignals(); VX.cloud.pull(true); }, 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=66.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=73.0.0').catch(() => {});
     if (VX.updater && VX.updater.start) VX.updater.start();
     // Safe post-boot old cache cleanup (NEVER clears cache before app.js boots!)
     try {
