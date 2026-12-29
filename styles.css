@@ -6185,3 +6185,128 @@ html[data-theme="velvet_indigo"] .vy-card, html[data-theme="velvet_indigo"] .dee
 .vx-petal-in > *:nth-child(3) { animation-delay: 0.10s !important; }
 .vx-petal-in > *:nth-child(4) { animation-delay: 0.15s !important; }
 .vx-petal-in > *:nth-child(5) { animation-delay: 0.20s !important; }
+
+/* ==================== v51.0.0 — HIGH-CONTRAST CLEAN ACCOUNTING MODE + DAY BOOK MOBILE CARDS + STAFF HANDOVER STRIP ==================== */
+
+html.vx-report-clean .vx-bg-orbs,
+html.vx-report-clean .vx-fg-canvas { display: none !important; opacity: 0 !important; visibility: hidden !important; }
+html.vx-report-clean body { background: var(--bg) !important; background-image: none !important; }
+html.vx-report-clean .vy-card,
+html.vx-report-clean .rep-kpi-box,
+html.vx-report-clean .db-entry-card,
+html.vx-report-clean .db-staff-card,
+html.vx-report-clean .vy-table-wrap,
+html.vx-report-clean .vy-search-box {
+  background: var(--surface) !important;
+  animation: none !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07) !important;
+  border: 1.2px solid var(--border-strong) !important;
+}
+html.vx-report-clean .vy-card::before,
+html.vx-report-clean .vy-card::after,
+html.vx-report-clean .rep-kpi-box::before,
+html.vx-report-clean .rep-kpi-box::after,
+html.vx-report-clean .db-entry-card::before,
+html.vx-report-clean .db-entry-card::after,
+html.vx-report-clean .db-staff-card::before,
+html.vx-report-clean .db-staff-card::after { display: none !important; content: none !important; }
+html.vx-report-clean .vy-subbar { background: var(--surface) !important; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important; }
+
+.db-staff-section { margin-bottom: 10px; }
+.db-ss-hdr {
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  font-size: 0.78rem; font-weight: 900; color: var(--text-muted); margin: 0 2px 6px;
+}
+.db-staff-strip {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: 8px;
+}
+.db-staff-card {
+  border-radius: 14px; padding: 9px 10px; cursor: pointer;
+  background: var(--surface); border: 1.4px solid var(--border-strong);
+  transition: border-color 0.14s ease, transform 0.12s ease;
+}
+.db-staff-card:active { transform: scale(0.98); }
+.db-staff-card.active { border: 2px solid var(--blue) !important; background: var(--blue-soft) !important; }
+.db-staff-card.dbsc-pend { border-left: 5px solid #dc2626 !important; }
+.dbsc-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.84rem; margin-bottom: 6px; color: var(--text); }
+.dbsc-cnt { font-size: 0.68rem; font-weight: 900; padding: 1px 7px; border-radius: 99px; background: var(--surface-2); color: var(--text-muted); }
+.dbsc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 0.72rem; }
+.dbsc-grid div { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+.dbsc-grid span { color: var(--text-muted); font-weight: 700; }
+.dbsc-grid b { font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.db-alert-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.db-alert-chip { padding: 5px 10px; border-radius: 10px; font-size: 0.74rem; font-weight: 850; line-height: 1.25; }
+.dbb-red { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border); }
+.dbb-amb { background: var(--amber-soft); color: #92400e; border: 1px solid #f59e0b; }
+.dbb-blue { background: var(--blue-soft); color: var(--blue); border: 1px solid var(--blue-border); }
+.vx-dark .dbb-amb { color: #fde68a; }
+
+.db-cards-shell { background: transparent !important; border: none !important; }
+.db-cards-list { display: flex; flex-direction: column; gap: 8px; }
+.db-entry-card {
+  border-radius: 14px; padding: 10px 12px; cursor: pointer;
+  background: var(--surface); border: 1.3px solid var(--border-strong);
+  border-left: 4px solid var(--blue);
+}
+.db-entry-card.db-pend-card { border-left-color: #dc2626 !important; }
+.db-entry-card.db-dup-card { border-color: #f59e0b !important; border-left: 5px solid #d97706 !important; }
+.db-entry-card:active { background: var(--blue-soft) !important; }
+.db-ec-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.db-ec-left { flex: 1; min-width: 0; }
+.db-ec-party { font-size: 0.94rem; font-weight: 900; color: var(--text); line-height: 1.25; word-break: break-word; }
+.db-ec-sub { font-size: 0.73rem; font-weight: 700; color: var(--text-muted); margin-top: 2px; line-height: 1.3; }
+.db-ec-right { flex-shrink: 0; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.db-ec-amt { font-size: 1.04rem; font-weight: 950; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.db-ec-bill { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+
+.db-io {
+  display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px;
+  font-size: 0.68rem; font-weight: 950; letter-spacing: 0.03em; white-space: nowrap;
+}
+.db-in { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+.db-out { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border); }
+.db-cr { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+
+.db-ec-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+  margin-top: 7px; padding-top: 6px; border-top: 1px dashed var(--border);
+}
+.db-pill {
+  display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 99px;
+  font-size: 0.68rem; font-weight: 850; white-space: nowrap; border: 1px solid transparent;
+}
+.dbp-cash { background: #ecfdf5; color: #047857; border-color: #6ee7b7; }
+.dbp-upi { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+.dbp-bank { background: #eef2ff; color: #4338ca; border-color: #a5b4fc; }
+.dbp-chq { background: #f3e8ff; color: #6d28d9; border-color: #d8b4fe; }
+.dbp-credit { background: var(--surface-2); color: var(--text-muted); border-color: var(--border); }
+.dbp-col { background: var(--surface-2); color: var(--text); border-color: var(--border-strong); }
+.dbp-pend { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+.dbp-ok { background: #d1fae5; color: #065f46; border-color: #34d399; }
+.dbp-dup { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+.vx-dark .dbp-cash { background: rgba(16,185,129,0.22); color: #6ee7b7; }
+.vx-dark .dbp-upi { background: rgba(14,165,233,0.22); color: #7dd3fc; }
+.vx-dark .dbp-bank { background: rgba(99,102,241,0.24); color: #c7d2fe; }
+.vx-dark .dbp-pend { background: rgba(220,38,38,0.28); color: #fecdd3; }
+.vx-dark .dbp-ok { background: rgba(16,185,129,0.24); color: #a7f3d0; }
+.vx-dark .dbp-dup { background: rgba(245,158,11,0.26); color: #fde68a; }
+
+.db-acc-btn { margin-left: auto; min-height: 24px !important; padding: 2px 8px !important; font-size: 0.70rem !important; }
+.db-ec-note { font-size: 0.73rem; color: var(--text-muted); margin-top: 5px; line-height: 1.3; }
+.db-empty { text-align: center; padding: 24px 12px; background: var(--surface); border-radius: 14px; border: 1.2px solid var(--border); color: var(--text-muted); font-size: 0.86rem; }
+
+.db-total-bar {
+  margin-top: 10px; padding: 11px 12px; border-radius: 14px;
+  background: var(--blue-soft); border: 1.6px solid var(--blue-border);
+}
+.db-tb-title { font-size: 0.78rem; font-weight: 950; color: var(--blue); margin-bottom: 7px; letter-spacing: 0.02em; }
+.db-tb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; }
+.db-tb-grid div {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  padding: 6px 9px; display: flex; justify-content: space-between; align-items: baseline; gap: 6px;
+}
+.db-tb-grid span { font-size: 0.72rem; font-weight: 750; color: var(--text-muted); }
+.db-tb-grid strong { font-size: 0.90rem; font-weight: 950; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* v52.0.0 — 9:00 PM Force Auto-Logout + 10 AM–6 PM Shift-Cap Payroll Ready */
+/* v53.0.0 — Owner Master Control Center + 7 PM Freeze & Manual-Minute Permission + Custom Shift Extension + Formal Guided (!) Help */
