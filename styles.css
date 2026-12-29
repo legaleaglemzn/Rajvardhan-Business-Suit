@@ -6814,3 +6814,383 @@ html.vx-ultra-lite .vx-fg-rise { animation: none !important; will-change: auto !
 }
 .btn-xs { min-height: 30px; }
 .btn-sm { min-height: 36px; }
+
+
+/* =========================================================================
+   v63.0.0 — DEFINITIVE MASTER EDITION: 6 ULTRA-DELICATE SILK-PASTEL THEMES,
+   SALESMAN NAME TAB SWITCHER, ONE-TOPIC-ONE-BOX & SOFT LUMINOUS HEADERS
+   ========================================================================= */
+
+/* 1. SIX ULTRA-DELICATE, SERENE, MODERN LIGHT THEMES (ZERO DARK / ZERO HARSH BLACK) */
+:root,
+html[data-theme="pearl_sky"],
+html[data-theme="vyapar_exact"] {
+  --bg: #eef6fd;
+  --bg-grad: linear-gradient(155deg, #ecf5fd 0%, #f7fbff 52%, #eef9f6 100%);
+  --surface: #ffffff;
+  --surface-card: linear-gradient(165deg, #ffffff 0%, #fafdff 100%);
+  --surface-2: #f3f8fd;
+  --surface-3: #e5eff9;
+  --topbar-bg: rgba(255, 255, 255, 0.96);
+  --dock-bg: rgba(255, 255, 255, 0.98);
+  --text: #152238;
+  --text-muted: #52647c;
+  --text-soft: #708299;
+  --border: #dfeaf5;
+  --border-strong: #c8daec;
+  --blue: #1d6fd8;
+  --blue-deep: #1456b0;
+  --blue-soft: #eaf3ff;
+  --blue-border: #bdd8fb;
+  --green: #0d8a62;
+  --green-soft: #ebf9f3;
+  --green-border: #a6e7ce;
+  --red: #d43554;
+  --red-soft: #fff2f5;
+  --red-border: #fbc4d0;
+  --amber: #b4690e;
+  --amber-soft: #fff8e7;
+  --purple: #6b4cd8;
+  --purple-soft: #f4f1fe;
+  --hero-grad: linear-gradient(135deg, #e7f3ff 0%, #f2f9ff 52%, #e8faf4 100%);
+  --hero-border: #bdd8fb;
+  --hero-ink: #13315c;
+}
+
+html[data-theme="ivory_silk"],
+html[data-theme="ivory_linen"],
+html[data-theme="pure_white"] {
+  --bg: #f8f5ef;
+  --bg-grad: linear-gradient(155deg, #faf7f2 0%, #f5f0e7 55%, #f9f6f0 100%);
+  --surface: #fffefb;
+  --surface-card: linear-gradient(165deg, #ffffff 0%, #fcf9f2 100%);
+  --surface-2: #f5f0e6;
+  --surface-3: #eae2d4;
+  --topbar-bg: rgba(255, 254, 250, 0.96);
+  --dock-bg: rgba(255, 254, 250, 0.98);
+  --text: #221f1a;
+  --text-muted: #5c564c;
+  --text-soft: #7c7468;
+  --border: #e8e0d2;
+  --border-strong: #d8ccb8;
+  --blue: #2554b0;
+  --blue-deep: #1b3f8a;
+  --blue-soft: #eff4fc;
+  --blue-border: #c5d7f5;
+  --green: #167a58;
+  --green-soft: #eef9f4;
+  --green-border: #aee2cb;
+  --red: #cc374c;
+  --red-soft: #fef2f4;
+  --red-border: #f8c6cd;
+  --hero-grad: linear-gradient(135deg, #f6efe2 0%, #fdfaf3 55%, #eef4fc 100%);
+  --hero-border: #d8ccb8;
+  --hero-ink: #24211b;
+}
+
+html[data-theme="mint_dew"],
+html[data-theme="mint_glacier"],
+html[data-theme="mint_aurora"] {
+  --bg: #eaf9f3;
+  --bg-grad: linear-gradient(155deg, #e7f8f1 0%, #f4fcf9 50%, #ebf6fc 100%);
+  --surface: #ffffff;
+  --surface-card: linear-gradient(165deg, #ffffff 0%, #f5fdf9 100%);
+  --surface-2: #edf9f4;
+  --surface-3: #daf2e8;
+  --topbar-bg: rgba(251, 255, 253, 0.96);
+  --dock-bg: rgba(251, 255, 253, 0.98);
+  --text: #112b26;
+  --text-muted: #40625b;
+  --text-soft: #5f8079;
+  --border: #d0ebe1;
+  --border-strong: #aedcc9;
+  --blue: #0d8a7e;
+  --blue-deep: #096b62;
+  --blue-soft: #e6f8f5;
+  --blue-border: #a2e4da;
+  --green: #0a875a;
+  --green-soft: #e6faf1;
+  --green-border: #9ee4c7;
+  --red: #d43855;
+  --red-soft: #fff2f5;
+  --red-border: #fbc4cf;
+  --hero-grad: linear-gradient(135deg, #e1f7ef 0%, #f2fcf9 52%, #e8f6fd 100%);
+  --hero-border: #9ee4c7;
+  --hero-ink: #0f3a31;
+}
+
+html[data-theme="lavender_mist"] {
+  --bg: #f4f0fd;
+  --bg-grad: linear-gradient(155deg, #f3eefc 0%, #faf8ff 52%, #eef5fe 100%);
+  --surface: #ffffff;
+  --surface-card: linear-gradient(165deg, #ffffff 0%, #faf8ff 100%);
+  --surface-2: #f4f1fc;
+  --surface-3: #e7e1f9;
+  --topbar-bg: rgba(253, 252, 255, 0.96);
+  --dock-bg: rgba(253, 252, 255, 0.98);
+  --text: #1f1b38;
+  --text-muted: #58527a;
+  --text-soft: #78729a;
+  --border: #e3dcf6;
+  --border-strong: #cfc4ee;
+  --blue: #6d4cd8;
+  --blue-deep: #5235b5;
+  --blue-soft: #f2eefe;
+  --blue-border: #cfc2fa;
+  --green: #0e8a66;
+  --green-soft: #ecf9f4;
+  --green-border: #a7e6cf;
+  --red: #d1385c;
+  --red-soft: #fff2f6;
+  --red-border: #f9c2d1;
+  --hero-grad: linear-gradient(135deg, #eee8fd 0%, #faf8ff 52%, #eaf3fe 100%);
+  --hero-border: #cfc2fa;
+  --hero-ink: #2c1e59;
+}
+
+html[data-theme="rose_pearl"] {
+  --bg: #fdf2f6;
+  --bg-grad: linear-gradient(155deg, #fcf0f5 0%, #fff9fb 52%, #f6f2fd 100%);
+  --surface: #ffffff;
+  --surface-card: linear-gradient(165deg, #ffffff 0%, #fff9fb 100%);
+  --surface-2: #fcf2f6;
+  --surface-3: #f6e2ea;
+  --topbar-bg: rgba(255, 252, 254, 0.96);
+  --dock-bg: rgba(255, 252, 254, 0.98);
+  --text: #2a1923;
+  --text-muted: #684f5d;
+  --text-soft: #886c7b;
+  --border: #f2dce5;
+  --border-strong: #e5c3d1;
+  --blue: #c9386b;
+  --blue-deep: #a32653;
+  --blue-soft: #fdeef4;
+  --blue-border: #f5c0d3;
+  --green: #0f8a64;
+  --green-soft: #ecf9f4;
+  --green-border: #a7e6cf;
+  --red: #d12e4b;
+  --red-soft: #fff0f3;
+  --red-border: #f8bdc9;
+  --hero-grad: linear-gradient(135deg, #fcebf2 0%, #fff8fa 52%, #f3effd 100%);
+  --hero-border: #f1bfd2;
+  --hero-ink: #4a1932;
+}
+
+html[data-theme="sage_cloud"] {
+  --bg: #eff6f1;
+  --bg-grad: linear-gradient(155deg, #edf5ef 0%, #f8fbf9 52%, #f1f6f8 100%);
+  --surface: #ffffff;
+  --surface-card: linear-gradient(165deg, #ffffff 0%, #f8fbf8 100%);
+  --surface-2: #f0f6f2;
+  --surface-3: #e1ece5;
+  --topbar-bg: rgba(252, 254, 252, 0.96);
+  --dock-bg: rgba(252, 254, 252, 0.98);
+  --text: #182920;
+  --text-muted: #4b6356;
+  --text-soft: #6a8275;
+  --border: #d8e6dd;
+  --border-strong: #bed4c6;
+  --blue: #2e7d5b;
+  --blue-deep: #206044;
+  --blue-soft: #eaf6f0;
+  --blue-border: #b4dec8;
+  --green: #168356;
+  --green-soft: #e9f9f1;
+  --green-border: #a4e3c5;
+  --red: #cf384d;
+  --red-soft: #fff2f4;
+  --red-border: #f8c2ca;
+  --hero-grad: linear-gradient(135deg, #e7f3ec 0%, #f7fbf8 52%, #ecf4f9 100%);
+  --hero-border: #b7dac6;
+  --hero-ink: #1a3b2c;
+}
+
+/* 2. SOFT, DELICATE, LUMINOUS HERO BANNERS (NO HARSH DARK NAVY OR HEAVY BLOCKS ANYWHERE!) */
+.cmd-hero-bar,
+.cmd-hero-today,
+.cmd-hero-past,
+.today-mode-banner,
+.tmb-today,
+.tmb-past,
+.staff-hero,
+.gst-hero,
+.staff-portal-hero,
+.staff-today-idx,
+.s1-beat-hero,
+.s3-shop-hero,
+.active-shop-cockpit,
+.sup-hdr,
+.sup-code-card,
+.po-hero-card,
+.sm-mission-card {
+  background: var(--hero-grad) !important;
+  color: var(--hero-ink) !important;
+  border: 1.6px solid var(--hero-border) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 22px -12px rgba(20, 45, 90, 0.14), inset 0 1.5px 0 rgba(255, 255, 255, 0.95) !important;
+}
+.cmd-hero-bar *,
+.today-mode-banner *,
+.staff-hero *,
+.gst-hero *,
+.staff-portal-hero *,
+.staff-today-idx *,
+.s1-beat-hero *,
+.s3-shop-hero *,
+.active-shop-cockpit *,
+.sup-hdr *,
+.sup-code-card *,
+.po-hero-card *,
+.sm-mission-card * {
+  color: inherit;
+}
+.cmd-hero-bar .btn-blue,
+.staff-hero .btn-blue,
+.s1-beat-hero .btn-blue,
+.sm-mission-card .sm-giant-btn,
+.s3-act-tile {
+  color: #ffffff !important;
+}
+.sm-mission-card .sm-giant-btn {
+  background: linear-gradient(135deg, var(--blue) 0%, var(--green) 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 8px 20px -6px rgba(29, 111, 216, 0.35) !important;
+}
+.sph-mini, .sti-box, .vx-3d-well {
+  background: rgba(255, 255, 255, 0.86) !important;
+  border: 1.2px solid var(--border-strong) !important;
+  color: var(--text) !important;
+  box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.08) !important;
+}
+.sph-mv, .sti-v { color: var(--blue-deep) !important; }
+.sph-ml, .sti-l { color: var(--text-muted) !important; opacity: 1 !important; }
+.sph-status-row, .sph-date-pill, .s1-bh-clock, .s1-bh-tag, .s3-timer-pill, .s3-verified-strip, .sm-top-badge {
+  background: rgba(255, 255, 255, 0.84) !important;
+  border: 1.2px solid var(--border-strong) !important;
+  color: var(--text) !important;
+}
+.s1-bh-big, .s1-bh-sub, .s1-bh-area, .s3-sh-name, .s3-sh-sub, .sm-title, .sm-sub, .asc-shop-name {
+  color: var(--hero-ink) !important;
+}
+.s1-bh-rem { color: #b45309 !important; }
+.s1-bh-track { background: rgba(15, 23, 42, 0.10) !important; box-shadow: none !important; }
+.s1-bh-edit { background: #ffffff !important; color: var(--blue) !important; border: 1.2px solid var(--blue-border) !important; }
+.staff-banner-mode {
+  background: linear-gradient(90deg, var(--blue-soft) 0%, var(--green-soft) 100%) !important;
+  color: var(--hero-ink) !important;
+  border-bottom: 1.2px solid var(--hero-border) !important;
+}
+.staff-banner-mode .btn {
+  background: #ffffff !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border-strong) !important;
+}
+.sup-code-giant {
+  background: #ffffff !important;
+  color: var(--blue-deep) !important;
+  border: 2px solid var(--blue-border) !important;
+  box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.12) !important;
+}
+.v63-date-chip {
+  display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 99px;
+  background: #ffffff; border: 1.3px solid var(--blue-border); color: var(--blue-deep);
+  font-size: 0.76rem; font-weight: 900; white-space: nowrap; flex-shrink: 0;
+}
+
+/* 3. SIGNATURE SALESMAN NAME TAB BAR (ONLY SELECTED SALESMAN OPENS!) */
+.v63-st-tabs-wrap {
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 11px 11px;
+  margin-bottom: 13px;
+  box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.10);
+}
+.v63-st-tabs {
+  display: grid;
+  gap: 8px;
+}
+.v63-st-tab {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px;
+  padding: 11px 11px; border-radius: 14px; cursor: pointer; font-family: inherit; text-align: left;
+  background: var(--surface-2); color: var(--text);
+  border: 1.5px solid var(--border);
+  transition: transform 0.10s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.v63-st-tab:active { transform: scale(0.975); }
+.v63-st-tab.active {
+  background: linear-gradient(135deg, var(--blue-soft) 0%, #ffffff 100%) !important;
+  border: 2px solid var(--blue) !important;
+  box-shadow: 0 6px 16px -8px rgba(29, 111, 216, 0.34);
+}
+.v63-stt-top {
+  display: flex; align-items: center; gap: 6px; width: 100%;
+}
+.v63-st-dot {
+  width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+}
+.v63-st-dot.on { background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22); }
+.v63-st-dot.off { background: #cbd5e1; }
+.v63-stt-nm {
+  font-size: 0.94rem; font-weight: 900; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0;
+}
+.v63-st-tab.active .v63-stt-nm { color: var(--blue-deep); }
+.v63-stt-badge {
+  min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px;
+  background: var(--red); color: #ffffff; font-size: 0.68rem; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.v63-stt-sub {
+  font-size: 0.70rem; font-weight: 700; color: var(--text-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;
+}
+
+/* 4. ONE-TOPIC-ONE-BOX CLEAN SECTION CONTAINERS */
+.v63-sec-box {
+  background: var(--surface);
+  border: 1.4px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 13px 13px;
+  margin-bottom: 13px;
+  box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.09);
+}
+.v63-sec-lbl {
+  font-size: 0.78rem;
+  font-weight: 850;
+  color: var(--text-muted);
+  margin-bottom: 9px;
+  letter-spacing: 0.01em;
+}
+
+/* 5. DELICATE SOFT PASTEL DRILL TILES & TEAM TILES (EFFORTLESS EYE COMFORT) */
+.cmd-drill-tile {
+  border-radius: 15px !important;
+  border-width: 1.4px !important;
+  box-shadow: 0 3px 10px -6px rgba(15, 23, 42, 0.10) !important;
+}
+.cdt-shops   { background: #eff6ff !important; border-color: #bfdbfe !important; color: #1e3a8a !important; }
+.cdt-sales   { background: #eefcf5 !important; border-color: #a7f3d0 !important; color: #065f46 !important; }
+.cdt-orders  { background: #fff2f4 !important; border-color: #fecdd3 !important; color: #9f1239 !important; }
+.cdt-orders-done { background: #eefcf5 !important; border-color: #a7f3d0 !important; color: #065f46 !important; }
+.cdt-cash    { background: #eefcfa !important; border-color: #99f6e4 !important; color: #115e59 !important; }
+.cdt-bike    { background: #eefaff !important; border-color: #bae6fd !important; color: #075985 !important; }
+.cdt-voice   { background: #f5f2ff !important; border-color: #ddd6fe !important; color: #4c1d95 !important; }
+.cdt-alert   { background: #fff4f5 !important; border-color: #fda4af !important; color: #9f1239 !important; }
+.cdt-alert-ok{ background: #f7f9fc !important; border-color: #dbe4ef !important; color: #334155 !important; }
+.cdt-logs    { background: #f1f4ff !important; border-color: #c7d2fe !important; color: #312e81 !important; }
+
+/* 6. DELICATE DATE-WISE COLOR CODING (6 SOFT SILK PALETTES) */
+.dt-card-0 { background: #f5faff !important; border-left: 5px solid #3b82f6 !important; }
+.dt-card-1 { background: #f2fcf7 !important; border-left: 5px solid #10b981 !important; }
+.dt-card-2 { background: #f8f5ff !important; border-left: 5px solid #8b5cf6 !important; }
+.dt-card-3 { background: #f0fcfe !important; border-left: 5px solid #06b6d4 !important; }
+.dt-card-4 { background: #fff5f8 !important; border-left: 5px solid #f43f5e !important; }
+.dt-card-5 { background: #f4f6ff !important; border-left: 5px solid #6366f1 !important; }
+
+/* Clean soft live ticker inside light silk cards */
+.clt-shop { background: linear-gradient(90deg, #e7faf2 0%, #eaf6ff 100%) !important; color: #065f46 !important; border: 1.4px solid #86efac !important; }
+.clt-transit { background: linear-gradient(90deg, #fff7ed 0%, #fef3c7 100%) !important; color: #9a3412 !important; border: 1.4px solid #fdba74 !important; }
+.clt-clock { background: #ffffff !important; color: var(--text) !important; border: 1px solid var(--border-strong); }
