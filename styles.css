@@ -6817,11 +6817,10 @@ html.vx-ultra-lite .vx-fg-rise { animation: none !important; will-change: auto !
 
 
 /* =========================================================================
-   v63.0.0 — DEFINITIVE MASTER EDITION: 6 ULTRA-DELICATE SILK-PASTEL THEMES,
-   SALESMAN NAME TAB SWITCHER, ONE-TOPIC-ONE-BOX & SOFT LUMINOUS HEADERS
+   v64.0.0 — DEFINITIVE VERIFIED MASTER: 6 ULTRA-DELICATE SILK-PASTEL THEMES,
+   SALESMAN NAME TABS, OWNER PULSE STRIP, STEP-2 CHECK-IN TRACKER & ZERO DARK
    ========================================================================= */
 
-/* 1. SIX ULTRA-DELICATE, SERENE, MODERN LIGHT THEMES (ZERO DARK / ZERO HARSH BLACK) */
 :root,
 html[data-theme="pearl_sky"],
 html[data-theme="vyapar_exact"] {
@@ -7006,60 +7005,39 @@ html[data-theme="sage_cloud"] {
   --hero-ink: #1a3b2c;
 }
 
-/* 2. SOFT, DELICATE, LUMINOUS HERO BANNERS (NO HARSH DARK NAVY OR HEAVY BLOCKS ANYWHERE!) */
-.cmd-hero-bar,
-.cmd-hero-today,
-.cmd-hero-past,
-.today-mode-banner,
-.tmb-today,
-.tmb-past,
-.staff-hero,
-.gst-hero,
-.staff-portal-hero,
-.staff-today-idx,
-.s1-beat-hero,
-.s3-shop-hero,
-.active-shop-cockpit,
-.sup-hdr,
-.sup-code-card,
-.po-hero-card,
-.sm-mission-card {
+/* Soft Luminous Silk Hero Cards (Zero Heavy Dark Banners Anywhere) */
+.cmd-hero-bar, .cmd-hero-today, .cmd-hero-past,
+.today-mode-banner, .tmb-today, .tmb-past,
+.staff-hero, .gst-hero, .staff-portal-hero, .staff-today-idx,
+.s1-beat-hero, .s3-shop-hero, .active-shop-cockpit,
+.sup-hdr, .sup-code-card, .po-hero-card, .sm-mission-card, .ev-hero-banner {
   background: var(--hero-grad) !important;
   color: var(--hero-ink) !important;
   border: 1.6px solid var(--hero-border) !important;
   border-radius: 20px !important;
   box-shadow: 0 8px 22px -12px rgba(20, 45, 90, 0.14), inset 0 1.5px 0 rgba(255, 255, 255, 0.95) !important;
 }
-.cmd-hero-bar *,
-.today-mode-banner *,
-.staff-hero *,
-.gst-hero *,
-.staff-portal-hero *,
-.staff-today-idx *,
-.s1-beat-hero *,
-.s3-shop-hero *,
-.active-shop-cockpit *,
-.sup-hdr *,
-.sup-code-card *,
-.po-hero-card *,
-.sm-mission-card * {
+.ev-hero-banner {
+  background: linear-gradient(135deg, #fff1f5 0%, #fff8fa 55%, #f3f0ff 100%) !important;
+  border-color: #f5bfd0 !important;
+  color: #5b1831 !important;
+}
+.cmd-hero-bar *, .today-mode-banner *, .staff-hero *, .gst-hero *,
+.staff-portal-hero *, .staff-today-idx *, .s1-beat-hero *, .s3-shop-hero *,
+.active-shop-cockpit *, .sup-hdr *, .sup-code-card *, .po-hero-card *,
+.sm-mission-card *, .ev-hero-banner * {
   color: inherit;
 }
-.cmd-hero-bar .btn-blue,
-.staff-hero .btn-blue,
-.s1-beat-hero .btn-blue,
-.sm-mission-card .sm-giant-btn,
-.s3-act-tile {
+.cmd-hero-bar .btn-blue, .staff-hero .btn-blue, .s1-beat-hero .btn-blue, .s3-act-tile {
   color: #ffffff !important;
 }
 .sm-mission-card .sm-giant-btn {
   background: linear-gradient(135deg, var(--blue) 0%, var(--green) 100%) !important;
-  color: #ffffff !important;
-  border: none !important;
+  color: #ffffff !important; border: none !important;
   box-shadow: 0 8px 20px -6px rgba(29, 111, 216, 0.35) !important;
 }
 .sph-mini, .sti-box, .vx-3d-well {
-  background: rgba(255, 255, 255, 0.86) !important;
+  background: rgba(255, 255, 255, 0.88) !important;
   border: 1.2px solid var(--border-strong) !important;
   color: var(--text) !important;
   box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.08) !important;
@@ -7067,12 +7045,9 @@ html[data-theme="sage_cloud"] {
 .sph-mv, .sti-v { color: var(--blue-deep) !important; }
 .sph-ml, .sti-l { color: var(--text-muted) !important; opacity: 1 !important; }
 .sph-status-row, .sph-date-pill, .s1-bh-clock, .s1-bh-tag, .s3-timer-pill, .s3-verified-strip, .sm-top-badge {
-  background: rgba(255, 255, 255, 0.84) !important;
+  background: rgba(255, 255, 255, 0.86) !important;
   border: 1.2px solid var(--border-strong) !important;
   color: var(--text) !important;
-}
-.s1-bh-big, .s1-bh-sub, .s1-bh-area, .s3-sh-name, .s3-sh-sub, .sm-title, .sm-sub, .asc-shop-name {
-  color: var(--hero-ink) !important;
 }
 .s1-bh-rem { color: #b45309 !important; }
 .s1-bh-track { background: rgba(15, 23, 42, 0.10) !important; box-shadow: none !important; }
@@ -7083,106 +7058,109 @@ html[data-theme="sage_cloud"] {
   border-bottom: 1.2px solid var(--hero-border) !important;
 }
 .staff-banner-mode .btn {
-  background: #ffffff !important;
-  color: var(--text) !important;
-  border: 1px solid var(--border-strong) !important;
+  background: #ffffff !important; color: var(--text) !important; border: 1px solid var(--border-strong) !important;
 }
 .sup-code-giant {
-  background: #ffffff !important;
-  color: var(--blue-deep) !important;
+  background: #ffffff !important; color: var(--blue-deep) !important;
   border: 2px solid var(--blue-border) !important;
-  box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.12) !important;
 }
-.v63-date-chip {
+.v64-date-chip {
   display: inline-flex; align-items: center; padding: 5px 11px; border-radius: 99px;
   background: #ffffff; border: 1.3px solid var(--blue-border); color: var(--blue-deep);
   font-size: 0.76rem; font-weight: 900; white-space: nowrap; flex-shrink: 0;
 }
 
-/* 3. SIGNATURE SALESMAN NAME TAB BAR (ONLY SELECTED SALESMAN OPENS!) */
-.v63-st-tabs-wrap {
-  background: var(--surface);
-  border: 1.5px solid var(--border-strong);
-  border-radius: 18px;
-  padding: 11px 11px;
-  margin-bottom: 13px;
+/* Signature Salesman Name Tabs */
+.v64-st-tabs-wrap {
+  background: var(--surface); border: 1.5px solid var(--border-strong);
+  border-radius: 18px; padding: 11px; margin-bottom: 13px;
   box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.10);
 }
-.v63-st-tabs {
-  display: grid;
-  gap: 8px;
-}
-.v63-st-tab {
+.v64-st-tabs { display: grid; gap: 8px; }
+.v64-st-tab {
   display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px;
-  padding: 11px 11px; border-radius: 14px; cursor: pointer; font-family: inherit; text-align: left;
-  background: var(--surface-2); color: var(--text);
-  border: 1.5px solid var(--border);
+  padding: 11px; border-radius: 14px; cursor: pointer; font-family: inherit; text-align: left;
+  background: var(--surface-2); color: var(--text); border: 1.5px solid var(--border);
   transition: transform 0.10s ease, border-color 0.14s ease, background 0.14s ease;
 }
-.v63-st-tab:active { transform: scale(0.975); }
-.v63-st-tab.active {
+.v64-st-tab:active { transform: scale(0.975); }
+.v64-st-tab.active {
   background: linear-gradient(135deg, var(--blue-soft) 0%, #ffffff 100%) !important;
   border: 2px solid var(--blue) !important;
   box-shadow: 0 6px 16px -8px rgba(29, 111, 216, 0.34);
 }
-.v63-stt-top {
-  display: flex; align-items: center; gap: 6px; width: 100%;
-}
-.v63-st-dot {
-  width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
-}
-.v63-st-dot.on { background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22); }
-.v63-st-dot.off { background: #cbd5e1; }
-.v63-stt-nm {
+.v64-stt-top { display: flex; align-items: center; gap: 6px; width: 100%; }
+.v64-st-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.v64-st-dot.on { background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22); }
+.v64-st-dot.off { background: #cbd5e1; }
+.v64-stt-nm {
   font-size: 0.94rem; font-weight: 900; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0;
 }
-.v63-st-tab.active .v63-stt-nm { color: var(--blue-deep); }
-.v63-stt-badge {
+.v64-st-tab.active .v64-stt-nm { color: var(--blue-deep); }
+.v64-stt-badge {
   min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px;
   background: var(--red); color: #ffffff; font-size: 0.68rem; font-weight: 900;
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
-.v63-stt-sub {
+.v64-stt-sub {
   font-size: 0.70rem; font-weight: 700; color: var(--text-muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;
 }
 
-/* 4. ONE-TOPIC-ONE-BOX CLEAN SECTION CONTAINERS */
-.v63-sec-box {
-  background: var(--surface);
-  border: 1.4px solid var(--border-strong);
-  border-radius: 18px;
-  padding: 13px 13px;
-  margin-bottom: 13px;
+/* One-Topic-One-Box Section Cards */
+.v64-sec-box {
+  background: var(--surface); border: 1.4px solid var(--border-strong);
+  border-radius: 18px; padding: 13px; margin-bottom: 13px;
   box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.09);
 }
-.v63-sec-lbl {
-  font-size: 0.78rem;
-  font-weight: 850;
-  color: var(--text-muted);
-  margin-bottom: 9px;
-  letter-spacing: 0.01em;
+.v64-sec-lbl {
+  font-size: 0.78rem; font-weight: 850; color: var(--text-muted); margin-bottom: 9px;
 }
 
-/* 5. DELICATE SOFT PASTEL DRILL TILES & TEAM TILES (EFFORTLESS EYE COMFORT) */
-.cmd-drill-tile {
-  border-radius: 15px !important;
-  border-width: 1.4px !important;
-  box-shadow: 0 3px 10px -6px rgba(15, 23, 42, 0.10) !important;
+/* Owner Home & Items 3-Tile Pulse Strip */
+.v64-home-pulse {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 11px;
 }
-.cdt-shops   { background: #eff6ff !important; border-color: #bfdbfe !important; color: #1e3a8a !important; }
-.cdt-sales   { background: #eefcf5 !important; border-color: #a7f3d0 !important; color: #065f46 !important; }
-.cdt-orders  { background: #fff2f4 !important; border-color: #fecdd3 !important; color: #9f1239 !important; }
-.cdt-orders-done { background: #eefcf5 !important; border-color: #a7f3d0 !important; color: #065f46 !important; }
-.cdt-cash    { background: #eefcfa !important; border-color: #99f6e4 !important; color: #115e59 !important; }
-.cdt-bike    { background: #eefaff !important; border-color: #bae6fd !important; color: #075985 !important; }
-.cdt-voice   { background: #f5f2ff !important; border-color: #ddd6fe !important; color: #4c1d95 !important; }
-.cdt-alert   { background: #fff4f5 !important; border-color: #fda4af !important; color: #9f1239 !important; }
-.cdt-alert-ok{ background: #f7f9fc !important; border-color: #dbe4ef !important; color: #334155 !important; }
-.cdt-logs    { background: #f1f4ff !important; border-color: #c7d2fe !important; color: #312e81 !important; }
+.v64-hp-cell {
+  border-radius: 14px; padding: 10px 8px; text-align: center; cursor: pointer;
+  border: 1.4px solid var(--border-strong); background: var(--surface);
+  box-shadow: 0 3px 10px -6px rgba(15, 23, 42, 0.10);
+}
+.v64-hp-cell.hp-b { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
+.v64-hp-cell.hp-g { background: #eefcf5; border-color: #a7f3d0; color: #065f46; }
+.v64-hp-cell.hp-m { background: #f5f2ff; border-color: #ddd6fe; color: #4c1d95; }
+.v64-hp-cell.hp-r { background: #fff2f5; border-color: #fbc4d0; color: #9f1239; }
+.v64-hp-l { font-size: 0.70rem; font-weight: 800; opacity: 0.88; margin-bottom: 3px; }
+.v64-hp-v { font-size: 0.90rem; font-weight: 950; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* 6. DELICATE DATE-WISE COLOR CODING (6 SOFT SILK PALETTES) */
+/* Salesman Step 2 Visual 3-Step Strip */
+.v64-ci-steps {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--surface); border: 1.3px solid var(--border-strong);
+  border-radius: 14px; padding: 8px 10px; margin-bottom: 11px;
+}
+.v64-cis {
+  font-size: 0.76rem; font-weight: 850; padding: 4px 10px; border-radius: 99px;
+  background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border);
+}
+.v64-cis.now { background: var(--blue-soft); color: var(--blue-deep); border-color: var(--blue-border); }
+.v64-cis.ok  { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
+.v64-cis-arr { color: var(--text-soft); font-weight: 900; font-size: 0.78rem; }
+
+/* Soft Pastel Drill Tiles & Date-Wise Color Coding */
+.cmd-drill-tile { border-radius: 15px !important; border-width: 1.4px !important; box-shadow: 0 3px 10px -6px rgba(15, 23, 42, 0.10) !important; }
+.cdt-shops      { background: #eff6ff !important; border-color: #bfdbfe !important; color: #1e3a8a !important; }
+.cdt-sales      { background: #eefcf5 !important; border-color: #a7f3d0 !important; color: #065f46 !important; }
+.cdt-orders     { background: #fff2f4 !important; border-color: #fecdd3 !important; color: #9f1239 !important; }
+.cdt-orders-done{ background: #eefcf5 !important; border-color: #a7f3d0 !important; color: #065f46 !important; }
+.cdt-cash       { background: #eefcfa !important; border-color: #99f6e4 !important; color: #115e59 !important; }
+.cdt-bike       { background: #eefaff !important; border-color: #bae6fd !important; color: #075985 !important; }
+.cdt-voice      { background: #f5f2ff !important; border-color: #ddd6fe !important; color: #4c1d95 !important; }
+.cdt-alert      { background: #fff4f5 !important; border-color: #fda4af !important; color: #9f1239 !important; }
+.cdt-alert-ok   { background: #f7f9fc !important; border-color: #dbe4ef !important; color: #334155 !important; }
+.cdt-logs       { background: #f1f4ff !important; border-color: #c7d2fe !important; color: #312e81 !important; }
+
 .dt-card-0 { background: #f5faff !important; border-left: 5px solid #3b82f6 !important; }
 .dt-card-1 { background: #f2fcf7 !important; border-left: 5px solid #10b981 !important; }
 .dt-card-2 { background: #f8f5ff !important; border-left: 5px solid #8b5cf6 !important; }
@@ -7190,7 +7168,6 @@ html[data-theme="sage_cloud"] {
 .dt-card-4 { background: #fff5f8 !important; border-left: 5px solid #f43f5e !important; }
 .dt-card-5 { background: #f4f6ff !important; border-left: 5px solid #6366f1 !important; }
 
-/* Clean soft live ticker inside light silk cards */
 .clt-shop { background: linear-gradient(90deg, #e7faf2 0%, #eaf6ff 100%) !important; color: #065f46 !important; border: 1.4px solid #86efac !important; }
 .clt-transit { background: linear-gradient(90deg, #fff7ed 0%, #fef3c7 100%) !important; color: #9a3412 !important; border: 1.4px solid #fdba74 !important; }
 .clt-clock { background: #ffffff !important; color: var(--text) !important; border: 1px solid var(--border-strong); }
