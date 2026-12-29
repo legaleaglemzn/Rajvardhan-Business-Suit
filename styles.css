@@ -6501,3 +6501,66 @@ html[data-font-family="playfair"] {
 }
 /* v55.0.0 — Full Owner Live Remote Control & Reversal Center (Beat Fix, Unfreeze, Editable/Reversible Duty, Visits & Txns) */
 /* v56.0.0 — 8K AMOLED Evening Summary Image + Pre-Approval Gate + Bulletproof Android Back + Strict Genuine Phone + Silent Atomic GitHub Update */
+
+/* v57.0.0 — 1-to-1 Native Android Back Engine + Intelligent Auto-Learning Beat Sequence + Dual Sort Toggle (`VX.beatSeq`) */
+.mt-seq {
+  background: linear-gradient(135deg, #e0f2fe 0%, #d1fae5 100%);
+  color: #0369a1; border: 1px solid #38bdf8; font-weight: 900;
+}
+.vx-dark .mt-seq {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(16, 185, 129, 0.24));
+  color: #7dd3fc; border-color: rgba(56, 189, 248, 0.55);
+}
+.beat-seq-banner {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 8px 11px; border-radius: 12px; margin-bottom: 9px;
+  background: var(--blue-soft); border: 1.3px solid var(--blue-border);
+  font-size: 0.77rem; font-weight: 800; color: var(--blue);
+}
+.beat-sort-bar {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+  padding: 4px; border-radius: 13px;
+  background: var(--surface-2); border: 1.3px solid var(--border-strong);
+}
+.bsb-btn {
+  border: none; border-radius: 10px; padding: 8px 6px;
+  background: transparent; color: var(--text-muted);
+  font-family: inherit; font-size: 0.79rem; font-weight: 850;
+  cursor: pointer; text-align: center; transition: all 0.14s ease;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.bsb-btn.active {
+  background: linear-gradient(135deg, #0b74de 0%, #0d9488 100%);
+  color: #ffffff;
+  box-shadow: 0 3px 10px -3px rgba(11, 116, 222, 0.45);
+}
+.bsb-btn:active { transform: scale(0.97); }
+
+/* v58.0.0 — Owner Selective Shop Re-Open & Single-Action Permission Engine (`VX.reopen`) */
+.rg-opt-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 10px; border-radius: 12px; margin-bottom: 6px; cursor: pointer;
+  background: var(--surface-2); border: 1.2px solid var(--border);
+}
+.rg-opt-row:active { background: var(--blue-soft); }
+.rg-staff-banner {
+  border-radius: 18px; padding: 13px 13px; margin-bottom: 12px; color: #ffffff;
+  background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 52%, #0284c7 100%);
+  border: 1.8px solid rgba(196, 181, 253, 0.72);
+  box-shadow: 0 12px 26px -10px rgba(109, 40, 217, 0.55);
+}
+.rg-staff-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 9px;
+  padding: 10px 10px; border-radius: 13px; margin-top: 7px; cursor: pointer;
+  background: rgba(9, 16, 31, 0.28); border: 1.3px solid rgba(255, 255, 255, 0.34);
+}
+.rg-staff-item:active { transform: scale(0.985); background: rgba(9, 16, 31, 0.44); }
+.rg-task-card {
+  padding: 12px 12px; border-radius: 14px; margin-bottom: 9px;
+  background: var(--surface); border: 1.6px solid var(--blue-border);
+  box-shadow: 0 3px 10px -6px rgba(11, 116, 222, 0.22);
+}
+.rg-tc-hdr {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  margin-bottom: 9px; font-size: 0.88rem;
+}
