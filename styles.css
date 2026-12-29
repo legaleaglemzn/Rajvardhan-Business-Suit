@@ -6744,3 +6744,73 @@ html.vx-ultra-lite .vx-fg-rise { animation: none !important; will-change: auto !
 /* v60.0.0 — Zero-Loss Photo Outbox, Live Drift GPS Guard & World-Class Corporate Logo */
 
 /* v61.0.0 — Zero-Loss Meter/Shop Photo Sync, 60-Day Meter Auto-Clean, Forever Shop Vault & Universal In-Place Permissions */
+
+
+/* ==================== v62.0.0 — MINIMALIST CLARITY, ONE-TOPIC-ONE-BOX & DATE COLOR-CODING POLISH ==================== */
+/* Airy, effortless spacing so even a first-time user grasps every screen in one glance */
+.vy-content {
+  padding: 14px 13px calc(152px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.vy-card {
+  border-radius: 18px !important;
+  padding: 15px 15px !important;
+  margin-bottom: 13px !important;
+  border: 1.4px solid var(--border-strong) !important;
+  box-shadow: 0 4px 14px -8px rgba(15, 23, 42, 0.12) !important;
+}
+.vy-card-head {
+  padding-bottom: 9px !important;
+  margin-bottom: 11px !important;
+  border-bottom: 1.2px solid var(--border) !important;
+}
+.vy-card-title {
+  font-size: 1.01rem !important;
+  font-weight: 850 !important;
+  letter-spacing: 0.01em;
+}
+
+/* Unmistakable Per-Date Color Pill Headers (6 distinct eye-comfort palettes) */
+.date-grp-hdr {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 5px 13px !important;
+  border-radius: 99px !important;
+  margin: 12px 0 8px !important;
+  font-size: 0.78rem !important;
+  font-weight: 900 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+.dt-card-0 { border-left: 5px solid #2563eb !important; }
+.dt-card-1 { border-left: 5px solid #059669 !important; }
+.dt-card-2 { border-left: 5px solid #7c3aed !important; }
+.dt-card-3 { border-left: 5px solid #0891b2 !important; }
+.dt-card-4 { border-left: 5px solid #e11d48 !important; }
+.dt-card-5 { border-left: 5px solid #4f46e5 !important; }
+
+/* Clear tap-to-open hint on every drillable row & summary box */
+.drill-row {
+  padding: 12px 8px !important;
+  border-radius: 10px !important;
+  transition: background 0.12s ease, transform 0.08s ease;
+}
+.drill-row:active {
+  background: var(--blue-soft) !important;
+  transform: scale(0.99);
+}
+.vy-kpi-card, .vy-sub-box, .cmd-drill-tile, .phc-tile {
+  border-radius: 15px !important;
+  transition: transform 0.10s ease, border-color 0.12s ease;
+}
+.vy-kpi-card:active, .vy-sub-box:active, .cmd-drill-tile:active, .phc-tile:active {
+  transform: scale(0.975);
+}
+
+/* Crisp readability on Owner & Salesman primary action buttons */
+.btn {
+  min-height: 40px;
+  font-weight: 800 !important;
+  border-radius: 12px !important;
+}
+.btn-xs { min-height: 30px; }
+.btn-sm { min-height: 36px; }

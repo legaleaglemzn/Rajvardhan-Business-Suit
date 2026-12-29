@@ -1461,7 +1461,7 @@ VX.cam = (function() {
     return Boolean(ov && ov.classList.contains('open'));
   }
 
-  // ULTRA-LIGHTWEIGHT CRISP HD PHOTO RENDERER (v61.0.0): 640px Crisp Clarity + 35–55 KB Weak-Network Guard!
+  // ULTRA-LIGHTWEIGHT CRISP HD PHOTO RENDERER (v62.0.0): 640px Crisp Clarity + 35–55 KB Weak-Network Guard!
   function renderCrispStamp(srcEl, w0, h0, badgeText, placeText) {
     const maxW = 640, maxH = 854;
     const sc = Math.min(1, maxW / Math.max(1, w0 || 640), maxH / Math.max(1, h0 || 480));
@@ -1990,7 +1990,7 @@ VX.fx = (function() {
   function init3DTilt() {
     if (bound) return;
     bound = true;
-    // ULTRA-LITE LOW-BATTERY ENGINE (v61.0.0): ZERO scroll listeners, ZERO 3D layout thrash, ZERO DOM ripple churn!
+    // ULTRA-LITE LOW-BATTERY ENGINE (v62.0.0): ZERO scroll listeners, ZERO 3D layout thrash, ZERO DOM ripple churn!
     try { document.documentElement.classList.add('vx-ultra-lite'); } catch (e) {}
     stopCanvasLoop();
   }
@@ -2585,7 +2585,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '61.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '62.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -2721,7 +2721,7 @@ VX.db = (function() {
     let loaded = null;
     if (idbData && lsData) {
       const idbTs = Number(idbData._savedAt || 0), lsTs = Number(lsData._savedAt || 0);
-      // HARDCORE ZERO-LOSS FIX (v61.0.0): NEVER let a stripped/lite LS snapshot overwrite full IndexedDB photos!
+      // HARDCORE ZERO-LOSS FIX (v62.0.0): NEVER let a stripped/lite LS snapshot overwrite full IndexedDB photos!
       if (idbTs >= lsTs || (lsData._isLiteLS && (lsTs - idbTs) < 60000)) {
         loaded = idbData;
         preservePhotosFromBackup(loaded, lsData);
@@ -2814,7 +2814,7 @@ VX.db = (function() {
     if (!state) return;
     if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return;
     try {
-      // ULTRA-LIGHT ZERO-LOSS ENGINE (v61.0.0):
+      // ULTRA-LIGHT ZERO-LOSS ENGINE (v62.0.0):
       // Every photo/audio is stored write-once in IndexedDB m_<id>; BOTH IndexedDB 'main' & LocalStorage keep tiny ~200 KB text + vxmedia://<id> refs (5ms save, zero timeout, zero photo loss)!
       const lean = dehydrateObjForLS(state, true);
       lean._isLiteLS = true;
@@ -3420,7 +3420,7 @@ VX.cloud = (function() {
       if (v.startsWith(MEDIA_PREFIX)) prot.add(v.slice(MEDIA_PREFIX.length));
       else if (isRawMediaStr(v)) prot.add(mediaIdOf(v));
     };
-    // POLICY (v61.0.0):
+    // POLICY (v62.0.0):
     // 1) SHOP PHOTOS = 100% PERMANENT FOREVER (NEVER DELETED!): Every party's shopPhoto + ALL album photos (smart-deduped) + ALL staffVisit shopPhotos!
     (fm.parties || []).forEach(p => {
       if (!p) return;
@@ -3620,7 +3620,7 @@ VX.cloud = (function() {
     }
     let healed = 0;
     refs.forEach(([parent, prop, mid]) => {
-      // HARDCORE ZERO-LOSS FIX (v61.0.0): NEVER wipe vxmedia://<id> to '' on network hiccup! Keep ref intact so auto-healer downloads it when online!
+      // HARDCORE ZERO-LOSS FIX (v62.0.0): NEVER wipe vxmedia://<id> to '' on network hiccup! Keep ref intact so auto-healer downloads it when online!
       if (mediaMemCache[mid]) {
         parent[prop] = mediaMemCache[mid];
         healed++;
@@ -4082,7 +4082,7 @@ VX.cloud = (function() {
       if ((out.endKm === '' || out.endKm == null) && remRec.endKm !== '' && remRec.endKm != null) out.endKm = remRec.endKm;
       const isLiveImg = (s) => typeof s === 'string' && s.startsWith('data:image/');
       const isAnyImg = (s) => typeof s === 'string' && (s.startsWith('data:image/') || s.startsWith(MEDIA_PREFIX));
-      // ZERO-LOSS TIMESTAMP-WINNING PHOTO RESOLVER (v61.0.0):
+      // ZERO-LOSS TIMESTAMP-WINNING PHOTO RESOLVER (v62.0.0):
       // A newer photo (startPhotoAt / endPhotoAt) ALWAYS beats an older unlock/delete (startPhotoDeletedAt / endPhotoDeletedAt)!
       const resolveDutyPhotoSlot = (slot) => {
         const pK = slot + 'Photo', plK = slot + 'PhotoPlace', upK = slot + 'PhotoUploaded', tmK = slot + 'PhotoTime', atK = slot + 'PhotoAt', delK = slot + 'PhotoDeletedAt';
@@ -4443,7 +4443,7 @@ VX.cloud = (function() {
           });
           if (Object.keys(payload).length) deltaPayloads.push([col, payload]);
         });
-        // DUAL-SAFETY ZERO-DROP PHOTO DELIVERY (v61.0.0):
+        // DUAL-SAFETY ZERO-DROP PHOTO DELIVERY (v62.0.0):
         // 1) Upload & verify all photos to /media/{mid}.json FIRST.
         // 2) If ANY photo failed due to weak rural network, inline its tiny 35-55 KB JPEG right inside that delta record so Owner STILL gets it immediately (NEVER a dead vxmedia:// link)!
         if (Object.keys(pendingMedia).length || _getRetryMediaIds().size > 0) {
@@ -4909,7 +4909,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=61.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=62.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -4951,7 +4951,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v61.0.0';
+  const VERSION = 'v62.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -4972,7 +4972,7 @@ VX.pwa = (function() {
       if ('serviceWorker' in navigator) { const rs = await navigator.serviceWorker.getRegistrations(); for (let r of rs) await r.unregister(); }
       if ('caches' in window) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
     } catch (e) {}
-    location.replace(location.href.split('?')[0] + '?v=61.0.0&t=' + Date.now());
+    location.replace(location.href.split('?')[0] + '?v=62.0.0&t=' + Date.now());
   }
   return { VERSION, isInstalled, triggerInstall, clearCache };
 })();
@@ -6032,7 +6032,7 @@ VX.ops = (function() {
     return '<div class="sup-wrap">' +
       '<div class="sup-hdr">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-          '<div class="sup-crest"><img src="./icon-192.png?v=61.0.0" alt=""></div>' +
+          '<div class="sup-crest"><img src="./icon-192.png?v=62.0.0" alt=""></div>' +
           '<div style="min-width:0;"><div style="font-size:1.12rem;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + VX.u.esc(f.name) + '</div><div style="font-size:0.74rem;opacity:0.90;display:flex;align-items:center;gap:5px;"><span class="vx-live-dot" style="width:7px!important;height:7px!important;"></span> डिस्ट्रीब्यूटर पोर्टल • ' + VX.u.fmtDateDash(td) + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:5px;flex-shrink:0;align-items:center;">' +
@@ -6105,7 +6105,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=61.0.0', badge: './icon-192.png?v=61.0.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=62.0.0', badge: './icon-192.png?v=62.0.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -6916,7 +6916,7 @@ VX.staff = (function() {
       if (duty && !isStaffMode()) { ownerVerifyDutyModal(duty.id); return; }
       if (duty && isStaffMode()) { openMyDayDrill('bike', l.date); return; }
     }
-    // v61.0.0 UNIVERSAL ROOT DRILL-DOWN FOR ALL REMAINING CODES (ZERO DEAD LOG ROWS!)
+    // v62.0.0 UNIVERSAL ROOT DRILL-DOWN FOR ALL REMAINING CODES (ZERO DEAD LOG ROWS!)
     if (l.code === 'EXP') {
       const dayExps = (f.expenses || []).filter(e => e.salesmanId === l.staffId && e.date === l.date);
       if (dayExps[0]) { VX.app.openTxnDetail('expense', dayExps[0].id); return; }
@@ -7465,7 +7465,7 @@ VX.staff = (function() {
       adaptiveGeoTimeout = setTimeout(runAdaptiveGeoStep, ms);
     };
 
-    // STATE 1: INSIDE A CHECKED-IN SHOP -> Ultra-light 4-min drift check detects if salesman left shop without Check-Out (v61.0.0)!
+    // STATE 1: INSIDE A CHECKED-IN SHOP -> Ultra-light 4-min drift check detects if salesman left shop without Check-Out (v62.0.0)!
     const activeV = getActiveVisit();
     if (activeV) {
       adaptiveStillCount = 0;
@@ -8414,7 +8414,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=61.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=62.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:10px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें ' + VX.help.btn('st_req_after7') + '</div>' +
@@ -11959,7 +11959,7 @@ VX.staff = (function() {
     }
   }
 
-  // ==================== v61.0.0 CRYSTAL-CLEAR DAY STORY, BREAK ANALYZER & UNIVERSAL DEEP DRILLS ====================
+  // ==================== v62.0.0 CRYSTAL-CLEAR DAY STORY, BREAK ANALYZER & UNIVERSAL DEEP DRILLS ====================
   let statsTechLogsOpen = {};
   function toggleStatsTechLogs(dt) {
     statsTechLogsOpen[dt] = !statsTechLogsOpen[dt];
@@ -20070,7 +20070,7 @@ VX.reopen = (function() {
     return '';
   }
 
-  // ==================== BIKE METER / DUTY TARGETED PERMISSION ENGINE (v61.0.0) ====================
+  // ==================== BIKE METER / DUTY TARGETED PERMISSION ENGINE (v62.0.0) ====================
   const DUTY_ACTIONS = [
     ['end_photo',   '📸', 'शाम End मीटर फ़ोटो दोबारा खींचना', 'सिर्फ़ शाम के बाइक मीटर की नई साफ़ फ़ोटो अपलोड होगी'],
     ['end_km',      '🔢', 'शाम End KM रीडिंग सुधारना', 'शाम का End KM अंक अपडेट होगा'],
@@ -20166,7 +20166,7 @@ VX.reopen = (function() {
     });
     if (!cnt) { VX.u.toast('कम से कम 1 विकल्प चुनें!', 'err'); return; }
     const note = VX.u.val('dg-note').trim(), nowTs = Date.now(), nowStr = VX.u.nowTimeStr();
-    // NOTE (v61.0.0): NEVER set startPhotoDeletedAt / endPhotoDeletedAt here so the salesman's new photo can NEVER be blocked by an old delete timestamp!
+    // NOTE (v62.0.0): NEVER set startPhotoDeletedAt / endPhotoDeletedAt here so the salesman's new photo can NEVER be blocked by an old delete timestamp!
     d.dutyGrant = { id: VX.u.uid('dg'), active: true, allowed, completed: {}, note, grantedAt: nowTs, grantedTime: nowStr, updatedAt: nowTs, completedAt: 0, completedTime: '' };
     d._updatedAt = nowTs;
     if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffDutyLogs', d.id);
@@ -21372,7 +21372,7 @@ VX.summaryImg = (function() {
 
 /* ==================== 11. ZERO-DISRUPTION SILENT GITHUB AUTO-UPDATER (`VX.updater`) ==================== */
 VX.updater = (function() {
-  const CUR_VER = '61.0.0';
+  const CUR_VER = '62.0.0';
   let pendingNewVer = '', checking = false, started = false;
 
   function isUserBusy() {
@@ -21838,7 +21838,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=61.0.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=62.0.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode vx-sheen' + (isTestS ? ' test-sandbox-bar' : '') + '"><span>' + (isTestS ? '🧪 TEST MODE: <b>' + VX.u.esc(sess.staffName) + '</b> (डेटाबेस में सेव नहीं होगा)' : ('💎 सेल्समैन पोर्टल: <b>' + VX.u.esc(sess.staffName) + '</b>' + (sess.previewing ? ' (सर प्रीव्यू)' : ''))) + '</span><div style="display:flex;gap:5px;">' + (isTestS ? '<button class="btn btn-xs" style="background:rgba(255,255,255,0.24);color:#fff;border:1px solid rgba(255,255,255,0.4);" onclick="VX.staff.resetTestSandbox()">🧹 रीसेट</button>' : '') + '<button class="btn btn-xs" style="background:rgba(255,255,255,0.22);color:#fff;border:1px solid rgba(255,255,255,0.34);" onclick="VX.staff.exitStaffPreview()">' + (sess.previewing ? 'प्रीव्यू बंद' : 'लॉगआउट') + '</button></div></div>'
@@ -23439,7 +23439,7 @@ VX.app = (function() {
         '<div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div><div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div><div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div><div style="font-size:0.76rem;margin-bottom:8px;" class="text-muted">Status: <b class="' + (navigator.onLine ? 'text-green' : 'text-red') + '">' + (navigator.onLine ? 'Online' : 'Offline (Queued)') + '</b>' + (cl.lastSyncAt ? (' • Last Synced: ' + new Date(cl.lastSyncAt).toLocaleTimeString('en-IN')) : '') + '</div>' +
         '<button class="btn btn-green btn-block" style="margin-bottom:8px;min-height:46px;font-size:0.94rem;" onclick="VX.cloud.rescueMissingPhotos(false)">🛟 1-क्लिक गायब / पुरानी HD फ़ोटो वापस लाएँ (Photo Rescue)</button>' +
         '<button class="btn btn-blue btn-block" style="margin-bottom:9px;min-height:42px;font-size:0.88rem;" onclick="VX.cloud.smartRestoreFromCloud(false)">☁️ पूरा डेटा + बैकअप रिस्टोर (Master + Delta + 6PM)</button>' +
-        (function(){ const sh = (VX.cloud.getStorageHealth && VX.cloud.getStorageHealth()) || { textKB: 0, totalPhotos: 0, protectedPhotos: 0, estMB: 0, pctOfFree1GB: 0 }; return '<div style="font-size:0.76rem;margin-bottom:9px;padding:9px 11px;border-radius:10px;background:var(--green-soft);border:1.2px solid var(--green-border);color:var(--green);font-weight:800;line-height:1.5;">🛡️ <b>Hardcore Zero-Loss + Space Guard (v61.0.0)</b><br>• मुख्य खाता टेक्स्ट: <b>~' + sh.textKB + ' KB</b> • कुल HD फ़ोटो: <b>' + sh.totalPhotos + '</b> (खास सुरक्षित: <b>' + sh.protectedPhotos + '</b>)<br>• अनुमानित क्लाउड स्पेस: <b>~' + sh.estMB + ' MB / 1000 MB मुफ़्त (' + sh.pctOfFree1GB + '%)</b><br>• <b>🏪 दुकानों की सभी फ़ोटो सदा सुरक्षित (कभी नहीं मिटेंगी)</b> • <b>🏍️ मीटर फ़ोटो 60 दिन बाद ऑटो-सफ़ाई</b> — स्पेस हमेशा खाली!</div>'; })() +
+        (function(){ const sh = (VX.cloud.getStorageHealth && VX.cloud.getStorageHealth()) || { textKB: 0, totalPhotos: 0, protectedPhotos: 0, estMB: 0, pctOfFree1GB: 0 }; return '<div style="font-size:0.76rem;margin-bottom:9px;padding:9px 11px;border-radius:10px;background:var(--green-soft);border:1.2px solid var(--green-border);color:var(--green);font-weight:800;line-height:1.5;">🛡️ <b>Hardcore Zero-Loss + Space Guard (v62.0.0)</b><br>• मुख्य खाता टेक्स्ट: <b>~' + sh.textKB + ' KB</b> • कुल HD फ़ोटो: <b>' + sh.totalPhotos + '</b> (खास सुरक्षित: <b>' + sh.protectedPhotos + '</b>)<br>• अनुमानित क्लाउड स्पेस: <b>~' + sh.estMB + ' MB / 1000 MB मुफ़्त (' + sh.pctOfFree1GB + '%)</b><br>• <b>🏪 दुकानों की सभी फ़ोटो सदा सुरक्षित (कभी नहीं मिटेंगी)</b> • <b>🏍️ मीटर फ़ोटो 60 दिन बाद ऑटो-सफ़ाई</b> — स्पेस हमेशा खाली!</div>'; })() +
         '<button class="btn btn-outline btn-sm btn-block" style="margin-bottom:8px;border-color:var(--green);color:var(--green);" onclick="VX.cloud.runAutoCloudDiet(true)">🧹 स्मार्ट स्टोरेज सफाई (खास फ़ोटो सुरक्षित रखकर हल्का करें)</button>' +
         '<div class="vx-grid-3"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.push(false,true)">Full Compact</button></div></div>') +
       '<div class="vy-card"><div style="margin-bottom:10px;"><strong>Rajvardhan Business App ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div></div>' +
@@ -24716,7 +24716,7 @@ VX.app = (function() {
     VX.cloud.startDaily6PM();
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => VX.cloud.pull(true), 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=61.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=62.0.0').catch(() => {});
     if (VX.updater && VX.updater.start) VX.updater.start();
     // Safe post-boot old cache cleanup (NEVER clears cache before app.js boots!)
     try {
