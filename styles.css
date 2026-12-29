@@ -6310,3 +6310,193 @@ html.vx-report-clean .vy-subbar { background: var(--surface) !important; box-sha
 .db-tb-grid strong { font-size: 0.90rem; font-weight: 950; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* v52.0.0 — 9:00 PM Force Auto-Logout + 10 AM–6 PM Shift-Cap Payroll Ready */
 /* v53.0.0 — Owner Master Control Center + 7 PM Freeze & Manual-Minute Permission + Custom Shift Extension + Formal Guided (!) Help */
+
+/* ==================== v54.0.0 — ULTRA-LOW BATTERY COMPOSITOR + ZERO FROZEN CYAN ARTIFACTS + EXECUTIVE FONTS + PRO PAYMENT GATE ==================== */
+
+.vx-bg-canvas,
+.vx-fg-canvas {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.vy-card::after,
+.deep-sec-card::after,
+.vy-txn-card::after,
+.mn-acc-card::after,
+.mn-q-tile::after,
+.vy-kpi-card::after,
+.cmd-drill-tile::after,
+.s3-act-tile::after,
+.asc-tile::after,
+.s1-beat-hero::after,
+.staff-portal-hero::after,
+.gst-hero::after,
+.live-radar-card::after,
+.pend-home-card::after,
+.sup-code-card::after,
+.sup-kpi-big::after,
+.sup-staff-card::after,
+.vx-sheen::after,
+.vy-card::before,
+.deep-sec-card::before,
+.pend-home-card::before,
+.s1-beat-hero::before,
+.staff-portal-hero::before,
+.gst-hero::before,
+.live-radar-card::before,
+.shop-inside-frame::before,
+.sup-code-card::before,
+.sup-staff-card::before,
+.mn-acc-card::before {
+  display: none !important;
+  content: none !important;
+  animation: none !important;
+}
+
+.pend-home-card,
+.vy-kpi-card,
+.sup-kpi-big,
+.mn-acc-card.open {
+  background-image: none !important;
+  border: 1.5px solid var(--blue-border) !important;
+  animation: none !important;
+}
+.s1-beat-hero,
+.staff-portal-hero,
+.gst-hero,
+.cmd-hero-bar,
+.live-radar-card,
+.staff-today-idx,
+.sup-code-card,
+.po-hero-card,
+.s3-shop-hero,
+.active-shop-cockpit,
+.vy-ql-ico,
+.mn-q-ico,
+.s3-at-plus,
+.at-ic,
+.s2-cam-ico,
+.mn-acc-ico,
+.sup-kpi-ico,
+.vy-bnav-btn.active .bnav-ico-wrap,
+.vy-pill-tab.active,
+.st-emboss-tab.active,
+.gst-subtab.active,
+.po-cnt-pill,
+.st-step-circle,
+.ci-num-badge,
+.mn-q-cnt {
+  animation: none !important;
+}
+
+.vx-bg-orbs .aurora-wave,
+.vx-bg-orbs .orb-3,
+.vx-bg-orbs .orb-4,
+.vx-bg-orbs .dm-2,
+.vx-bg-orbs .dm-3 {
+  display: none !important;
+}
+.vx-bg-orbs .orb-1 {
+  opacity: 0.42 !important;
+  animation: vxEcoOrbA 22s ease-in-out infinite alternate !important;
+}
+.vx-bg-orbs .orb-2 {
+  opacity: 0.38 !important;
+  animation: vxEcoOrbB 26s ease-in-out infinite alternate !important;
+}
+.vx-dark .vx-bg-orbs .orb-1,
+.vx-dark .vx-bg-orbs .orb-2 { opacity: 0.30 !important; }
+@keyframes vxEcoOrbA {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(48px, 38px, 0); }
+}
+@keyframes vxEcoOrbB {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-44px, -36px, 0); }
+}
+.vx-bg-orbs .pt-1 { opacity: 0.45 !important; animation: vxBubbleRise46 18s linear infinite !important; }
+.vx-bg-orbs .pt-2 { opacity: 0.40 !important; animation: vxBubbleRise46 22s linear 6s infinite !important; }
+.vx-bg-orbs .pt-3 { display: none !important; }
+.vx-bg-orbs .dm-1 { opacity: 0.38 !important; animation: vxPrismRise46 20s linear 3s infinite !important; }
+
+@keyframes vxEcoFadeUp {
+  0%   { opacity: 0; transform: translate3d(0, 12px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.vx-petal-in > *, .vy-content > .deep-sec-card, .vy-content > .vy-card, .vy-content > .mn-acc-card {
+  animation: vxEcoFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+@keyframes vxEcoBtnPulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.016); }
+}
+.vx-breathe-soft, .s2-confirm-btn, .s3-co-btn, .sm-giant-btn {
+  animation: vxEcoBtnPulse 3.6s ease-in-out infinite !important;
+}
+@keyframes vxEcoFab {
+  0%, 100% { transform: translateX(-50%) translate3d(0, 0, 0); }
+  50%      { transform: translateX(-50%) translate3d(0, -3px, 0); }
+}
+.vy-fab { animation: vxEcoFab 4.2s ease-in-out infinite !important; }
+
+.vy-card, .vy-txn-card, .vy-item-card, .mn-acc-card, .mn-set-card, .cmd-staff-card, .st-step-card, .s1-list-card, .s2-card, .sup-staff-card, .deep-sec-card {
+  background: var(--surface-card) !important;
+  border: 1.25px solid var(--border-strong) !important;
+}
+
+html[data-font-family="georgia"] {
+  --font-display: Georgia, "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif;
+  --font-ui: Georgia, "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif;
+  --font-family: Georgia, "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif;
+}
+html[data-font-family="aparajita"] {
+  --font-display: "Aparajita", "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif;
+  --font-ui: "Aparajita", "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif;
+  --font-family: "Aparajita", "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif;
+}
+html[data-font-family="kokila"] {
+  --font-display: "Kokila", "Rozha One", "Yatra One", "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif;
+  --font-ui: "Kokila", "Yatra One", "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif;
+  --font-family: "Kokila", "Yatra One", "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif;
+}
+html[data-font-family="jakarta"] {
+  --font-display: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-ui: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+}
+html[data-font-family="playfair"] {
+  --font-display: "Playfair Display", "Noto Serif Devanagari", Georgia, serif;
+  --font-ui: "Playfair Display", "Tiro Devanagari Hindi", Georgia, serif;
+  --font-family: "Playfair Display", "Tiro Devanagari Hindi", Georgia, serif;
+}
+
+.pf-pro-card {
+  border-radius: 18px; padding: 15px 14px; margin-bottom: 12px;
+  background: linear-gradient(145deg, #0f2557 0%, #1e3a8a 58%, #0e7490 100%);
+  color: #ffffff;
+  border: 1.4px solid rgba(125, 211, 252, 0.42);
+  box-shadow: 0 12px 26px -10px rgba(15, 37, 87, 0.48);
+  text-align: center;
+}
+.pf-pro-badge {
+  display: inline-block; padding: 4px 11px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.34);
+  font-size: 0.72rem; font-weight: 900; color: #bae6fd; margin-bottom: 8px;
+}
+.pf-pro-shop { font-size: 1.18rem; font-weight: 950; color: #ffffff; line-height: 1.25; }
+.pf-pro-route { font-size: 0.78rem; color: #e2e8f0; margin-top: 3px; font-weight: 700; }
+.pf-pro-amt-box {
+  margin: 11px 0 9px; padding: 10px 12px; border-radius: 14px;
+  background: rgba(7, 16, 36, 0.34); border: 1.4px solid rgba(251, 113, 133, 0.62);
+}
+.pf-pro-amt-lbl { font-size: 0.74rem; color: #fecdd3; font-weight: 800; }
+.pf-pro-amt-val { font-size: 1.85rem; font-weight: 950; color: #ffffff; margin-top: 2px; letter-spacing: 0.2px; }
+.pf-pro-note {
+  font-size: 0.79rem; line-height: 1.45; color: #f1f5f9;
+  background: rgba(255, 255, 255, 0.10); border-radius: 10px; padding: 8px 10px;
+}
+.pf-pro-footer {
+  border-top: 1.4px dashed var(--border-strong); padding-top: 10px; text-align: center;
+}
+/* v55.0.0 — Full Owner Live Remote Control & Reversal Center (Beat Fix, Unfreeze, Editable/Reversible Duty, Visits & Txns) */
