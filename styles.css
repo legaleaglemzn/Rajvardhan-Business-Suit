@@ -8791,3 +8791,430 @@ body.staff-easy-mode .route-chk-chip {
 .sf-at-med { width: 36px !important; height: 36px !important; border-radius: 11px !important; }
 .s3-at-lbl { font-size: 0.85rem !important; }
 .s3-at-sub { font-size: 0.65rem !important; }
+
+
+/* =========================================================================
+   v69.0.0 — "PALATIAL LUXURY INTERIOR DESIGN" (BOTH OWNER + SALESMAN)
+   ARCHITECTURAL CONTRAST: ROYAL JEWEL CENTERPIECE + PURE PORCELAIN GLASS
+   + SCIENTIFIC PROGRESSIVE DISCLOSURE + BESPOKE 6-THEME HARMONY
+   ========================================================================= */
+
+/* 1. BESPOKE ROYAL JEWEL HERO PALETTES FOR ALL 6 LIGHT SILK THEMES */
+:root,
+html[data-theme="pearl_sky"],
+html[data-theme="vyapar_exact"] {
+  --lux-hero: linear-gradient(135deg, #0b244d 0%, #144b91 54%, #0d7a7e 100%);
+  --lux-hero-shadow: 0 18px 36px -14px rgba(11, 36, 77, 0.44);
+  --lux-cta: linear-gradient(135deg, #1353a8 0%, #0c8a72 100%);
+  --lux-cta-shadow: 0 12px 24px -8px rgba(19, 83, 168, 0.44);
+  --lux-accent-soft: #e9f3ff;
+}
+html[data-theme="ivory_silk"],
+html[data-theme="ivory_linen"],
+html[data-theme="pure_white"] {
+  --lux-hero: linear-gradient(135deg, #271b14 0%, #4e3423 52%, #1d4473 100%);
+  --lux-hero-shadow: 0 18px 36px -14px rgba(39, 27, 20, 0.42);
+  --lux-cta: linear-gradient(135deg, #2554b0 0%, #167a58 100%);
+  --lux-cta-shadow: 0 12px 24px -8px rgba(37, 84, 176, 0.40);
+  --lux-accent-soft: #f5efe3;
+}
+html[data-theme="mint_dew"],
+html[data-theme="mint_glacier"],
+html[data-theme="mint_aurora"] {
+  --lux-hero: linear-gradient(135deg, #06382d 0%, #0a6351 54%, #0e7c8a 100%);
+  --lux-hero-shadow: 0 18px 36px -14px rgba(6, 56, 45, 0.44);
+  --lux-cta: linear-gradient(135deg, #0a7a62 0%, #0c7896 100%);
+  --lux-cta-shadow: 0 12px 24px -8px rgba(10, 122, 98, 0.42);
+  --lux-accent-soft: #e6f9f2;
+}
+html[data-theme="lavender_mist"] {
+  --lux-hero: linear-gradient(135deg, #1f1347 0%, #452994 54%, #205aa8 100%);
+  --lux-hero-shadow: 0 18px 36px -14px rgba(31, 19, 71, 0.44);
+  --lux-cta: linear-gradient(135deg, #5c3bc4 0%, #1e6fb8 100%);
+  --lux-cta-shadow: 0 12px 24px -8px rgba(92, 59, 196, 0.42);
+  --lux-accent-soft: #f2edfe;
+}
+html[data-theme="rose_pearl"] {
+  --lux-hero: linear-gradient(135deg, #47122b 0%, #8a224d 54%, #502b78 100%);
+  --lux-hero-shadow: 0 18px 36px -14px rgba(71, 18, 43, 0.44);
+  --lux-cta: linear-gradient(135deg, #ba2d5e 0%, #6d3b9e 100%);
+  --lux-cta-shadow: 0 12px 24px -8px rgba(186, 45, 94, 0.42);
+  --lux-accent-soft: #fdeff4;
+}
+html[data-theme="sage_cloud"] {
+  --lux-hero: linear-gradient(135deg, #102e21 0%, #1e5940 54%, #186a70 100%);
+  --lux-hero-shadow: 0 18px 36px -14px rgba(16, 46, 33, 0.44);
+  --lux-cta: linear-gradient(135deg, #256e4e 0%, #1b7874 100%);
+  --lux-cta-shadow: 0 12px 24px -8px rgba(37, 110, 78, 0.42);
+  --lux-accent-soft: #eaf5ef;
+}
+
+/* 2. ROYAL JEWEL CENTERPIECE HERO CARD (OWNER HOME + SALESMAN COCKPIT + BEAT + SHOP BANNER!) */
+.lux-hero-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 15px 14px 13px;
+  margin-bottom: 13px;
+  background: var(--lux-hero) !important;
+  color: #ffffff !important;
+  border: 1.2px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: var(--lux-hero-shadow), inset 0 1.5px 0 rgba(255, 255, 255, 0.30) !important;
+}
+.lux-hero-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.16) 0%, transparent 46%),
+    radial-gradient(circle at 10% 90%, rgba(125, 211, 252, 0.14) 0%, transparent 42%);
+}
+.lh-top {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 9px;
+  margin-bottom: 12px;
+}
+.lh-id { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.lh-avatar {
+  width: 40px; height: 40px; border-radius: 13px; flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.20);
+  border: 1.3px solid rgba(255, 255, 255, 0.42);
+  color: #ffffff !important; font-size: 1.08rem; font-weight: 950;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.lh-meta { min-width: 0; flex: 1; }
+.lh-greet {
+  font-size: 1.04rem; font-weight: 900; color: #ffffff !important;
+  line-height: 1.18; letter-spacing: -0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lh-status {
+  display: flex; align-items: center; gap: 6px; margin-top: 3px;
+  font-size: 0.72rem; font-weight: 750; color: rgba(236, 248, 255, 0.88) !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lh-idle-dot {
+  display: inline-block; border-radius: 50%;
+  background: #fde68a; box-shadow: 0 0 0 3px rgba(253, 230, 138, 0.26);
+}
+.lh-date-pill {
+  display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+  padding: 5px 10px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff !important; font-size: 0.70rem; font-weight: 850; white-space: nowrap;
+}
+
+.lh-kpi-3 {
+  position: relative; z-index: 2;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+}
+.lh-pod {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 9px 5px; border-radius: 15px; cursor: pointer; font-family: inherit;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.1px solid rgba(255, 255, 255, 0.26);
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.12s ease, background 0.14s ease;
+  min-width: 0;
+}
+.lh-pod:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.22); }
+.lh-pod-ic {
+  width: 26px; height: 26px; border-radius: 9px; margin-bottom: 2px;
+  background: rgba(255, 255, 255, 0.18); color: #ffffff !important;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.lh-pod-v {
+  font-size: clamp(0.76rem, 3.2vw, 0.94rem); font-weight: 950; color: #ffffff !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.lh-pod-l {
+  font-size: 0.65rem; font-weight: 750; color: rgba(226, 242, 255, 0.86) !important;
+  white-space: nowrap;
+}
+
+/* ALSO APPLY ROYAL JEWEL CENTERPIECE TO OWNER COMMAND CENTER, GST HERO & SALESMAN BEAT HERO! */
+.cmd-hero-bar, .today-mode-banner, .gst-hero, .staff-hero, .s1-beat-hero, .sf-beat-card {
+  background: var(--lux-hero) !important;
+  color: #ffffff !important;
+  border: 1.2px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: var(--lux-hero-shadow), inset 0 1.5px 0 rgba(255, 255, 255, 0.28) !important;
+}
+.cmd-hero-bar .v64-date-chip,
+.today-mode-banner .btn,
+.sf-beat-card .s1-bh-tag,
+.sf-beat-card .s1-bh-clock,
+.sf-beat-card .sf-beat-edit-pill {
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.30) !important;
+}
+.sf-beat-card .sf-bc-kicker { color: rgba(210, 236, 255, 0.88) !important; }
+.sf-beat-card .sf-bc-area   { color: #ffffff !important; }
+.sf-beat-card .sf-stat-pill.sp-done {
+  background: rgba(16, 185, 129, 0.24) !important; color: #d1fae5 !important; border-color: rgba(110, 231, 183, 0.48) !important;
+}
+.sf-beat-card .sf-stat-pill.sp-rem {
+  background: rgba(251, 191, 36, 0.22) !important; color: #fef3c7 !important; border-color: rgba(253, 224, 71, 0.48) !important;
+}
+.sf-beat-card .sf-ring-wrap {
+  background: rgba(255, 255, 255, 0.96) !important;
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.32) !important;
+}
+.sf-beat-card .sf-ring-pct { color: #0f2557 !important; }
+.sf-beat-card .sf-ring-sub { color: #475569 !important; }
+
+/* 3. SCIENTIFIC PROGRESSIVE DISCLOSURE MORNING STUDIO CARDS */
+.lux-focus-card {
+  position: relative;
+  border-radius: 22px;
+  padding: 16px 15px;
+  margin-bottom: 11px;
+  background: linear-gradient(168deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 252, 255, 0.94) 100%);
+  border: 1.4px solid rgba(255, 255, 255, 1);
+  box-shadow:
+    0 14px 32px -16px rgba(15, 37, 87, 0.18),
+    0 3px 0 0 rgba(186, 208, 232, 0.50),
+    inset 0 1.8px 0 #ffffff;
+}
+.lfc-head {
+  display: flex; align-items: center; gap: 11px; margin-bottom: 10px;
+}
+.lfc-medallion {
+  width: 42px; height: 42px; border-radius: 14px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 14px -6px rgba(15, 37, 87, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.lfc-medallion.lm-sun  { background: linear-gradient(135deg, #fff5dc 0%, #ffe6b8 100%); color: #b45309; border: 1.2px solid #f7d38e; }
+.lfc-medallion.lm-blue { background: linear-gradient(135deg, #e6f2ff 0%, #d2e7ff 100%); color: #165dc2; border: 1.2px solid #b5d4fb; }
+.lfc-medallion.lm-teal { background: linear-gradient(135deg, #e3fbf5 0%, #cbf5ea 100%); color: #0a7a64; border: 1.2px solid #9de2ce; }
+.lfc-kicker {
+  font-size: 0.70rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--blue);
+}
+.lfc-title { font-size: 1.04rem; font-weight: 950; color: var(--text); line-height: 1.2; margin-top: 1px; }
+.lfc-desc { font-size: 0.82rem; font-weight: 650; color: var(--text-muted); line-height: 1.45; margin-bottom: 13px; }
+
+/* ROYAL JEWEL PRIMARY CTA BUTTON */
+.lux-royal-cta {
+  background: var(--lux-cta) !important;
+  color: #ffffff !important;
+  min-height: 46px !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  font-size: 0.90rem !important;
+  font-weight: 900 !important;
+  gap: 8px !important;
+  box-shadow: var(--lux-cta-shadow), inset 0 1.5px 0 rgba(255, 255, 255, 0.35) !important;
+}
+.lux-royal-cta:active { transform: translateY(1.5px) scale(0.98) !important; }
+
+/* ULTRA-SLEEK LOCKED STEP CAPSULE (ZERO GREY WALLS!) */
+.lux-lock-capsule {
+  display: flex; align-items: center; gap: 11px;
+  padding: 12px 13px; border-radius: 16px; margin-bottom: 9px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.76);
+  border: 1.2px dashed var(--border-strong);
+  box-shadow: 0 4px 12px -8px rgba(15, 37, 87, 0.10);
+}
+.llc-ic {
+  width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+  background: var(--surface-2); color: var(--text-soft); border: 1px solid var(--border);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.llc-txt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.llc-txt b { font-size: 0.86rem; font-weight: 850; color: var(--text-muted); }
+.llc-txt span { font-size: 0.71rem; font-weight: 650; color: var(--text-soft); }
+.llc-tag {
+  display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+  padding: 4px 9px; border-radius: 99px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 0.68rem; font-weight: 850; color: var(--text-soft);
+}
+
+/* SLEEK COMPLETED STEP EMERALD CAPSULE */
+.lux-done-pill {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 13px; border-radius: 16px; margin-bottom: 9px; cursor: pointer;
+  background: linear-gradient(135deg, rgba(235, 251, 244, 0.96) 0%, rgba(255, 255, 255, 0.94) 100%);
+  border: 1.3px solid var(--green-border);
+  box-shadow: 0 6px 16px -10px rgba(13, 138, 98, 0.24);
+}
+.ldp-ic {
+  width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+  background: var(--green); color: #ffffff;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.ldp-txt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.ldp-txt b { font-size: 0.86rem; font-weight: 900; color: var(--text); }
+.ldp-txt span { font-size: 0.71rem; font-weight: 700; color: var(--green); }
+
+/* AIRY TACTILE SILK BEAT PILL CLOUD (REPLACES STIFF EXCEL BOXES!) */
+.lux-beat-cloud {
+  display: flex; flex-wrap: wrap; gap: 7px;
+}
+.lux-beat-pill {
+  padding: 7px 13px; border-radius: 99px; cursor: pointer; font-family: inherit;
+  background: var(--surface-2); border: 1.2px solid var(--border-strong);
+  color: var(--text); font-size: 0.77rem; font-weight: 800; letter-spacing: 0.01em;
+  box-shadow: 0 2px 6px -4px rgba(15, 37, 87, 0.12), inset 0 1px 0 #ffffff;
+  transition: all 0.14s ease;
+}
+.lux-beat-pill:active { transform: scale(0.95); }
+.lux-beat-pill.sel {
+  background: var(--lux-cta); color: #ffffff; border-color: transparent;
+  box-shadow: 0 5px 14px -5px rgba(19, 83, 168, 0.44);
+}
+.lux-beat-pill.closed {
+  opacity: 0.46; text-decoration: line-through;
+  background: var(--red-soft); border-color: var(--red-border); color: var(--red);
+}
+
+.lux-ready-launch {
+  border-radius: 20px; padding: 14px; margin-top: 4px;
+  background: linear-gradient(145deg, #ebfbf3 0%, #ffffff 100%);
+  border: 1.5px solid var(--green-border);
+  box-shadow: 0 10px 24px -12px rgba(13, 138, 98, 0.25);
+}
+.lrl-txt {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 0.82rem; font-weight: 850; color: var(--green); margin-bottom: 10px;
+}
+
+/* 4. COMPACT ROYAL STRIP ON SALESMAN BILLS/PARTIES TAB (ZERO CLUTTER!) */
+.lux-staff-strip {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 13px; border-radius: 15px; margin-bottom: 11px; cursor: pointer;
+  background: var(--lux-hero); color: #ffffff;
+  box-shadow: 0 10px 22px -12px rgba(11, 36, 77, 0.42);
+}
+.lss-l {
+  display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1;
+  font-size: 0.80rem; font-weight: 800; color: #ffffff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.lss-cta {
+  padding: 5px 11px; border-radius: 99px; flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.20); border: 1px solid rgba(255, 255, 255, 0.36);
+  color: #ffffff; font-size: 0.72rem; font-weight: 900; white-space: nowrap;
+}
+
+/* 5. REFINED SEGMENTED HOME TABS (`लेन-देन` | `ऑर्डर` | `पार्टी खाता`) */
+.lux-home-seg {
+  background: rgba(255, 255, 255, 0.86) !important;
+  padding: 7px 11px !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+.lux-home-seg .vy-pill-tab {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+  height: 38px !important; border-radius: 12px !important;
+  background: var(--surface-2) !important; border: 1.2px solid transparent !important;
+  color: var(--text-muted) !important; font-size: 0.80rem !important; font-weight: 850 !important;
+  box-shadow: none !important;
+}
+.lux-home-seg .vy-pill-tab.active {
+  background: var(--lux-hero) !important;
+  color: #ffffff !important; border-color: transparent !important;
+  box-shadow: 0 6px 16px -6px rgba(11, 36, 77, 0.38) !important;
+}
+.lux-home-seg .vy-pill-tab.active .sico { color: #ffffff !important; }
+
+/* 6. REFINED PENDENCY CARD (OWNER HOME — ZERO EMOJIS, PURE ARCHITECTURAL BALANCE!) */
+.lux-pend-card {
+  border-radius: 20px !important;
+  padding: 13px 13px !important;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 252, 255, 0.92) 100%) !important;
+  border: 1.3px solid rgba(255, 255, 255, 0.98) !important;
+  box-shadow: 0 10px 26px -14px rgba(15, 37, 87, 0.16), 0 2.5px 0 0 rgba(190, 212, 236, 0.45) !important;
+}
+.lux-ph-id { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+.lux-ph-ico {
+  width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+  background: var(--lux-accent-soft); color: var(--blue-deep); border: 1px solid var(--blue-border);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.lux-ph-t { display: flex; align-items: center; gap: 6px; font-size: 0.92rem; font-weight: 950; color: var(--text); }
+.lux-ph-s { font-size: 0.70rem; font-weight: 700; color: var(--text-muted); margin-top: 1px; }
+.lux-ok-chip {
+  padding: 2px 8px; border-radius: 99px; font-size: 0.66rem; font-weight: 900;
+  background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border);
+}
+.lux-ghost-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 10px; border-radius: 99px; cursor: pointer; font-family: inherit;
+  background: #ffffff; border: 1.2px solid var(--border-strong);
+  color: var(--blue-deep); font-size: 0.72rem; font-weight: 850;
+  box-shadow: 0 2px 6px -3px rgba(15, 37, 87, 0.10);
+}
+.lux-ghost-btn:active { transform: scale(0.95); }
+.lux-pm-grid { gap: 7px !important; }
+.lux-pt {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  padding: 9px 4px !important; border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 3px 10px -6px rgba(15, 37, 87, 0.12) !important;
+}
+.lpt-ic {
+  width: 24px; height: 24px; border-radius: 8px;
+  background: rgba(255, 255, 255, 0.78);
+  display: inline-flex; align-items: center; justify-content: center; margin-bottom: 1px;
+}
+
+/* 7. REFINED MONOCHROME-LUXURY SORT TOGGLE (`दुकान क्रम अनुसार` | `रकम अनुसार`) */
+.lux-sort-bar {
+  background: rgba(255, 255, 255, 0.90) !important;
+  border: 1.2px solid var(--border-strong) !important;
+  border-radius: 14px !important;
+  padding: 4px !important;
+  box-shadow: 0 4px 14px -8px rgba(15, 37, 87, 0.14);
+}
+.lux-sort-bar .bsb-btn {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 6px !important;
+  padding: 8px 6px !important; border-radius: 10px !important;
+  font-size: 0.78rem !important; font-weight: 850 !important;
+}
+.lux-sort-bar .bsb-btn.active {
+  background: var(--lux-hero) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px -4px rgba(11, 36, 77, 0.36) !important;
+}
+
+/* 8. SCULPTED FLOATING SUB-NAV & CRISP ACTIVE-BAR BOTTOM DOCK (OWNER + SALESMAN) */
+.aura-sn-btn.active {
+  background: var(--lux-hero) !important;
+  box-shadow: 0 6px 16px -6px rgba(11, 36, 77, 0.40) !important;
+}
+.vy-bottom-nav {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-top: 1px solid var(--border) !important;
+  box-shadow: 0 -8px 28px -12px rgba(15, 37, 87, 0.16) !important;
+}
+.vy-bnav-btn.active {
+  color: var(--blue-deep) !important;
+}
+.vy-bnav-btn.active::before {
+  content: "";
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 28px; height: 3px; border-radius: 0 0 99px 99px;
+  background: var(--lux-cta);
+}
+.vy-bnav-btn.active .bnav-ico-wrap {
+  background: var(--lux-accent-soft) !important;
+  border-color: var(--blue-border) !important;
+  color: var(--blue-deep) !important;
+}
+
+/* 9. REFINED QUICK LINKS & LUXURY FLOATING ACTION BUTTON */
+.vy-ql-ico {
+  width: 46px !important; height: 46px !important; border-radius: 15px !important;
+  box-shadow: 0 6px 14px -8px rgba(15, 37, 87, 0.18), inset 0 1.5px 0 rgba(255, 255, 255, 0.92) !important;
+}
+.vy-fab {
+  background: var(--lux-cta) !important;
+  box-shadow: var(--lux-cta-shadow), 0 4px 0 0 rgba(11, 36, 77, 0.24), inset 0 1.5px 0 rgba(255, 255, 255, 0.36) !important;
+  padding: 11px 22px !important;
+  font-size: 0.88rem !important;
+  font-weight: 900 !important;
+}
