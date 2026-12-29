@@ -7273,3 +7273,274 @@ html[data-theme="sage_cloud"] {
 .act-log-row .al-d { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; word-break: break-word; }
 .act-log-row .al-tm { text-align: right; flex-shrink: 0; font-size: 0.72rem; font-weight: 800; color: var(--text-muted); }
 .act-log-row .al-open-tag { color: var(--blue); font-size: 0.70rem; font-weight: 850; margin-top: 2px; }
+
+
+/* =========================================================================
+   v66.0.0 — EXECUTIVE ARCHITECTURE & SERIOUS LAYOUT OVERHAUL
+   (BOTH OWNER PORTAL + SALESMAN PORTAL: CLEAN SPACING, LUMINOUS CARDS,
+   ZERO CROWDING, 3-THEME SUMMARY SWITCHER & UNIFIED VISUAL HIERARCHY)
+   ========================================================================= */
+
+/* 1. Summary Light Theme Switcher Strip */
+.v66-sum-th-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.v66-sum-th-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 6px;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.10s ease, border-color 0.14s ease, background 0.14s ease;
+}
+.v66-sum-th-btn:active { transform: scale(0.96); }
+.v66-sum-th-btn.active {
+  background: var(--blue-soft);
+  border: 2px solid var(--blue);
+  color: var(--blue-deep);
+  box-shadow: 0 5px 14px -8px rgba(29, 111, 216, 0.35);
+}
+.v66-stb-dot {
+  width: 24px; height: 24px; border-radius: 8px;
+  border: 2px solid var(--blue);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.v66-stb-dot i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+.v66-stb-nm { font-size: 0.72rem; font-weight: 900; text-align: center; line-height: 1.15; }
+
+/* 2. Global Spatial Breathing Room & Crisp Card Hierarchy (Owner + Salesman) */
+.vy-content {
+  padding: 13px 13px 94px !important;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.vy-card,
+.vy-txn-card,
+.vy-item-card,
+.cmd-staff-card,
+.rep-staff-card,
+.deep-sec-card,
+.day-stat-card,
+.s1-list-card,
+.s2-card,
+.st-step-card,
+.shop-inside-frame {
+  border-radius: 18px !important;
+  border: 1.3px solid var(--border-strong) !important;
+  box-shadow: 0 5px 18px -12px rgba(15, 23, 42, 0.13) !important;
+  margin-bottom: 13px !important;
+}
+.vy-card { padding: 14px 14px !important; }
+.vy-card-head {
+  margin-bottom: 11px !important;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+.vy-card-title {
+  font-size: 0.95rem !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* 3. Convert Heavy Saturated Source Heroes (Detail Pages) into Refined Soft Silk Executive Headers! */
+.source-hero {
+  background: var(--hero-grad) !important;
+  color: var(--hero-ink) !important;
+  border: 1.6px solid var(--hero-border) !important;
+  border-radius: 18px !important;
+  padding: 16px 16px !important;
+  box-shadow: 0 8px 22px -14px rgba(15, 23, 42, 0.14) !important;
+}
+.source-hero.green {
+  background: linear-gradient(135deg, #e8faf2 0%, #f5fdf9 55%, #edf6ff 100%) !important;
+  border-color: #9de2c5 !important;
+  color: #0b4d36 !important;
+}
+.source-hero.red {
+  background: linear-gradient(135deg, #fff1f4 0%, #fff8fa 55%, #fdf2f6 100%) !important;
+  border-color: #f6b8c6 !important;
+  color: #7d1831 !important;
+}
+.source-hero * { color: inherit; }
+.source-hero .btn {
+  background: #ffffff !important;
+  color: var(--text) !important;
+  border: 1.2px solid var(--border-strong) !important;
+}
+.source-hero .vy-chip {
+  background: #ffffff !important;
+  color: var(--blue-deep) !important;
+  border: 1.2px solid var(--blue-border) !important;
+}
+
+/* 4. Clean Subheader & Topbar Polish (Zero Clutter, Crisp Action Alignment) */
+.vy-topbar {
+  background: var(--topbar-bg) !important;
+  border-bottom: 1.2px solid var(--border) !important;
+  padding: 8px 12px !important;
+  backdrop-filter: blur(10px);
+}
+.vy-subbar {
+  background: var(--topbar-bg) !important;
+  border-bottom: 1.2px solid var(--border) !important;
+  padding: 9px 12px !important;
+  gap: 8px !important;
+}
+.vy-subbar-title { font-size: 0.96rem !important; font-weight: 900 !important; }
+.vy-subbar-sub { font-size: 0.74rem !important; color: var(--text-muted) !important; }
+
+/* 5. Refined Bottom Navigation Bar (Owner + Salesman) */
+.vy-bottom-nav {
+  background: var(--dock-bg) !important;
+  border-top: 1.3px solid var(--border-strong) !important;
+  box-shadow: 0 -6px 20px -10px rgba(15, 23, 42, 0.12) !important;
+  padding: 5px 4px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+}
+.vy-bnav-btn.active {
+  color: var(--blue) !important;
+}
+.vy-bnav-btn.active .bnav-ico-wrap {
+  background: var(--blue-soft) !important;
+  border-radius: 12px !important;
+  padding: 4px 12px !important;
+}
+
+/* 6. Clean Pills, Chips, Search Box & Drill Rows */
+.vy-pill-strip {
+  background: var(--surface) !important;
+  border-bottom: 1.2px solid var(--border) !important;
+  padding: 8px 12px !important;
+  gap: 7px !important;
+}
+.vy-pill-tab {
+  border-radius: 12px !important;
+  font-weight: 850 !important;
+  min-height: 38px !important;
+}
+.vy-search-box {
+  background: var(--surface) !important;
+  border: 1.4px solid var(--border-strong) !important;
+  border-radius: 14px !important;
+  min-height: 44px !important;
+}
+.drill-row {
+  padding: 10px 6px !important;
+  border-bottom: 1px solid var(--border) !important;
+  gap: 10px !important;
+}
+.drill-row:last-child { border-bottom: none !important; }
+
+/* 7. SALESMAN PORTAL ERGONOMIC EXCELLENCE (Clean, Spacious, Unmistakable Touch Targets!) */
+.st-emboss-dock {
+  background: var(--surface) !important;
+  border-bottom: 1.2px solid var(--border) !important;
+  padding: 9px 11px !important;
+}
+.st-emboss-tab {
+  border-radius: 13px !important;
+  border: 1.3px solid var(--border) !important;
+  background: var(--surface-2) !important;
+  min-height: 52px !important;
+  box-shadow: none !important;
+}
+.st-emboss-tab.active {
+  background: var(--blue-soft) !important;
+  border: 2px solid var(--blue) !important;
+  color: var(--blue-deep) !important;
+  box-shadow: 0 5px 14px -8px rgba(29, 111, 216, 0.34) !important;
+}
+.st-phase-bar {
+  background: var(--surface) !important;
+  border: 1.4px solid var(--border-strong) !important;
+  border-radius: 16px !important;
+  padding: 7px !important;
+  gap: 6px !important;
+  margin-bottom: 12px !important;
+}
+.st-ph-pill {
+  border-radius: 11px !important;
+  min-height: 42px !important;
+  font-weight: 850 !important;
+}
+.shop-inside-frame {
+  background: var(--surface) !important;
+  overflow: hidden !important;
+}
+.sif-top-banner {
+  background: var(--hero-grad) !important;
+  color: var(--hero-ink) !important;
+  border-bottom: 1.4px solid var(--hero-border) !important;
+  padding: 14px !important;
+}
+.sif-top-banner * { color: inherit; }
+.sif-live-tag {
+  background: #ffffff !important;
+  color: var(--green) !important;
+  border: 1.2px solid var(--green-border) !important;
+}
+.sif-body { padding: 14px !important; }
+.s3-bal-bar {
+  border-radius: 15px !important;
+  padding: 13px 14px !important;
+}
+.s3-bal-bar.due {
+  background: linear-gradient(135deg, #fff1f4 0%, #fff8fa 100%) !important;
+  color: #881337 !important;
+  border: 1.5px solid #f7b8c6 !important;
+}
+.s3-bal-bar.settled {
+  background: linear-gradient(135deg, #ecfdf5 0%, #f5fdf9 100%) !important;
+  color: #065f46 !important;
+  border: 1.5px solid #9de3c5 !important;
+}
+.s3-bal-bar .btn {
+  background: #ffffff !important;
+  color: var(--text) !important;
+  border: 1.2px solid var(--border-strong) !important;
+}
+.s3-checkout-card {
+  background: var(--surface-2) !important;
+  border: 1.5px dashed var(--border-strong) !important;
+  border-radius: 16px !important;
+  padding: 13px !important;
+  margin-top: 12px !important;
+}
+.s3-done-panel-big {
+  border-radius: 15px !important;
+  padding: 12px !important;
+  margin-bottom: 12px !important;
+}
+.day-finish-card {
+  background: var(--surface) !important;
+  border: 1.5px solid var(--border-strong) !important;
+  border-radius: 18px !important;
+  padding: 14px !important;
+}
+
+/* 8. Owner Pendency & Dashboard Clean Balance */
+.pend-home-card {
+  border-radius: 18px !important;
+  border: 1.4px solid var(--border-strong) !important;
+  padding: 13px !important;
+  margin-bottom: 13px !important;
+}
+.vy-kpi-card {
+  border-radius: 16px !important;
+  border: 1.3px solid var(--border-strong) !important;
+  padding: 13px !important;
+  box-shadow: 0 4px 14px -10px rgba(15, 23, 42, 0.12) !important;
+}
+.vy-qlinks { gap: 8px !important; }
+.vy-ql-item {
+  border-radius: 13px !important;
+  padding: 8px 4px !important;
+}
