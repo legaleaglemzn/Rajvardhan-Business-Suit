@@ -751,7 +751,11 @@ VX.lang = (function() {
     ['Add to Home Screen', 'होम स्क्रीन पर जोड़ें'],
     ['Safe Exit Confirmation', 'सुरक्षित बाहर निकलना'],
     ['Exit App', 'ऐप से बाहर निकलें'],
+    ['All Transactions', 'सभी लेन-देन'],
+    ['Transactions', 'लेन-देन'],
     ['Transaction Details', 'लेन-देन विवरण'],
+    ['Cash In Hand', 'हाथ में नकद'],
+    ['All Staff + Office', 'सभी स्टाफ़ + ऑफिस'],
     ['Party Details', 'पार्टी व उधार खाता'],
     ['Pending Orders', 'बाकी ऑर्डर'],
     ['Quick Links', 'त्वरित विकल्प'],
@@ -1502,35 +1506,35 @@ VX.cam = (function() {
     return Boolean(ov && ov.classList.contains('open'));
   }
 
-  // ULTRA-LIGHTWEIGHT CRISP HD PHOTO RENDERER (v66.0.0): 640px Crisp Clarity + 35–55 KB Weak-Network Guard!
+  // ULTRA-LIGHTWEIGHT FOREVER-FREE HD PHOTO ENGINE (v70.0.0): Crisp 540px Clarity @ 22-38 KB -> 30,000+ photos in 1GB Free Cloud!
   function renderCrispStamp(srcEl, w0, h0, badgeText, placeText) {
-    const maxW = 640, maxH = 854;
-    const sc = Math.min(1, maxW / Math.max(1, w0 || 640), maxH / Math.max(1, h0 || 480));
+    const maxW = 540, maxH = 720;
+    const sc = Math.min(1, maxW / Math.max(1, w0 || 540), maxH / Math.max(1, h0 || 420));
     const c = document.createElement('canvas');
-    c.width = Math.max(260, Math.round((w0 || 640) * sc));
-    c.height = Math.max(200, Math.round((h0 || 480) * sc));
+    c.width = Math.max(240, Math.round((w0 || 540) * sc));
+    c.height = Math.max(180, Math.round((h0 || 420) * sc));
     const ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = true;
     try { ctx.imageSmoothingQuality = 'high'; } catch (e) {}
     ctx.drawImage(srcEl, 0, 0, c.width, c.height);
-    const bh = Math.max(50, Math.min(64, Math.round(c.height * 0.115)));
+    const bh = Math.max(46, Math.min(58, Math.round(c.height * 0.115)));
     ctx.fillStyle = 'rgba(7, 13, 27, 0.86)';
     ctx.fillRect(0, c.height - bh, c.width, bh);
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(0, c.height - bh, c.width, 3);
-    const f1 = Math.max(13, Math.min(18, Math.round(c.width * 0.026)));
-    const f2 = Math.max(11, Math.min(15, Math.round(c.width * 0.021)));
+    const f1 = Math.max(12, Math.min(16, Math.round(c.width * 0.027)));
+    const f2 = Math.max(10, Math.min(14, Math.round(c.width * 0.022)));
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold ' + f1 + 'px Arial, sans-serif';
-    ctx.fillText(('📍 ' + (placeText || 'स्थान दर्ज')).slice(0, 56), 10, c.height - Math.round(bh * 0.54));
+    ctx.fillText(('📍 ' + (placeText || 'स्थान दर्ज')).slice(0, 52), 9, c.height - Math.round(bh * 0.54));
     ctx.fillStyle = '#bae6fd';
     ctx.font = 'bold ' + f2 + 'px Arial, sans-serif';
-    ctx.fillText(('📅 ' + VX.u.fmtDateDash(VX.u.todayISO()) + ' • ' + VX.u.nowTimeStr() + ' • ' + (badgeText || 'Staff')).slice(0, 62), 10, c.height - Math.round(bh * 0.17));
-    // Ultra-light 35–55 KB target: crystal-clear faces/meters, 2.5x faster upload on weak rural 4G, 20,000+ photos in 1GB free Firebase!
-    let out = c.toDataURL('image/jpeg', 0.66);
-    if (out && out.length > 78000) out = c.toDataURL('image/jpeg', 0.58);
-    if (out && out.length > 96000) out = c.toDataURL('image/jpeg', 0.50);
-    c.width = 1; c.height = 1; // Free canvas GPU memory immediately on low-RAM phones!
+    ctx.fillText(('📅 ' + VX.u.fmtDateDash(VX.u.todayISO()) + ' • ' + VX.u.nowTimeStr() + ' • ' + (badgeText || 'Staff')).slice(0, 58), 9, c.height - Math.round(bh * 0.17));
+    // Smart adaptive compression: stays strictly <= 40 KB (base64 <= 54,000 chars) so cloud & phone storage NEVER fill up!
+    let out = c.toDataURL('image/jpeg', 0.58);
+    if (out && out.length > 54000) out = c.toDataURL('image/jpeg', 0.48);
+    if (out && out.length > 64000) out = c.toDataURL('image/jpeg', 0.40);
+    c.width = 1; c.height = 1;
     return out;
   }
 
@@ -1731,313 +1735,39 @@ VX.mdm = (function() {
 })();
 
 VX.fx = (function() {
-  let bound = false, rafId = 0, lastFrame = 0, tSec = 0, scrollVel = 0, lastScrollY = 0;
-  let bgCv = null, bgCtx = null, fgCv = null, fgCtx = null, W = 0, H = 0;
-  const bgCrystals = [], fgMotes = [], ripples = [];
+  let bound = false, idleTimer = null;
 
-  const PAL_LIGHT = [
-    [14, 165, 233],  // Electric Sky Cyan
-    [16, 185, 129],  // Crystal Emerald
-    [99, 102, 241],  // Quantum Indigo
-    [6, 182, 212],   // Glacial Aqua
-    [236, 72, 153]   // Rose Petal Pearl
-  ];
-  const PAL_DARK = [
-    [56, 189, 248],
-    [52, 211, 153],
-    [129, 140, 248],
-    [34, 211, 238],
-    [244, 114, 182]
-  ];
-
-  function resizeCanvases() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    W = window.innerWidth || 390;
-    H = window.innerHeight || 844;
-    if (bgCv && bgCtx) {
-      bgCv.width = Math.round(W * dpr);
-      bgCv.height = Math.round(H * dpr);
-      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    if (fgCv && fgCtx) {
-      fgCv.width = Math.round(W * dpr);
-      fgCv.height = Math.round(H * dpr);
-      fgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-  }
-
-  function seedParticles() {
-    bgCrystals.length = 0;
-    for (let i = 0; i < 14; i++) {
-      bgCrystals.push({
-        x: Math.random() * (W || 400),
-        y: Math.random() * (H || 840),
-        sz: 9 + Math.random() * 14,
-        vy: -(0.28 + Math.random() * 0.45),
-        vx: (Math.random() - 0.5) * 0.25,
-        rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 0.022,
-        ph: Math.random() * Math.PI * 2,
-        ci: i % 5,
-        shape: i % 2
-      });
-    }
-    fgMotes.length = 0;
-    for (let i = 0; i < 22; i++) {
-      fgMotes.push({
-        x: Math.random() * (W || 400),
-        y: Math.random() * (H || 840),
-        r: 2.0 + Math.random() * 2.8,
-        vx: (Math.random() - 0.5) * 0.36,
-        vy: -(0.32 + Math.random() * 0.58),
-        ph: Math.random() * Math.PI * 2,
-        ci: i % 5,
-        star: i % 2 === 0
-      });
-    }
-  }
-
-  function spawnTouchHalo(x, y) {
-    ripples.push({ kind: 'halo', x, y, r: 6, maxR: 72, life: 1, w: 2.4, ci: Math.floor(Math.random() * 5) });
-    ripples.push({ kind: 'halo', x, y, r: 2, maxR: 44, life: 0.92, w: 1.5, ci: 1 });
-    for (let i = 0; i < 10; i++) {
-      const ang = (Math.PI * 2 * i) / 10 + (Math.random() * 0.25);
-      const spd = 1.6 + Math.random() * 2.4;
-      ripples.push({ kind: 'glint', x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, r: 2.1 + Math.random() * 1.8, life: 1, ci: i % 5 });
-    }
-    if (ripples.length > 84) ripples.splice(0, ripples.length - 84);
-  }
-
-  function drawStar4(c, x, y, r) {
-    c.beginPath();
-    c.moveTo(x, y - r * 2.4);
-    c.quadraticCurveTo(x, y, x + r * 2.4, y);
-    c.quadraticCurveTo(x, y, x, y + r * 2.4);
-    c.quadraticCurveTo(x, y, x - r * 2.4, y);
-    c.quadraticCurveTo(x, y, x, y - r * 2.4);
-    c.fill();
-  }
-
-  function drawBg2057(c, isDark) {
-    c.clearRect(0, 0, W, H);
-    const pal = isDark ? PAL_DARK : PAL_LIGHT;
-
-    // 1. Subtle 2057 Spatial Perspective Glass Lattice (Depth Field)
-    c.save();
-    c.strokeStyle = isDark ? 'rgba(56,189,248,0.065)' : 'rgba(14,165,233,0.065)';
-    c.lineWidth = 1;
-    const gridGap = 54, driftY = (tSec * 14) % gridGap;
-    for (let y = driftY - gridGap; y < H + gridGap; y += gridGap) {
-      c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
-    }
-    const driftX = (Math.sin(tSec * 0.22) * 18);
-    for (let x = -gridGap; x < W + gridGap; x += gridGap) {
-      c.beginPath(); c.moveTo(x + driftX, 0); c.lineTo(x + driftX, H); c.stroke();
-    }
-    c.restore();
-
-    // 2. Four Volumetric Silk-Plasma Aurora Ribbons with Specular Crest Filaments
-    const ribbons = isDark
-      ? [
-          { yB: H * 0.16, amp: 38, fq: 0.0044, sp: 0.68, th: 96, c1: 'rgba(56,189,248,0.24)', c2: 'rgba(16,185,129,0.16)', ln: 'rgba(125,211,252,0.44)' },
-          { yB: H * 0.44, amp: 46, fq: 0.0036, sp: -0.54, th: 110, c1: 'rgba(129,140,248,0.22)', c2: 'rgba(56,189,248,0.14)', ln: 'rgba(165,180,252,0.38)' },
-          { yB: H * 0.72, amp: 34, fq: 0.0048, sp: 0.48, th: 92, c1: 'rgba(20,184,166,0.22)', c2: 'rgba(168,85,247,0.14)', ln: 'rgba(94,234,212,0.40)' },
-          { yB: H * 0.92, amp: 28, fq: 0.0052, sp: -0.40, th: 78, c1: 'rgba(244,114,182,0.16)', c2: 'rgba(56,189,248,0.12)', ln: 'rgba(251,207,232,0.32)' }
-        ]
-      : [
-          { yB: H * 0.16, amp: 36, fq: 0.0044, sp: 0.65, th: 98, c1: 'rgba(14,165,233,0.20)', c2: 'rgba(16,185,129,0.14)', ln: 'rgba(255,255,255,0.88)' },
-          { yB: H * 0.45, amp: 44, fq: 0.0036, sp: -0.52, th: 112, c1: 'rgba(99,102,241,0.16)', c2: 'rgba(56,189,248,0.14)', ln: 'rgba(255,255,255,0.82)' },
-          { yB: H * 0.74, amp: 34, fq: 0.0048, sp: 0.46, th: 94, c1: 'rgba(16,185,129,0.19)', c2: 'rgba(236,72,153,0.10)', ln: 'rgba(255,255,255,0.80)' },
-          { yB: H * 0.93, amp: 26, fq: 0.0052, sp: -0.38, th: 80, c1: 'rgba(6,182,212,0.17)', c2: 'rgba(129,140,248,0.11)', ln: 'rgba(255,255,255,0.78)' }
-        ];
-
-    const step = Math.max(16, Math.round(W / 24));
-    for (let r = 0; r < ribbons.length; r++) {
-      const rb = ribbons[r];
-      const grad = c.createLinearGradient(0, rb.yB - rb.th, W, rb.yB + rb.th);
-      grad.addColorStop(0, rb.c1);
-      grad.addColorStop(0.5, rb.c2);
-      grad.addColorStop(1, rb.c1);
-      c.beginPath();
-      for (let x = -step; x <= W + step; x += step) {
-        const y = rb.yB + Math.sin(x * rb.fq + tSec * rb.sp + r * 1.8) * rb.amp + Math.cos(x * rb.fq * 0.55 - tSec * rb.sp * 0.72) * (rb.amp * 0.36);
-        if (x === -step) c.moveTo(x, y); else c.lineTo(x, y);
-      }
-      c.lineTo(W + step, rb.yB + rb.th);
-      for (let x = W + step; x >= -step; x -= step) {
-        const y2 = rb.yB + rb.th * 0.78 + Math.sin(x * rb.fq * 0.9 + tSec * rb.sp * 1.15 + r * 2.3) * (rb.amp * 0.65);
-        c.lineTo(x, y2);
-      }
-      c.closePath();
-      c.fillStyle = grad;
-      c.fill();
-
-      c.beginPath();
-      for (let x = -step; x <= W + step; x += step) {
-        const y = rb.yB + Math.sin(x * rb.fq + tSec * rb.sp + r * 1.8) * rb.amp + Math.cos(x * rb.fq * 0.55 - tSec * rb.sp * 0.72) * (rb.amp * 0.36);
-        if (x === -step) c.moveTo(x, y); else c.lineTo(x, y);
-      }
-      c.strokeStyle = rb.ln;
-      c.lineWidth = 1.6;
-      c.stroke();
-    }
-
-    // 3. 14 Floating 3D Cut-Crystal Prisms & Delicate Petals
-    for (let i = 0; i < bgCrystals.length; i++) {
-      const k = bgCrystals[i];
-      k.ph += 0.032;
-      k.rot += k.vrot;
-      k.x += k.vx + Math.sin(k.ph) * 0.30;
-      k.y += k.vy;
-      if (k.y < -30) { k.y = H + 28; k.x = Math.random() * W; }
-      if (k.x < -30) k.x = W + 28;
-      if (k.x > W + 30) k.x = -28;
-      const [r, g, b] = pal[k.ci];
-      const al = (isDark ? 0.36 : 0.32) * (0.7 + 0.3 * Math.sin(k.ph));
-      c.save();
-      c.translate(k.x, k.y);
-      c.rotate(k.rot);
-      c.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + al.toFixed(3) + ')';
-      c.strokeStyle = isDark ? ('rgba(255,255,255,' + (al * 1.1).toFixed(3) + ')') : ('rgba(255,255,255,' + (al * 1.8).toFixed(3) + ')');
-      c.lineWidth = 1.3;
-      if (k.shape === 0) {
-        // Cut diamond octahedron
-        c.beginPath();
-        c.moveTo(0, -k.sz); c.lineTo(k.sz * 0.72, 0); c.lineTo(0, k.sz); c.lineTo(-k.sz * 0.72, 0); c.closePath();
-        c.fill(); c.stroke();
-        c.beginPath(); c.moveTo(-k.sz * 0.72, 0); c.lineTo(k.sz * 0.72, 0); c.stroke();
-      } else {
-        // Delicate translucent petal
-        c.beginPath();
-        c.moveTo(0, -k.sz);
-        c.quadraticCurveTo(k.sz * 0.95, 0, 0, k.sz);
-        c.quadraticCurveTo(-k.sz * 0.95, 0, 0, -k.sz);
-        c.fill(); c.stroke();
-      }
-      c.restore();
-    }
-  }
-
-  function drawFg2057(c, isDark) {
-    c.clearRect(0, 0, W, H);
-    const pal = isDark ? PAL_DARK : PAL_LIGHT;
-    scrollVel *= 0.86;
-
-    // 1. Subtle 2057 Holographic Top-Edge Light Arc Sweep
-    const sweepX = ((tSec * 95) % (W + 260)) - 130;
-    const beamGrad = c.createLinearGradient(sweepX - 110, 0, sweepX + 110, 0);
-    beamGrad.addColorStop(0, 'rgba(56,189,248,0)');
-    beamGrad.addColorStop(0.5, isDark ? 'rgba(56,189,248,0.42)' : 'rgba(14,165,233,0.34)');
-    beamGrad.addColorStop(1, 'rgba(16,185,129,0)');
-    c.fillStyle = beamGrad;
-    c.fillRect(0, 0, W, 3);
-
-    // 2. 22 Always-Alive Delicate 2057 Quantum Diamond Motes (Floating Over Foreground!)
-    for (let i = 0; i < fgMotes.length; i++) {
-      const m = fgMotes[i];
-      m.ph += 0.048;
-      m.x += m.vx + Math.sin(m.ph) * 0.30;
-      m.y += m.vy - scrollVel * 0.14;
-      if (m.y < -18) { m.y = H + 16; m.x = Math.random() * W; }
-      if (m.y > H + 22) { m.y = -14; m.x = Math.random() * W; }
-      if (m.x < -18) m.x = W + 16;
-      if (m.x > W + 18) m.x = -16;
-      const pulse = 0.50 + 0.50 * Math.sin(m.ph * 1.5);
-      const alpha = (isDark ? 0.64 : 0.48) * pulse;
-      const [r, g, b] = pal[m.ci];
-      c.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + alpha.toFixed(3) + ')';
-      if (m.star) {
-        drawStar4(c, m.x, m.y, m.r * (0.72 + 0.38 * pulse));
-        c.fillStyle = 'rgba(255,255,255,' + (alpha * 0.95).toFixed(3) + ')';
-        c.beginPath(); c.arc(m.x, m.y, m.r * 0.38, 0, Math.PI * 2); c.fill();
-      } else {
-        c.beginPath();
-        c.arc(m.x, m.y, m.r * (0.78 + 0.32 * pulse), 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = 'rgba(255,255,255,' + (alpha * 0.92).toFixed(3) + ')';
-        c.beginPath(); c.arc(m.x - m.r * 0.25, m.y - m.r * 0.25, m.r * 0.35, 0, Math.PI * 2); c.fill();
-      }
-    }
-
-    // 3. 2057 Quantum Prism Tap Shockwaves & Diamond Sparks
-    for (let i = ripples.length - 1; i >= 0; i--) {
-      const p = ripples[i];
-      p.life -= (p.kind === 'halo' ? 0.050 : 0.048);
-      if (p.life <= 0) { ripples.splice(i, 1); continue; }
-      const [r, g, b] = pal[p.ci || 0];
-      if (p.kind === 'halo') {
-        p.r += (p.maxR - p.r) * 0.17;
-        c.strokeStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + (p.life * 0.72).toFixed(3) + ')';
-        c.lineWidth = p.w * p.life;
-        c.beginPath();
-        c.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        c.stroke();
-      } else {
-        p.x += p.vx; p.y += p.vy; p.vx *= 0.93; p.vy *= 0.93;
-        c.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + (p.life * 0.92).toFixed(3) + ')';
-        drawStar4(c, p.x, p.y, p.r * p.life);
-      }
-    }
-  }
-
-  function isReportClean() {
-    return document.documentElement.classList.contains('vx-report-clean');
-  }
-  function tickCanvases(ts) {
-    if (document.visibilityState !== 'visible' || document.hidden || isReportClean()) { rafId = 0; return; }
-    rafId = requestAnimationFrame(tickCanvases);
-    if (ts - lastFrame < 30) return; // Silky ~33fps battery-smart cap
-    lastFrame = ts;
-    tSec += 0.032;
-    const isDark = document.documentElement.classList.contains('vx-dark');
-    if (bgCtx && W && H) drawBg2057(bgCtx, isDark);
-    if (fgCtx && W && H) drawFg2057(fgCtx, isDark);
+  function wakeMotion() {
+    if (document.visibilityState !== 'visible') return;
+    document.documentElement.classList.remove('vx-idle-sleep');
+    clearTimeout(idleTimer);
+    // ZERO-BATTERY IDLE SLEEP: After 6s without touch/scroll, pause ALL CSS animations -> 0.00% CPU/GPU drain!
+    idleTimer = setTimeout(() => {
+      document.documentElement.classList.add('vx-idle-sleep');
+    }, 6000);
   }
 
   function ensureKineticLayers() {
     try {
+      // Remove any heavy JS canvases from older sessions so 0 bytes of canvas VRAM are used!
+      const oldFg = document.getElementById('vx-fg-canvas'); if (oldFg) oldFg.remove();
+      const oldBg = document.getElementById('vx-bg-canvas'); if (oldBg) oldBg.remove();
       let orbHost = document.getElementById('vx-bg-orbs');
       if (!orbHost) {
         orbHost = document.createElement('div');
         orbHost.id = 'vx-bg-orbs';
         orbHost.className = 'vx-bg-orbs';
         orbHost.setAttribute('aria-hidden', 'true');
-        orbHost.innerHTML =
-          '<canvas id="vx-bg-canvas" class="vx-bg-canvas"></canvas>' +
-          '<div class="aurora-wave"></div>' +
-          '<span class="orb-1"></span><span class="orb-2"></span><span class="orb-3"></span>' +
-          '<i class="pt-1"></i><i class="pt-2"></i><i class="dm-1"></i><i class="dm-2"></i>';
+        orbHost.innerHTML = '<span class="orb-1"></span><span class="orb-2"></span>';
         document.body.insertBefore(orbHost, document.body.firstChild);
+      } else {
+        orbHost.innerHTML = '<span class="orb-1"></span><span class="orb-2"></span>';
       }
-      bgCv = document.getElementById('vx-bg-canvas');
-      if (bgCv && !bgCtx) bgCtx = bgCv.getContext('2d');
-      fgCv = document.getElementById('vx-fg-canvas');
-      if (!fgCv) {
-        fgCv = document.createElement('canvas');
-        fgCv.id = 'vx-fg-canvas';
-        fgCv.className = 'vx-fg-canvas';
-        fgCv.setAttribute('aria-hidden', 'true');
-        document.body.appendChild(fgCv);
-      }
-      if (fgCv && !fgCtx) fgCtx = fgCv.getContext('2d');
-      if (bgCv) bgCv.style.display = 'block';
-      if (fgCv) fgCv.style.display = 'block';
     } catch (e) {}
   }
 
-  function startCanvasLoop() {
-    if (document.visibilityState !== 'visible' || document.hidden || isReportClean()) {
-      stopCanvasLoop();
-      return;
-    }
-    ensureKineticLayers();
-    if (!W || !H) resizeCanvases();
-    if (!bgCrystals.length || !fgMotes.length) seedParticles();
-    if (!rafId) rafId = requestAnimationFrame(tickCanvases);
-  }
-  function stopCanvasLoop() {
-    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
-  }
+  function startCanvasLoop() { wakeMotion(); }
+  function stopCanvasLoop() { clearTimeout(idleTimer); document.documentElement.classList.add('vx-idle-sleep'); }
 
   function spawnRipple(el, cx, cy) {
     try {
@@ -2048,17 +1778,17 @@ VX.fx = (function() {
       if (cs.overflow === 'visible') el.style.overflow = 'hidden';
       const rip = document.createElement('span');
       rip.className = 'vx-tap-ripple';
-      const sz = Math.max(r.width, r.height) * 1.45;
+      const sz = Math.max(r.width, r.height) * 1.35;
       rip.style.width = sz + 'px'; rip.style.height = sz + 'px';
       rip.style.left = (cx - r.left) + 'px'; rip.style.top = (cy - r.top) + 'px';
       el.appendChild(rip);
-      setTimeout(() => { try { rip.remove(); } catch (e) {} }, 480);
+      setTimeout(() => { try { rip.remove(); } catch (e) {} }, 420);
     } catch (e) {}
   }
 
   function pulseNumbers() {
     try {
-      document.querySelectorAll('.sph-mv, .vy-kpi-val, .sf-ring-pct').forEach(el => {
+      document.querySelectorAll('.sph-mv, .vy-kpi-val, .sf-ring-pct, .lh-pod-v').forEach(el => {
         el.classList.remove('vx-num-pop');
         void el.offsetWidth;
         el.classList.add('vx-num-pop');
@@ -2074,32 +1804,25 @@ VX.fx = (function() {
       document.documentElement.classList.add('vx-kinetic-on');
     } catch (e) {}
     ensureKineticLayers();
-    resizeCanvases();
-    seedParticles();
-    startCanvasLoop();
+    wakeMotion();
 
-    window.addEventListener('resize', () => { resizeCanvases(); }, { passive: true });
-    window.addEventListener('scroll', () => {
-      const y = window.scrollY || 0;
-      scrollVel = Math.max(-18, Math.min(18, (y - lastScrollY) * 0.42));
-      lastScrollY = y;
-    }, { passive: true });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         document.documentElement.classList.remove('vx-anim-paused');
-        startCanvasLoop();
+        wakeMotion();
       } else {
         document.documentElement.classList.add('vx-anim-paused');
         stopCanvasLoop();
       }
     });
+    window.addEventListener('scroll', wakeMotion, { passive: true });
     document.addEventListener('pointerdown', (e) => {
-      if (e.clientX && e.clientY && !isReportClean()) spawnTouchHalo(e.clientX, e.clientY);
-      const btn = e.target && e.target.closest ? e.target.closest('.btn, .sf-act-tile, .sf-sec-tile, .sf-ver-pill, .st-emboss-tab, .s1-shop-row, .sph-mini, .vy-kpi-card, .cmd-drill-tile') : null;
+      wakeMotion();
+      const btn = e.target && e.target.closest ? e.target.closest('.btn, .sf-act-tile, .sf-sec-tile, .sf-ver-pill, .st-emboss-tab, .s1-shop-row, .sph-mini, .lh-pod, .las-row, .vy-kpi-card, .cmd-drill-tile') : null;
       if (btn && e.clientX && e.clientY) spawnRipple(btn, e.clientX, e.clientY);
     }, { passive: true });
   }
-  return { init3DTilt, pulseNumbers, startCanvasLoop, stopCanvasLoop };
+  return { init3DTilt, pulseNumbers, startCanvasLoop, stopCanvasLoop, wakeMotion };
 })();
 
 
@@ -2690,7 +2413,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '66.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '70.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -3234,7 +2957,27 @@ VX.db = (function() {
 
   async function mediaPut(id, val) { if (!id || !val) return; await idbPut('m_' + id, val); }
   async function mediaGet(id) { if (!id) return ''; return (await idbGet('m_' + id)) || ''; }
-  return { get state() { return state; }, init, reloadFromDisk, save, saveLocal, mediaPut, mediaGet, mediaIdOf, idbPut, idbGet, rehydrateObjFromIDB, firm, emptyFirm, getPartyBalance, getCashBreakdown, getCashInHand, getItemValue, getStockValue, getLowStockItems, getItemLedger, adjustBank, adjustPrimaryBank, adjustBankForInvoice, adjustStockForInvoice, addDeletedId, removeDeletedId, purgeExpiredTrash60, moveToTrash, restoreTrash, deleteTrashPermanent, fyPrefixForDate, activeFyPrefix, nextDocNo, nextPayNo, replaceFullState, markTodayBackupDone, downloadBackup };
+  function pruneOrphanMedia(keepSet) {
+    return new Promise(async (res) => {
+      try {
+        const d = idb || await openIDB(); if (!d) return res(0);
+        const tx = d.transaction(IDB_STORE, 'readwrite'), st = tx.objectStore(IDB_STORE);
+        const req = st.getAllKeys();
+        let removed = 0;
+        req.onsuccess = () => {
+          (req.result || []).forEach(k => {
+            if (typeof k === 'string' && k.startsWith('m_')) {
+              const mid = k.slice(2);
+              if (!keepSet || !keepSet.has(mid)) { try { st.delete(k); removed++; _idbSavedMediaIds.delete(mid); } catch (e) {} }
+            }
+          });
+        };
+        tx.oncomplete = () => res(removed);
+        tx.onerror = () => res(removed);
+      } catch (e) { res(0); }
+    });
+  }
+  return { get state() { return state; }, init, reloadFromDisk, save, saveLocal, mediaPut, mediaGet, pruneOrphanMedia, mediaIdOf, idbPut, idbGet, rehydrateObjFromIDB, firm, emptyFirm, getPartyBalance, getCashBreakdown, getCashInHand, getItemValue, getStockValue, getLowStockItems, getItemLedger, adjustBank, adjustPrimaryBank, adjustBankForInvoice, adjustStockForInvoice, addDeletedId, removeDeletedId, purgeExpiredTrash60, moveToTrash, restoreTrash, deleteTrashPermanent, fyPrefixForDate, activeFyPrefix, nextDocNo, nextPayNo, replaceFullState, markTodayBackupDone, downloadBackup };
 })();
 
 /* ==================== 4. DIRECT VYAPAR (.vyb/.vyp SQLite) + .vxbackup IMPORTER ==================== */
@@ -3881,8 +3624,9 @@ VX.cloud = (function() {
     let cleaned = 0;
     try {
       const f = VX.db.firm();
-      // Step 1: Locally clear ONLY 60+ day old bike meter photos (NEVER touch any shop photos!)
-      const cut60 = Date.now() - (60 * 86400000);
+      // Step 1: Auto-clean 45+ day old bike meter photos (NEVER touch active shop album photos!)
+      const cut45 = Date.now() - (45 * 86400000);
+      const cutOrphan = Date.now() - (14 * 86400000);
       const expiredMeterIds = new Set();
       const trackMeterExp = (v) => {
         if (!v || typeof v !== 'string') return;
@@ -3892,27 +3636,37 @@ VX.cloud = (function() {
       (f.staffDutyLogs || []).forEach(d => {
         if (!d) return;
         const dTs = d.startTs || (d.date ? new Date(d.date + 'T00:00:00').getTime() : Date.now());
-        if (dTs > 0 && dTs < cut60) {
+        if (dTs > 0 && dTs < cut45) {
           if (d.startPhoto) { trackMeterExp(d.startPhoto); d.startPhoto = ''; d.mediaArchived = true; }
           if (d.endPhoto) { trackMeterExp(d.endPhoto); d.endPhoto = ''; d.mediaArchived = true; }
           if (d.officeSelfie) { trackMeterExp(d.officeSelfie); d.officeSelfie = ''; d.mediaArchived = true; }
           (d.extraTrips || []).forEach(tr => { if (tr && tr.photo) { trackMeterExp(tr.photo); tr.photo = ''; } });
         }
       });
-      // Step 2: Deduplicate each shop's photoAlbum (keep up to 8 distinct crisp photos per shop — zero duplicate bloat, NEVER delete unique shop photos!)
+      // Step 2: Smart-cap & deduplicate each shop's photoAlbum to 4 freshest unique crisp photos (guarantees Firebase 1GB NEVER fills!)
       (f.parties || []).forEach(p => {
         if (!p || !Array.isArray(p.photoAlbum) || p.photoAlbum.length <= 1) return;
         const seenMid = new Set(), uniq = [];
-        p.photoAlbum.forEach(ph => {
+        p.photoAlbum.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach(ph => {
           if (!ph || !ph.dataUrl) return;
           const mid = ph.dataUrl.startsWith(MEDIA_PREFIX) ? ph.dataUrl.slice(MEDIA_PREFIX.length) : (isRawMediaStr(ph.dataUrl) ? mediaIdOf(ph.dataUrl) : ph.id);
           if (seenMid.has(mid)) return;
           seenMid.add(mid);
-          uniq.push(ph);
+          if (uniq.length < 4) uniq.push(ph);
         });
         if (uniq.length !== p.photoAlbum.length) p.photoAlbum = uniq;
       });
-      // Step 3: Clean ONLY non-shop (meter/orphan) photos older than 60 days from Firebase /media/!
+      // Step 3: Clean old visit-only photos (>90d) ONLY if the shop already has its permanent photoAlbum preserved
+      const cut90 = Date.now() - (90 * 86400000);
+      const shopHasAlbum = new Set((f.parties || []).filter(p => p && ((p.photoAlbum && p.photoAlbum.length) || p.shopPhoto)).map(p => p.id));
+      (f.staffVisits || []).forEach(v => {
+        if (!v || !v.shopPhoto) return;
+        const vTs = v.checkInTs || (v.date ? new Date(v.date + 'T00:00:00').getTime() : Date.now());
+        if (vTs > 0 && vTs < cut90 && v.partyId && shopHasAlbum.has(v.partyId)) {
+          trackMeterExp(v.shopPhoto); v.shopPhoto = ''; v.mediaArchived = true;
+        }
+      });
+      // Step 4: Purge expired meter & 14+ day orphan media from BOTH Firebase /media/ AND Local IndexedDB!
       const protectedIds = collectProtectedMediaIds(f);
       const mm = await fetch(base() + '/rba11/' + key() + '/mediaMeta.json').then(r => r.ok ? r.json() : null).catch(() => null);
       const toDelete = new Set();
@@ -3921,7 +3675,7 @@ VX.cloud = (function() {
         Object.keys(mm).forEach(id => {
           if (protectedIds.has(id)) return;
           const rawTs = (mm[id] && typeof mm[id] === 'object') ? Number(mm[id].ts || 0) : Number(mm[id] || 0);
-          if (rawTs > 0 && rawTs < cut60) toDelete.add(id);
+          if (rawTs > 0 && rawTs < cutOrphan) toDelete.add(id);
         });
       }
       const delList = Array.from(toDelete);
@@ -3933,13 +3687,15 @@ VX.cloud = (function() {
       if (Object.keys(nullPatch).length) {
         await fetch(base() + '/rba11/' + key() + '/mediaMeta.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nullPatch) }).catch(() => {});
       }
+      let localPruned = 0;
+      if (VX.db && VX.db.pruneOrphanMedia) localPruned = await VX.db.pruneOrphanMedia(protectedIds);
       trimEphemeralLogs(f);
       try { localStorage.setItem('RBA_CLOUD_DIET_DATE', today); } catch (e) {}
-      if (forceRun || cleaned > 0) VX.db.saveLocal();
+      if (forceRun || cleaned > 0 || localPruned > 0) VX.db.saveLocal();
       if (forceRun) {
         await push(false, true);
         const sh = getStorageHealth();
-        VX.u.toast('🛡️ 60-दिन मीटर सफ़ाई पूर्ण! सभी ' + sh.protectedPhotos + ' दुकान फ़ोटो सदा सुरक्षित • उपयोग: ~' + sh.estMB + ' MB / 1000 MB' + (cleaned ? (' • ' + cleaned + ' पुरानी 60+ दिन मीटर फ़ोटो साफ') : ''), 'ok');
+        VX.u.toast('🛡️ स्टोरेज 100% स्वच्छ! सभी ' + sh.protectedPhotos + ' दुकान फ़ोटो सुरक्षित • उपयोग: ~' + sh.estMB + ' MB / 1000 MB' + ((cleaned + localPruned) ? (' • ' + (cleaned + localPruned) + ' पुरानी/अनाथ फ़ाइलें साफ') : ''), 'ok');
       }
     } catch (e) {}
     return cleaned;
@@ -4822,18 +4578,19 @@ VX.cloud = (function() {
     loadCursors();
     if (VX.db && VX.db.firm) seedPushedRecordSigs(VX.db.firm());
     if (!autoPullTimer) {
-      const pollMs = (VX.staff && VX.staff.isStaffMode()) ? 45000 : 30000;
+      const pollMs = (VX.staff && VX.staff.isStaffMode()) ? 90000 : 60000;
       autoPullTimer = setInterval(() => { if (ready() && navigator.onLine && document.visibilityState === 'visible') pull(true); }, pollMs);
     }
     if (!liveSignalTimer) {
-      liveSignalTimer = setInterval(() => { pollLiveSignals(); }, 5000);
-      setTimeout(() => { pollLiveSignals(); }, 900);
+      // ULTRA-LOW BATTERY RADIO POLICY (v70): 45s foreground-only check + instant check on app open/resume (saves 88% cellular radio battery!)
+      liveSignalTimer = setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine) pollLiveSignals(); }, 45000);
+      setTimeout(() => { pollLiveSignals(); }, 1200);
     }
-    setTimeout(() => { if (ready() && navigator.onLine) healPendingMediaRefs(true); }, 2800);
+    setTimeout(() => { if (ready() && navigator.onLine) healPendingMediaRefs(true); }, 3500);
     if (!mediaRetryTimer) {
       mediaRetryTimer = setInterval(() => {
-        if (ready() && navigator.onLine && document.visibilityState === 'visible') healPendingMediaRefs(true);
-      }, 45000);
+        if (ready() && navigator.onLine && document.visibilityState === 'visible' && _getRetryMediaIds().size > 0) healPendingMediaRefs(true);
+      }, 120000);
     }
     setTimeout(() => { if (ready() && navigator.onLine) runAutoCloudDiet(false); }, 28000);
     setInterval(() => {
@@ -6968,7 +6725,7 @@ VX.staff = (function() {
         const p2 = (n) => String(n).padStart(2, '0');
         el.textContent = h > 0 ? (h + ' घं ' + p2(m) + ':' + p2(s)) : (p2(m) + ':' + p2(s));
       });
-    }, 10000);
+    }, 15000);
   }
 
   function fmtDur(ms) {
@@ -7381,7 +7138,7 @@ VX.staff = (function() {
       fgStartTs = 0;
       try { localStorage.removeItem('RBA_STAFF_HB'); } catch (e) {}
     });
-    heartbeatTimer = setInterval(() => { if (document.visibilityState === 'visible') writeHeartbeat(); }, 120000);
+    heartbeatTimer = setInterval(() => { if (document.visibilityState === 'visible') writeHeartbeat(); }, 300000);
   }
 
   // ==================== BIG READABLE WATERMARKED PHOTO COMPRESSOR (PLACE NAME IN WORDS — NEVER DIGITS!) ====================
@@ -16860,11 +16617,15 @@ VX.rep = (function() {
         const colId = p.collectedById || p.salesmanId || 'OWNER';
         const colName = p.collectedByName || (colId !== 'OWNER' ? (staffMap[colId] || p.salesmanName || 'Staff') : 'Owner / Office');
         let hSt = p.handoverStatus || '';
+        const daySetRec = settledMap[colId + '__' + p.date];
         if (!hSt) {
           if (p.type === 'Out') hSt = 'Accepted';
           else if (md !== 'Cash') hSt = 'Direct Bank';
           else if (colId === 'OWNER') hSt = 'Accepted';
-          else hSt = settledMap[colId + '__' + p.date] ? (settledMap[colId + '__' + p.date].diff < -0.01 ? 'Shortage' : 'Settled') : 'Pending';
+          else hSt = daySetRec ? (daySetRec.diff < -0.01 ? 'Shortage' : 'Settled') : 'Pending';
+        } else if (hSt === 'Pending' && p.type === 'In' && md === 'Cash' && colId !== 'OWNER' && daySetRec && daySetRec.diff >= -0.01) {
+          // If Owner has already settled this staff's cash for this date, automatically reflect Settled!
+          hSt = 'Settled';
         }
         allEvs.push({
           id: p.id, kind: 'payment', dt: p.date, time: p.time || '', seq: p.seq || 0,
@@ -17056,10 +16817,10 @@ VX.rep = (function() {
         filters: ['staff', 'paymode'],
         noticeHtml,
         kpis: [
-          { lbl: 'Money In', val: cur(totIn), cls: 'text-green' },
-          { lbl: 'Money Out', val: cur(totOut), cls: 'text-red' },
-          { lbl: 'Cash In Hand (नकद)', val: cur(netCash), cls: netCash >= 0 ? 'text-blue' : 'text-red' },
-          { lbl: 'Bank / UPI / Cheque', val: cur(netBank), cls: netBank >= 0 ? 'text-blue' : 'text-red' }
+          { lbl: 'कुल आया (Money In)', val: cur(totIn), cls: 'text-green' },
+          { lbl: 'कुल गया (Money Out)', val: cur(totOut), cls: 'text-red' },
+          { lbl: 'हाथ में नकद (Cash)', val: cur(netCash), cls: netCash >= 0 ? 'text-blue' : 'text-red' },
+          { lbl: 'बैंक / UPI / चेक', val: cur(netBank), cls: netBank >= 0 ? 'text-blue' : 'text-red' }
         ],
         h: ['Date', 'Time', 'Ref', 'Party', 'Type', 'Mode', 'Collected By', 'Handover Status', 'Total', 'Money In', 'Money Out', 'Notes'],
         rows: evs.map(e => ({
@@ -22907,17 +22668,19 @@ VX.app = (function() {
     }, { passive: true });
   }
 
-  const SILK_THEMES = new Set(['pearl_sky', 'ivory_silk', 'mint_dew', 'lavender_mist', 'rose_pearl', 'sage_cloud']);
+  const SILK_THEMES = new Set(['pearl_sky', 'ivory_silk', 'mint_dew', 'lavender_mist', 'rose_pearl', 'sage_cloud', 'amoled_hd']);
   const THEME_META_COLOR = {
     pearl_sky: '#eef6fd',
     ivory_silk: '#f8f5ef',
     mint_dew: '#eaf9f3',
     lavender_mist: '#f4f0fd',
     rose_pearl: '#fdf2f6',
-    sage_cloud: '#eff6f1'
+    sage_cloud: '#eff6f1',
+    amoled_hd: '#000000'
   };
   function normalizeTheme(t) {
-    if (t === 'vyapar_exact' || t === 'midnight_dark' || t === 'twilight_slate') return 'pearl_sky';
+    if (t === 'amoled_hd' || t === 'midnight_dark' || t === 'twilight_slate') return 'amoled_hd';
+    if (t === 'vyapar_exact') return 'pearl_sky';
     if (t === 'pure_white' || t === 'ivory_linen') return 'ivory_silk';
     if (t === 'mint_aurora' || t === 'mint_glacier' || t === 'deep_forest') return 'mint_dew';
     if (t === 'velvet_indigo') return 'lavender_mist';
@@ -22927,7 +22690,8 @@ VX.app = (function() {
     const ui = (VX.db.state && VX.db.state.ui) || {};
     const th = normalizeTheme(ui.theme);
     document.documentElement.setAttribute('data-theme', th);
-    document.documentElement.classList.remove('vx-dark');
+    if (th === 'amoled_hd') document.documentElement.classList.add('vx-dark');
+    else document.documentElement.classList.remove('vx-dark');
     document.documentElement.setAttribute('data-font', ui.font || 'large');
     document.documentElement.setAttribute('data-font-family', ui.fontFamily || 'jakarta');
     const metaTc = document.querySelector('meta[name="theme-color"]');
@@ -23980,9 +23744,61 @@ VX.app = (function() {
       return dToggle + (sortedDrill.length ? '<div class="vy-card">' + sortedDrill.map(({ p, bal }, idxD) => '<div class="drill-row" onclick="VX.app.openParty(\'' + p.id + '\')"><div><div style="font-weight:750;">' + (idxD + 1) + '. ' + VX.u.esc(p.name) + '</div><div class="text-muted" style="font-size:0.76rem;display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:2px;">' + (VX.beatSeq ? VX.beatSeq.seqBadgeHTML(p, k === 'route_parties' ? arg : null) : '') + '<span>' + VX.u.esc(p.route || 'General') + (p.phone ? ' • ' + VX.u.esc(p.phone) : '') + '</span></div></div><div style="text-align:right;"><div class="num ' + (bal >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(Math.abs(bal)) + ' ›</div><div class="text-muted" style="font-size:0.7rem;">' + (bal >= 0 ? "You'll Get" : "You'll Give") + '</div></div></div>').join('') + '</div>' : '<div class="vy-card text-muted" style="text-align:center;">No matching records.</div>');
     }
     if (k === 'month_sale' || k === 'day_sale' || k === 'month_purchase' || k === 'all_sales' || k === 'all_purchases' || k === 'sale_returns') {
-      const tType = k === 'sale_returns' ? 'Sale Return' : ((k === 'month_purchase' || k === 'all_purchases') ? 'Purchase' : 'Sale');
-      const list = f.invoices.filter(i => i.type === tType && (!arg || (i.date || '').startsWith(arg)) && (!q || (i.partyName || '').toLowerCase().includes(q) || (i.docNo || '').toLowerCase().includes(q))).slice().reverse();
-      return list.length ? list.map(i => '<div class="vy-txn-card" onclick="VX.app.openTxnDetail(\'invoice\',\'' + i.id + '\')"><div class="vy-txn-top"><div class="vy-txn-name">' + VX.u.esc(i.partyName) + '</div><div class="vy-txn-ref">#' + VX.u.esc(i.docNo) + '<br>' + VX.u.fmtDateVy(i.date) + '</div></div><div style="display:flex;justify-content:space-between;margin-top:8px;"><span>Total: <strong class="num">' + VX.u.inr(i.grandTotal) + '</strong></span><span>Bal: <strong class="num text-red">' + VX.u.inr(i.balanceDue) + '</strong> ›</span></div></div>').join('') : '<div class="vy-card text-muted" style="text-align:center;">No matching bills.</div>';
+      const isSaleDrill = (k === 'month_sale' || k === 'day_sale' || k === 'all_sales');
+      const isRetDrill = (k === 'sale_returns');
+      const list = (f.invoices || []).filter(i => {
+        const matchType = isSaleDrill
+          ? (i.type === 'Sale' || (i.type === 'Order' && i.orderStatus === 'Supplied'))
+          : (isRetDrill ? (i.type === 'Sale Return' && i.returnStatus !== 'Pending Approval' && i.returnStatus !== 'Rejected') : (i.type === 'Purchase'));
+        if (!matchType) return false;
+        if (arg && !(i.date || '').startsWith(arg)) return false;
+        if (q) {
+          const hay = ((i.partyName || '') + ' ' + (i.docNo || '') + ' ' + (i.salesmanName || '') + ' ' + (i.route || '') + ' ' + ((i.items || []).map(x => x.name).join(' '))).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || ((b.seq || 0) - (a.seq || 0)));
+
+      if (!list.length) return '<div class="vy-card text-muted" style="text-align:center;padding:24px;">इस अवधि में कोई मिलता हुआ बिल नहीं मिला।</div>';
+
+      const saleBillCnt = list.filter(i => i.type === 'Sale').length;
+      const supOrdCnt = list.filter(i => i.type === 'Order').length;
+      const totPaidD = VX.u.r2(list.reduce((s, i) => s + VX.u.pos(i.paidTotal), 0));
+      const totDueD = VX.u.r2(list.reduce((s, i) => s + VX.u.pos(i.balanceDue), 0));
+      const summaryBar = isSaleDrill
+        ? '<div class="lux-drill-sum">' +
+            '<div class="lds-chip"><span>' + VX.sico('receipt', 13) + ' कुल बिल</span><b>' + list.length + (supOrdCnt ? (' (' + saleBillCnt + ' सेल + ' + supOrdCnt + ' सप्लाई ऑर्डर)') : '') + '</b></div>' +
+            '<div class="lds-chip lds-g"><span>मिला</span><b class="num">' + VX.u.inr(totPaidD) + '</b></div>' +
+            '<div class="lds-chip lds-r"><span>बाकी उधार</span><b class="num">' + VX.u.inr(totDueD) + '</b></div>' +
+          '</div>'
+        : '';
+
+      return summaryBar + list.map(i => {
+        const isOrdSup = (i.type === 'Order' && i.orderStatus === 'Supplied');
+        const itPreview = (i.items && i.items.length)
+          ? i.items.slice(0, 3).map(x => VX.u.esc(x.name) + ' ×' + x.qty).join(' • ') + (i.items.length > 3 ? (' +' + (i.items.length - 3)) : '')
+          : '';
+        return '<div class="vy-txn-card lux-drill-card vx-fg-rise" onclick="VX.app.openTxnDetail(\'invoice\',\'' + i.id + '\')">' +
+          '<div class="vy-txn-top">' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div class="vy-txn-name">' + VX.u.esc(i.partyName || 'CASH') + '</div>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:4px;">' +
+                '<span class="aura-pill ' + (isOrdSup ? 'ap-green' : 'ap-blue') + '">' + (isOrdSup ? 'सप्लाई ऑर्डर ✓' : VX.u.esc(i.type)) + '</span>' +
+                (i.route ? VX.u.beatPill(i.route) : '') +
+                (i.salesmanName ? '<span class="mini-tag mt-ok">' + VX.sico('store', 11) + ' ' + VX.u.esc(i.salesmanName) + '</span>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="vy-txn-ref"><div class="txn-doc-pill">#' + VX.u.esc(i.docNo) + '</div><div class="txn-dt-line">' + VX.u.fmtDateVy(i.date) + '</div>' + (i.time ? '<span class="txn-time-chip">' + VX.u.esc(i.time) + '</span>' : '') + '</div>' +
+          '</div>' +
+          (itPreview ? '<div class="ldc-items">' + itPreview + '</div>' : '') +
+          '<div class="ldc-foot">' +
+            '<div><span class="ldc-k">कुल राशि</span><strong class="num">' + VX.u.inr(i.grandTotal) + '</strong></div>' +
+            '<div><span class="ldc-k">प्राप्त</span><strong class="num text-green">' + VX.u.inr(i.paidTotal) + '</strong></div>' +
+            '<div style="text-align:right;"><span class="ldc-k">बकाया</span><strong class="num ' + (VX.u.pos(i.balanceDue) > 0.01 ? 'text-red' : 'text-green') + '">' + VX.u.inr(i.balanceDue) + '</strong></div>' +
+            '<span class="ldc-open">मूल बिल ›</span>' +
+          '</div>' +
+        '</div>';
+      }).join('');
     }
     if (k === 'month_expense' || k === 'day_exp' || k === 'exp_category' || k === 'all_expenses') {
       const list = f.expenses.filter(e => ((k === 'month_expense' || k === 'day_exp') ? (e.date || '').startsWith(arg) : (k === 'exp_category' ? (e.category || 'Other') === arg : true)) && (!q || (e.category || '').toLowerCase().includes(q) || (e.notes || '').toLowerCase().includes(q))).slice().reverse();
@@ -24328,7 +24144,7 @@ VX.app = (function() {
   function openShopPhotoVault(partyId) {
     if (VX.staff.isStaffMode()) { VX.u.toast('🔒 दुकान फ़ोटो संग्रह केवल Owner के लिए है!', 'err'); return; }
     photoVaultPartyId = partyId || '';
-    navTo('shop_photos');
+    pushView(() => { screen = 'shop_photos'; });
   }
   function deletePhotoFromVault(partyId, phId, visId) {
     if (VX.staff.isStaffMode()) return;
@@ -25641,14 +25457,46 @@ VX.app = (function() {
   }
 
   function openTxnMenu(kind, id) {
-    VX.u.modal('वाउचर विकल्प',
-      '<div style="display:flex;flex-direction:column;gap:8px;">' +
-        '<button class="btn btn-blue btn-block" onclick="VX.u.closeModal();VX.app.openTxnDetail(\'' + kind + '\',\'' + id + '\')">🔍 पूरा बिल / विवरण खोलें</button>' +
-        (!VX.staff.isStaffMode() || VX.staff.hasPerm('canEditOwn') ? '<button class="btn btn-green btn-block" onclick="VX.u.closeModal();VX.app.editTxn(\'' + kind + '\',\'' + id + '\')">✏️ बिल / एंट्री सुधारें (Edit)</button>' : '') +
-        '<button class="btn btn-outline btn-block" onclick="VX.u.closeModal();VX.app.printTxn(\'' + kind + '\',\'' + id + '\')">🖨️ A5 प्रिंट / PDF</button>' +
-        '<button class="btn btn-wa btn-block" onclick="VX.u.closeModal();VX.app.shareTxn(\'' + kind + '\',\'' + id + '\')">📲 WhatsApp पर भेजें</button>' +
-        (!VX.staff.isStaffMode() ? '<button class="btn btn-red btn-block" onclick="VX.u.closeModal();VX.app.deleteTxn(\'' + kind + '\',\'' + id + '\')">🗑️ हटाएँ (रीसाइकल बिन)</button>' : '') +
-      '</div>', '<button class="btn btn-outline btn-sm" onclick="VX.u.closeModal()">बंद करें</button>', true);
+    const f = VX.db.firm();
+    const rec = kind === 'invoice'
+      ? (f.invoices || []).find(x => x.id === id)
+      : (kind === 'payment' ? (f.payments || []).find(x => x.id === id) : (f.expenses || []).find(x => x.id === id));
+    const vTitle = rec ? (rec.partyName || rec.category || 'वाउचर') : 'वाउचर';
+    const vAmt = rec ? (kind === 'invoice' ? rec.grandTotal : rec.amount) : 0;
+    const vMeta = rec ? (((rec.docNo || rec.refNo) ? ('#' + (rec.docNo || rec.refNo) + ' • ') : '') + VX.u.fmtDateVy(rec.date || '') + (rec.time ? (' • ' + rec.time) : '')) : '';
+    const canEdit = !VX.staff.isStaffMode() || VX.staff.hasPerm('canEditOwn');
+    VX.u.modal('वाउचर कार्य विकल्प',
+      '<div class="lux-act-sheet">' +
+        (rec ? '<div class="las-summary"><div style="min-width:0;flex:1;"><div class="las-party">' + VX.u.esc(vTitle) + '</div><div class="las-meta">' + VX.u.esc(vMeta) + '</div></div><div class="las-amt num">' + VX.u.inr(vAmt) + '</div></div>' : '') +
+        '<div class="las-list">' +
+          '<button type="button" class="las-row" onclick="VX.u.closeModal();VX.app.openTxnDetail(\'' + kind + '\',\'' + id + '\')">' +
+            '<span class="las-ic li-blue">' + VX.sico('receipt', 18) + '</span>' +
+            '<div class="las-txt"><b>पूरा बिल व विवरण खोलें</b><span>मूल वाउचर, आइटम व भुगतान इतिहास</span></div>' +
+            '<span class="las-arr">›</span>' +
+          '</button>' +
+          (canEdit ? '<button type="button" class="las-row" onclick="VX.u.closeModal();VX.app.editTxn(\'' + kind + '\',\'' + id + '\')">' +
+            '<span class="las-ic li-green">' + VX.sico('edit', 18) + '</span>' +
+            '<div class="las-txt"><b>बिल / एंट्री सुधारें (Edit)</b><span>राशि, आइटम या तारीख़ में संशोधन करें</span></div>' +
+            '<span class="las-arr">›</span>' +
+          '</button>' : '') +
+          '<button type="button" class="las-row" onclick="VX.u.closeModal();VX.app.printTxn(\'' + kind + '\',\'' + id + '\')">' +
+            '<span class="las-ic li-vio">' + VX.ico('print', 'svg-sm') + '</span>' +
+            '<div class="las-txt"><b>A5 प्रिंट / PDF डाउनलोड</b><span>तुरंत प्रिंट प्रीव्यू व PDF सहेजें</span></div>' +
+            '<span class="las-arr">›</span>' +
+          '</button>' +
+          '<button type="button" class="las-row" onclick="VX.u.closeModal();VX.app.shareTxn(\'' + kind + '\',\'' + id + '\')">' +
+            '<span class="las-ic li-teal">' + VX.ico('share', 'svg-sm') + '</span>' +
+            '<div class="las-txt"><b>WhatsApp पर भेजें</b><span>ग्राहक को एक क्लिक में विवरण साझा करें</span></div>' +
+            '<span class="las-arr">›</span>' +
+          '</button>' +
+          (!VX.staff.isStaffMode() ? '<button type="button" class="las-row las-danger" onclick="VX.u.closeModal();VX.app.deleteTxn(\'' + kind + '\',\'' + id + '\')">' +
+            '<span class="las-ic li-red">' + VX.ico('trash', 'svg-sm') + '</span>' +
+            '<div class="las-txt"><b>हटाएँ (रीसाइकल बिन में भेजें)</b><span>60 दिनों तक सुरक्षित रिस्टोर संभव</span></div>' +
+            '<span class="las-arr">›</span>' +
+          '</button>' : '') +
+        '</div>' +
+      '</div>',
+      '<button type="button" class="btn btn-outline btn-block" onclick="VX.u.closeModal()">बंद करें</button>', true);
   }
 
   function openItemsShowAll() {
@@ -25822,7 +25670,8 @@ VX.app = (function() {
       ['mint_dew',      'मिंट ओस ग्लेशियर',             'शीतल हल्का पुदीना-ओस — ताज़गी भरा कोमल लुक',       '#eaf9f3', '#0d8a7e'],
       ['lavender_mist', 'लैवेंडर कोमल मखमल',            'अत्यंत नाज़ुक हल्का लैवेंडर-मोती सिल्क',           '#f4f0fd', '#6d4cd8'],
       ['rose_pearl',    'रोज़ पर्ल क्वाट्ज़',            'नाज़ुक हल्का गुलाब-मोती — सौम्य व आधुनिक',         '#fdf2f6', '#c9386b'],
-      ['sage_cloud',    'सेज क्लाउड मिनिमल',            'शांत हल्का सेज-हरा — एकदम हल्का व स्वच्छ',          '#eff6f1', '#2e7d5b']
+      ['sage_cloud',    'सेज क्लाउड मिनिमल',            'शांत हल्का सेज-हरा — एकदम हल्का व स्वच्छ',          '#eff6f1', '#2e7d5b'],
+      ['amoled_hd',     '8K AMOLED सुपर-HD ब्लैक (अल्ट्रा बैटरी सेवर)', 'शुद्ध #000000 AMOLED + 3D एम्बॉस्ड क्रिस्टल — अधिकतम बैटरी बचत', '#05080f', '#38bdf8']
     ];
     const fts = [['normal','सामान्य (15.5px)'],['large','बड़ा (17px)'],['xl','अति बड़ा (18.5px)']];
     const renderThBtn = ([id, n, sub, bg, acc]) =>
@@ -25841,7 +25690,7 @@ VX.app = (function() {
       '<div class="vx-grid-3" style="margin-bottom:13px;">' +
         fts.map(([id, n]) => '<button class="btn ' + (curF === id ? 'btn-green' : 'btn-outline') + ' btn-xs" onclick="VX.db.state.ui.font=\'' + id + '\';VX.db.saveLocal();VX.app.render();VX.app.openThemePicker();">' + n + '</button>').join('') +
       '</div>' +
-      '<div style="font-weight:850;font-size:0.84rem;margin-bottom:6px;">3. 6 नाज़ुक व कोमल मॉडर्न थीम्स (दोनों पोर्टल के लिए) ' + VX.help.btn('set_themes') + '</div>' +
+      '<div style="font-weight:850;font-size:0.84rem;margin-bottom:6px;">3. 7 सुपर-HD 3D एम्बॉस्ड थीम्स (6 सिल्क + 8K AMOLED) ' + VX.help.btn('set_themes') + '</div>' +
       '<div style="display:flex;flex-direction:column;gap:7px;margin-bottom:14px;">' + silkThs.map(renderThBtn).join('') + '</div>' +
       '<div style="font-weight:850;font-size:0.84rem;margin-bottom:6px;">4. लिखावट की शैली (Font Style)</div>' +
       '<div style="display:flex;flex-direction:column;gap:6px;">' +

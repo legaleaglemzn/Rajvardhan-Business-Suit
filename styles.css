@@ -9218,3 +9218,323 @@ html[data-theme="sage_cloud"] {
   font-size: 0.88rem !important;
   font-weight: 900 !important;
 }
+
+
+/* =========================================================================
+   v70.0.0 — 8K SUPER-HD 3D SCULPTED EMBOSS + TRUE AMOLED HD THEME +
+   ZERO-BATTERY IDLE-SLEEP ENGINE + DAY BOOK / VOUCHER / DRILL PERFECTION
+   ========================================================================= */
+
+/* 1. ZERO-BATTERY IDLE-SLEEP & BACKGROUND PAUSE (0.00% CPU/GPU WHEN IDLE OR SCREEN OFF!) */
+html.vx-idle-sleep *,
+html.vx-idle-sleep *::before,
+html.vx-idle-sleep *::after,
+html.vx-anim-paused *,
+html.vx-anim-paused *::before,
+html.vx-anim-paused *::after {
+  animation-play-state: paused !important;
+}
+.vx-bg-canvas, .vx-fg-canvas { display: none !important; }
+.vx-bg-orbs .orb-1, .vx-bg-orbs .orb-2 {
+  filter: none !important;
+  opacity: 0.36 !important;
+  will-change: transform;
+}
+
+/* 2. TRUE 8K SCULPTED 3D EMBOSS DEPTH ACROSS EVERY PAGE (BOTH SALESMAN + OWNER!) */
+.vy-card,
+.vy-txn-card,
+.vy-item-card,
+.vy-kpi-card,
+.cmd-staff-card,
+.rep-staff-card,
+.deep-sec-card,
+.day-stat-card,
+.s1-list-card,
+.s2-card,
+.st-step-card,
+.shop-inside-frame,
+.lux-focus-card,
+.lux-pend-card,
+.aura-step-card,
+.aura-subnav,
+.aura-phase-track,
+.mn-acc-card,
+.mn-set-card,
+.rep-cat-card,
+.pv-shop-card,
+.pv-photo-tile,
+.db-staff-card,
+.db-entry-card {
+  border-radius: 20px !important;
+  border: 1.25px solid rgba(255, 255, 255, 0.96) !important;
+  box-shadow:
+    0 14px 30px -14px rgba(11, 36, 77, 0.20),
+    0 4px 0 0 rgba(178, 202, 230, 0.56),
+    inset 0 2px 0 rgba(255, 255, 255, 1),
+    inset 0 -1.5px 0 rgba(148, 163, 184, 0.20) !important;
+}
+
+/* Tactile 3D Embossed Push Depth on Primary Tiles, Pills & Buttons */
+.lux-hero-card,
+.sf-beat-card,
+.cmd-hero-bar,
+.gst-hero,
+.staff-hero {
+  border-radius: 24px !important;
+  box-shadow:
+    0 20px 40px -16px rgba(11, 36, 77, 0.48),
+    0 5px 0 0 rgba(7, 23, 52, 0.34),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.18) !important;
+}
+.lh-pod,
+.sf-ver-pill,
+.sf-sec-tile,
+.sf-shop-item,
+.lux-pt,
+.lux-beat-pill {
+  box-shadow:
+    0 3px 0 0 rgba(15, 37, 87, 0.14),
+    0 8px 18px -10px rgba(15, 37, 87, 0.16),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.72) !important;
+}
+.lh-pod {
+  box-shadow:
+    0 3px 0 0 rgba(0, 0, 0, 0.22),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32) !important;
+}
+.lux-royal-cta,
+.btn-blue,
+.btn-green,
+.btn-red,
+.btn-wa {
+  box-shadow:
+    0 4px 0 0 rgba(11, 36, 77, 0.28),
+    0 12px 24px -8px rgba(11, 36, 77, 0.34),
+    inset 0 1.8px 0 rgba(255, 255, 255, 0.42) !important;
+}
+.lux-royal-cta:active,
+.btn-blue:active,
+.btn-green:active,
+.btn-red:active,
+.btn-wa:active {
+  transform: translateY(2.5px) scale(0.98) !important;
+  box-shadow: 0 1px 0 0 rgba(11, 36, 77, 0.28) !important;
+}
+
+/* 3. MODERN 8K 3D VOUCHER ACTION SHEET (FIXES SCREENSHOT 1 — 78182.jpg!) */
+.lux-act-sheet { display: flex; flex-direction: column; gap: 10px; }
+.las-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 13px; border-radius: 16px;
+  background: var(--lux-hero); color: #ffffff;
+  box-shadow: 0 10px 22px -10px rgba(11, 36, 77, 0.44), inset 0 1.5px 0 rgba(255, 255, 255, 0.28);
+}
+.las-party { font-size: 0.96rem; font-weight: 900; color: #ffffff; line-height: 1.2; word-break: break-word; }
+.las-meta  { font-size: 0.72rem; font-weight: 700; color: rgba(226, 242, 255, 0.86); margin-top: 2px; }
+.las-amt   { font-size: 1.06rem; font-weight: 950; color: #ffffff; white-space: nowrap; flex-shrink: 0; }
+.las-list  { display: flex; flex-direction: column; gap: 7px; }
+.las-row {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  padding: 11px 12px; border-radius: 15px; cursor: pointer; font-family: inherit; text-align: left;
+  background: var(--surface); border: 1.2px solid var(--border-strong); color: var(--text);
+  box-shadow: 0 3px 0 0 rgba(186, 208, 232, 0.46), 0 6px 14px -8px rgba(15, 37, 87, 0.12), inset 0 1.5px 0 #ffffff;
+  transition: transform 0.10s ease, border-color 0.14s ease;
+}
+.las-row:active { transform: translateY(1.5px) scale(0.98); border-color: var(--blue); }
+.las-row.las-danger { border-color: var(--red-border); background: var(--red-soft); }
+.las-ic {
+  width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.las-ic.li-blue  { background: #e6f1ff; color: #165dc2; border: 1px solid #bcd7fb; }
+.las-ic.li-green { background: #e4faf0; color: #0a7a53; border: 1px solid #9de2c5; }
+.las-ic.li-vio   { background: #f1ecff; color: #5f3dc4; border: 1px solid #cfc2fa; }
+.las-ic.li-teal  { background: #e4faf6; color: #0a7a6e; border: 1px solid #9de2da; }
+.las-ic.li-red   { background: #ffe4ea; color: #c82346; border: 1px solid #f7b6c5; }
+.las-txt { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.las-txt b { font-size: 0.88rem; font-weight: 900; color: var(--text); }
+.las-row.las-danger .las-txt b { color: var(--red); }
+.las-txt span { font-size: 0.70rem; font-weight: 650; color: var(--text-muted); }
+.las-arr { font-size: 1.2rem; font-weight: 900; color: var(--text-soft); flex-shrink: 0; }
+
+/* 4. INTERACTIVE ROOT-CAUSE SALES DRILL CARDS (FIXES SCREENSHOT 2 — 78181.jpg!) */
+.lux-drill-sum {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px;
+  margin-bottom: 11px;
+}
+.lds-chip {
+  padding: 8px 7px; border-radius: 13px; text-align: center;
+  background: var(--surface); border: 1.2px solid var(--border-strong);
+  box-shadow: 0 2.5px 0 0 rgba(186, 208, 232, 0.44);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.lds-chip span { font-size: 0.66rem; font-weight: 800; color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
+.lds-chip b    { font-size: 0.78rem; font-weight: 950; color: var(--text); }
+.lds-chip.lds-g b { color: var(--green); }
+.lds-chip.lds-r b { color: var(--red); }
+.lux-drill-card { padding: 13px 13px !important; }
+.ldc-items {
+  margin-top: 8px; padding: 6px 9px; border-radius: 10px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  font-size: 0.74rem; font-weight: 700; color: var(--text-muted);
+}
+.ldc-foot {
+  display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 6px; align-items: center;
+  margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--border-strong);
+}
+.ldc-k { display: block; font-size: 0.65rem; font-weight: 750; color: var(--text-muted); }
+.ldc-foot strong { font-size: 0.82rem; font-weight: 950; white-space: nowrap; }
+.ldc-open {
+  padding: 4px 9px; border-radius: 99px; font-size: 0.70rem; font-weight: 900;
+  background: var(--blue-soft); color: var(--blue-deep); border: 1px solid var(--blue-border);
+  white-space: nowrap;
+}
+
+/* 5. ZERO-CLIPPING DAY BOOK STAFF CARDS (FIXES SCREENSHOT 3 — 78180.jpg!) */
+.db-staff-strip {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 9px !important;
+}
+.db-staff-card {
+  padding: 12px 13px !important;
+}
+.dbsc-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px 12px !important;
+  font-size: 0.76rem !important;
+}
+.dbsc-grid div {
+  padding: 5px 8px; border-radius: 9px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  min-width: 0;
+}
+.dbsc-grid span { white-space: nowrap; }
+.dbsc-grid b { font-size: 0.80rem; overflow: hidden; text-overflow: ellipsis; }
+
+/* 6. TRUE 8K AMOLED SUPER-HD BLACK THEME (`data-theme="amoled_hd"` — ZERO PIXEL BATTERY + RAZOR 3D EMBOSS!) */
+html[data-theme="amoled_hd"] {
+  --bg: #000000;
+  --bg-grad: #000000;
+  --surface: #0b101b;
+  --surface-card: linear-gradient(162deg, #101726 0%, #090e18 100%);
+  --surface-2: #121a2b;
+  --surface-3: #1b263d;
+  --topbar-bg: rgba(5, 8, 15, 0.96);
+  --dock-bg: rgba(5, 8, 15, 0.98);
+  --topbar-text: #f8fafc;
+  --text: #f8fafc;
+  --text-muted: #b8c7de;
+  --text-soft: #8598b5;
+  --border: rgba(96, 165, 250, 0.22);
+  --border-strong: rgba(96, 165, 250, 0.36);
+  --blue: #38bdf8;
+  --blue-deep: #7dd3fc;
+  --blue-soft: rgba(56, 189, 248, 0.16);
+  --blue-border: rgba(56, 189, 248, 0.45);
+  --green: #34d399;
+  --green-soft: rgba(16, 185, 129, 0.18);
+  --green-border: rgba(52, 211, 153, 0.45);
+  --red: #fb7185;
+  --red-soft: rgba(244, 63, 94, 0.20);
+  --red-border: rgba(251, 113, 133, 0.50);
+  --hero-grad: linear-gradient(135deg, #071936 0%, #0c2e54 54%, #063d3f 100%);
+  --hero-border: rgba(56, 189, 248, 0.48);
+  --hero-ink: #f8fafc;
+  --lux-hero: linear-gradient(135deg, #061630 0%, #0d3261 52%, #064e4b 100%);
+  --lux-hero-shadow: 0 18px 38px -12px rgba(56, 189, 248, 0.22);
+  --lux-cta: linear-gradient(135deg, #0284c7 0%, #059669 100%);
+  --lux-cta-shadow: 0 10px 24px -6px rgba(14, 165, 233, 0.44);
+  --lux-accent-soft: rgba(56, 189, 248, 0.16);
+}
+html[data-theme="amoled_hd"] body {
+  background: #000000 !important;
+  color: #f8fafc !important;
+}
+html[data-theme="amoled_hd"] .vx-bg-orbs {
+  background: #000000 !important;
+}
+html[data-theme="amoled_hd"] .vx-bg-orbs .orb-1,
+html[data-theme="amoled_hd"] .vx-bg-orbs .orb-2 {
+  opacity: 0.20 !important;
+}
+html[data-theme="amoled_hd"] .vy-card,
+html[data-theme="amoled_hd"] .vy-txn-card,
+html[data-theme="amoled_hd"] .vy-item-card,
+html[data-theme="amoled_hd"] .vy-kpi-card,
+html[data-theme="amoled_hd"] .cmd-staff-card,
+html[data-theme="amoled_hd"] .rep-staff-card,
+html[data-theme="amoled_hd"] .deep-sec-card,
+html[data-theme="amoled_hd"] .s1-list-card,
+html[data-theme="amoled_hd"] .s2-card,
+html[data-theme="amoled_hd"] .st-step-card,
+html[data-theme="amoled_hd"] .shop-inside-frame,
+html[data-theme="amoled_hd"] .lux-focus-card,
+html[data-theme="amoled_hd"] .lux-pend-card,
+html[data-theme="amoled_hd"] .aura-step-card,
+html[data-theme="amoled_hd"] .aura-subnav,
+html[data-theme="amoled_hd"] .aura-phase-track,
+html[data-theme="amoled_hd"] .mn-acc-card,
+html[data-theme="amoled_hd"] .mn-set-card,
+html[data-theme="amoled_hd"] .rep-cat-card,
+html[data-theme="amoled_hd"] .pv-shop-card,
+html[data-theme="amoled_hd"] .pv-photo-tile,
+html[data-theme="amoled_hd"] .db-staff-card,
+html[data-theme="amoled_hd"] .db-entry-card,
+html[data-theme="amoled_hd"] .las-row {
+  background: linear-gradient(162deg, #101829 0%, #090e19 100%) !important;
+  border: 1.25px solid rgba(56, 189, 248, 0.30) !important;
+  color: #f8fafc !important;
+  box-shadow:
+    0 14px 32px -10px rgba(0, 0, 0, 0.90),
+    0 4px 0 0 rgba(2, 6, 16, 0.95),
+    inset 0 1.5px 0 rgba(125, 211, 252, 0.22),
+    inset 0 -1.5px 0 rgba(0, 0, 0, 0.65) !important;
+}
+html[data-theme="amoled_hd"] .lux-lock-capsule,
+html[data-theme="amoled_hd"] .lux-done-pill,
+html[data-theme="amoled_hd"] .lux-home-seg,
+html[data-theme="amoled_hd"] .lux-sort-bar,
+html[data-theme="amoled_hd"] .sf-silk-ribbon,
+html[data-theme="amoled_hd"] .sf-shop-identity,
+html[data-theme="amoled_hd"] .sf-ver-pill,
+html[data-theme="amoled_hd"] .sf-sec-tile,
+html[data-theme="amoled_hd"] .sf-shop-item,
+html[data-theme="amoled_hd"] .aura-seg-2,
+html[data-theme="amoled_hd"] .vy-bottom-nav,
+html[data-theme="amoled_hd"] .vy-topbar,
+html[data-theme="amoled_hd"] .vy-subbar {
+  background: #090e18 !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+  color: #f8fafc !important;
+}
+html[data-theme="amoled_hd"] .sf-sr-txt,
+html[data-theme="amoled_hd"] .sf-shop-title,
+html[data-theme="amoled_hd"] .sf-vp-v,
+html[data-theme="amoled_hd"] .las-txt b,
+html[data-theme="amoled_hd"] .lfc-title,
+html[data-theme="amoled_hd"] .ldp-txt b,
+html[data-theme="amoled_hd"] .lux-ph-t {
+  color: #f8fafc !important;
+}
+html[data-theme="amoled_hd"] .sf-sr-pill,
+html[data-theme="amoled_hd"] .lux-ghost-btn,
+html[data-theme="amoled_hd"] .aura-mini-pill,
+html[data-theme="amoled_hd"] .sf-seg-btn.active {
+  background: #131f33 !important;
+  color: #7dd3fc !important;
+  border-color: rgba(56, 189, 248, 0.42) !important;
+}
+html[data-theme="amoled_hd"] .vy-modal {
+  background: #090e18 !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.42) !important;
+  color: #f8fafc !important;
+}
+html[data-theme="amoled_hd"] .vy-modal-hdr,
+html[data-theme="amoled_hd"] .vy-modal-ftr {
+  background: #0e1626 !important;
+  border-color: rgba(56, 189, 248, 0.24) !important;
+}
