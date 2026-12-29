@@ -7319,9 +7319,13 @@ html[data-theme="sage_cloud"] {
 
 /* 2. Global Spatial Breathing Room & Crisp Card Hierarchy (Owner + Salesman) */
 .vy-content {
-  padding: 13px 13px 94px !important;
-  max-width: 760px;
-  margin: 0 auto;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 12px 12px calc(138px + env(safe-area-inset-bottom, 0px)) !important;
+  overflow-x: clip !important;
 }
 .vy-card,
 .vy-txn-card,
@@ -7410,8 +7414,13 @@ html[data-theme="sage_cloud"] {
 }
 .vy-bnav-btn.active .bnav-ico-wrap {
   background: var(--blue-soft) !important;
-  border-radius: 12px !important;
-  padding: 4px 12px !important;
+  color: var(--blue) !important;
+  border: 1.2px solid var(--blue-border) !important;
+  border-radius: 11px !important;
+  width: 38px !important;
+  height: 25px !important;
+  padding: 0 !important;
+  transform: none !important;
 }
 
 /* 6. Clean Pills, Chips, Search Box & Drill Rows */
@@ -7543,4 +7552,114 @@ html[data-theme="sage_cloud"] {
 .vy-ql-item {
   border-radius: 13px !important;
   padding: 8px 4px !important;
+}
+
+
+/* =========================================================================
+   v66.0.1 — IRONCLAD SINGLE-SCREEN MOBILE VIEWPORT LOCK (OWNER + SALESMAN)
+   ZERO HORIZONTAL OVERFLOW ON ANY PHONE (320px - 480px) AT ANY FONT SIZE!
+   ========================================================================= */
+html, body {
+  width: 100% !important;
+  max-width: 100vw !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+}
+*, *::before, *::after {
+  box-sizing: border-box !important;
+}
+.vy-app {
+  width: 100% !important;
+  max-width: 780px !important;
+  min-width: 0 !important;
+  overflow-x: clip !important;
+}
+.vy-topbar, .vy-subbar, .vy-pill-strip, .st-emboss-dock, .staff-banner-mode, .vy-bottom-nav {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+.vy-content > * {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+/* Guarantee every grid container & child shrinks cleanly inside mobile width */
+.vx-grid-2, .vx-grid-3, .vx-grid-4, .vx-grid-auto-2,
+.cmd-team-grid, .cmd-drill-grid, .v64-st-tabs, .v64-home-pulse,
+.v65-kpi-6, .v65-stat-subtabs, .v65-gp-grid, .v66-sum-th-bar,
+.mn-quick-4, .mn-sub-grid, .vy-qlinks, .vy-grid-2,
+.st-emboss-grid-4, .st-emboss-grid-6, .st-phase-bar,
+.sph-mini-grid, .sti-grid, .s3-act-grid3, .rep-kpi-grid, .phc-mini-grid {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+.vx-grid-2 > *, .vx-grid-3 > *, .vx-grid-4 > *, .vx-grid-auto-2 > *,
+.cmd-team-grid > *, .cmd-drill-grid > *, .v64-st-tabs > *, .v64-home-pulse > *,
+.v65-kpi-6 > *, .v65-stat-subtabs > *, .v65-gp-grid > *, .v66-sum-th-bar > *,
+.mn-quick-4 > *, .mn-sub-grid > *, .vy-qlinks > *, .vy-grid-2 > *,
+.st-emboss-grid-4 > *, .st-emboss-grid-6 > *, .st-phase-bar > *,
+.sph-mini-grid > *, .sti-grid > *, .s3-act-grid3 > *, .rep-kpi-grid > *, .phc-mini-grid > * {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+/* Keep 3-button hero bar & 5-slot date bar crisp on narrow phones even in Large/XL font */
+.vx-grid-3 > .btn, .vx-grid-3 > a.btn {
+  padding: 7px 4px !important;
+  font-size: 0.76rem !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.cmd-date-nav {
+  display: grid !important;
+  grid-template-columns: 32px auto auto minmax(0, 1fr) 32px !important;
+  gap: 5px !important;
+  padding: 7px 7px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+.cmd-date-nav .cmd-nav-arr {
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 34px !important;
+  padding: 0 !important;
+}
+.cmd-date-nav .vy-chip {
+  height: 34px !important;
+  padding: 0 8px !important;
+  font-size: 0.76rem !important;
+  white-space: nowrap !important;
+}
+.cmd-date-nav .cmd-date-in {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 3px 5px !important;
+  font-size: 0.75rem !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+/* Ensure story ribbon scrolls strictly INSIDE its card, never expanding the page */
+.cmd-story-ribbon {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+/* Menu quick 4 tiles & accordion headers never clip on right edge */
+.mn-quick-4 { gap: 6px !important; }
+.mn-q-tile { padding: 9px 4px !important; min-width: 0 !important; }
+.mn-acc-hdr { width: 100% !important; max-width: 100% !important; }
+.mn-acc-l { min-width: 0 !important; flex: 1 !important; overflow: hidden !important; }
+.mn-acc-r { flex-shrink: 0 !important; }
+.mn-acc-t, .mn-acc-s { overflow-wrap: break-word !important; word-break: break-word !important; }
+
+/* Bottom nav active icon crisp contrast in all 6 themes */
+.vy-bnav-btn.active .bnav-ico-wrap svg {
+  stroke: currentColor !important;
 }
