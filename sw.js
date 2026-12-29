@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rajvardhan-biz-v70.0.0';
+const CACHE_NAME = 'rajvardhan-biz-v71.0.0';
 const CORE = [
   './',
   './index.html',
