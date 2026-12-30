@@ -10432,3 +10432,95 @@ html[data-theme="amoled_hd"].vx-kinetic-on:not(.vx-anim-off):not(.vx-report-clea
   background: var(--blue-soft); border: 1.3px solid var(--blue-border);
   font-size: 0.78rem; font-weight: 800; color: var(--blue-deep);
 }
+
+
+/* =========================================================================
+   v74.3.0 — 2x2 DIRECTIVES TABS (ZERO OVERFLOW), BATTERY AUDIT BAR & PILLS
+   ========================================================================= */
+.v74-dir-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 11px;
+  width: 100%;
+}
+.v74-dt-btn {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  border: 1.4px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 850;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
+  word-break: break-word;
+  cursor: pointer;
+}
+.v74-dt-btn.active {
+  background: linear-gradient(135deg, #c9386b 0%, #e11d48 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 5px 14px -6px rgba(201, 56, 107, 0.55);
+}
+.v74-dir-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: stretch;
+  margin-top: 7px;
+}
+
+/* Step-by-Step Battery Audit Bar & Pills */
+.v74-bat-bar {
+  padding: 9px 11px;
+  border-radius: 13px;
+  margin: 8px 0;
+  cursor: pointer;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-2);
+}
+.v74-bat-bar.crit {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  border-left: 5px solid #dc2626;
+  color: #9f1239;
+}
+.v74-bat-bar.warn {
+  background: var(--amber-soft);
+  border-color: #f59e0b;
+  border-left: 5px solid #d97706;
+  color: #92400e;
+}
+.v74-bat-bar.ok {
+  background: var(--green-soft);
+  border-color: var(--green-border);
+  border-left: 5px solid #059669;
+  color: #065f46;
+}
+.vx-dark .v74-bat-bar.crit { color: #fecdd3; }
+.vx-dark .v74-bat-bar.warn { color: #fde68a; }
+.vx-dark .v74-bat-bar.ok   { color: #a7f3d0; }
+
+.v74-bat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 0.70rem;
+  font-weight: 900;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.v74-bat-ok   { background: #dcfce7; color: #065f46; border-color: #86efac; }
+.v74-bat-low  { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.v74-bat-crit { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+.v74-bat-drop { background: var(--surface); color: var(--text-muted); border-color: var(--border-strong); }
+.vx-dark .v74-bat-ok   { background: rgba(16,185,129,0.22); color: #6ee7b7; }
+.vx-dark .v74-bat-low  { background: rgba(245,158,11,0.24); color: #fde68a; }
+.vx-dark .v74-bat-crit { background: rgba(220,38,38,0.28); color: #fecdd3; }

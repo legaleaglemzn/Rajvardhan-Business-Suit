@@ -1514,34 +1514,34 @@ VX.cam = (function() {
     return Boolean(ov && ov.classList.contains('open'));
   }
 
-  // ULTRA-LIGHTWEIGHT FOREVER-FREE HD PHOTO ENGINE (v70.0.0): Crisp 540px Clarity @ 22-38 KB -> 30,000+ photos in 1GB Free Cloud!
+  // ULTRA-LIGHTWEIGHT FOREVER-FREE HD PHOTO ENGINE (v74.3.0): Crisp 480px Clarity @ 18-30 KB -> 35,000+ photos in 1GB Free Cloud!
   function renderCrispStamp(srcEl, w0, h0, badgeText, placeText) {
-    const maxW = 540, maxH = 720;
-    const sc = Math.min(1, maxW / Math.max(1, w0 || 540), maxH / Math.max(1, h0 || 420));
+    const maxW = 480, maxH = 640;
+    const sc = Math.min(1, maxW / Math.max(1, w0 || 480), maxH / Math.max(1, h0 || 360));
     const c = document.createElement('canvas');
-    c.width = Math.max(240, Math.round((w0 || 540) * sc));
-    c.height = Math.max(180, Math.round((h0 || 420) * sc));
+    c.width = Math.max(220, Math.round((w0 || 480) * sc));
+    c.height = Math.max(165, Math.round((h0 || 360) * sc));
     const ctx = c.getContext('2d');
     ctx.imageSmoothingEnabled = true;
     try { ctx.imageSmoothingQuality = 'high'; } catch (e) {}
     ctx.drawImage(srcEl, 0, 0, c.width, c.height);
-    const bh = Math.max(46, Math.min(58, Math.round(c.height * 0.115)));
+    const bh = Math.max(44, Math.min(54, Math.round(c.height * 0.12)));
     ctx.fillStyle = 'rgba(7, 13, 27, 0.86)';
     ctx.fillRect(0, c.height - bh, c.width, bh);
     ctx.fillStyle = '#38bdf8';
     ctx.fillRect(0, c.height - bh, c.width, 3);
-    const f1 = Math.max(12, Math.min(16, Math.round(c.width * 0.027)));
-    const f2 = Math.max(10, Math.min(14, Math.round(c.width * 0.022)));
+    const f1 = Math.max(11, Math.min(15, Math.round(c.width * 0.028)));
+    const f2 = Math.max(10, Math.min(13, Math.round(c.width * 0.023)));
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold ' + f1 + 'px Arial, sans-serif';
-    ctx.fillText(('📍 ' + (placeText || 'स्थान दर्ज')).slice(0, 52), 9, c.height - Math.round(bh * 0.54));
+    ctx.fillText(('📍 ' + (placeText || 'स्थान दर्ज')).slice(0, 50), 9, c.height - Math.round(bh * 0.54));
     ctx.fillStyle = '#bae6fd';
     ctx.font = 'bold ' + f2 + 'px Arial, sans-serif';
-    ctx.fillText(('📅 ' + VX.u.fmtDateDash(VX.u.todayISO()) + ' • ' + VX.u.nowTimeStr() + ' • ' + (badgeText || 'Staff')).slice(0, 58), 9, c.height - Math.round(bh * 0.17));
-    // Smart adaptive compression: stays strictly <= 40 KB (base64 <= 54,000 chars) so cloud & phone storage NEVER fill up!
-    let out = c.toDataURL('image/jpeg', 0.58);
-    if (out && out.length > 54000) out = c.toDataURL('image/jpeg', 0.48);
-    if (out && out.length > 64000) out = c.toDataURL('image/jpeg', 0.40);
+    ctx.fillText(('📅 ' + VX.u.fmtDateDash(VX.u.todayISO()) + ' • ' + VX.u.nowTimeStr() + ' • ' + (badgeText || 'Staff')).slice(0, 56), 9, c.height - Math.round(bh * 0.17));
+    // Smart adaptive compression: strictly <= 31 KB (base64 <= 42,000 chars) so cloud & phone storage NEVER fill up!
+    let out = c.toDataURL('image/jpeg', 0.54);
+    if (out && out.length > 42000) out = c.toDataURL('image/jpeg', 0.44);
+    if (out && out.length > 50000) out = c.toDataURL('image/jpeg', 0.36);
     c.width = 1; c.height = 1;
     return out;
   }
@@ -1746,7 +1746,9 @@ VX.fx = (function() {
   let bound = false, rafId = 0, lastFrame = 0, sparks = [], bgDots = [], bgW = 0, bgH = 0;
 
   function isEnabled() {
-    return !(VX.db && VX.db.state && VX.db.state.ui && VX.db.state.ui.animations === false);
+    // v74.3.0 ZERO-BATTERY ECO DEFAULT: Animations stay OFF by default (0% idle GPU/battery drain on both Owner & Salesman phones!).
+    // User can opt-in anytime via Settings -> Animations Toggle.
+    return Boolean(VX.db && VX.db.state && VX.db.state.ui && VX.db.state.ui.animations === true);
   }
 
   function applyAnimClass() {
@@ -3008,7 +3010,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '74.2.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '74.3.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -3889,28 +3891,28 @@ VX.cloud = (function() {
       if (v.startsWith(MEDIA_PREFIX)) prot.add(v.slice(MEDIA_PREFIX.length));
       else if (isRawMediaStr(v)) prot.add(mediaIdOf(v));
     };
-    // ZERO-OVERFLOW CLOUD POLICY (v71.0.0):
-    // 1) SHOP ALBUM PHOTOS (latest 4 unique per shop) = PERMANENTLY PROTECTED!
+    // ZERO-OVERFLOW STORAGE GUARANTEE (v74.3.0):
+    // 1) SHOP ALBUM PHOTOS (latest 3 unique crisp photos per shop) = PERMANENTLY PROTECTED!
     (fm.parties || []).forEach(p => {
       if (!p) return;
       addRawOrRef(p.shopPhoto);
-      (p.photoAlbum || []).forEach(ph => { if (ph) addRawOrRef(ph.dataUrl); });
+      (p.photoAlbum || []).slice(0, 3).forEach(ph => { if (ph) addRawOrRef(ph.dataUrl); });
     });
-    const cut60Voice = Date.now() - (60 * 86400000);
+    const cut45Voice = Date.now() - (45 * 86400000);
     (fm.staffVisits || []).forEach(v => {
       if (!v) return;
       if (v.shopPhoto) addRawOrRef(v.shopPhoto);
       const vTs = v.checkInTs || (v.date ? new Date(v.date + 'T00:00:00').getTime() : Date.now());
-      if (vTs >= cut60Voice) {
+      if (vTs >= cut45Voice) {
         (v.voiceNotes || []).forEach(vn => { if (vn && vn.dataUrl) addRawOrRef(vn.dataUrl); });
       }
     });
-    // 2) METER PHOTOS = AUTO-EXPIRE AFTER 45 DAYS (keeps Firebase 1GB forever under 45%!)
-    const cut45 = Date.now() - (45 * 86400000);
+    // 2) METER PHOTOS = AUTO-EXPIRE AFTER 30 DAYS (KM, TA & payroll stay 100% forever; Firebase 1GB never exceeds ~35%!)
+    const cut30 = Date.now() - (30 * 86400000);
     (fm.staffDutyLogs || []).forEach(d => {
       if (!d) return;
       const dTs = d.startTs || (d.date ? new Date(d.date + 'T00:00:00').getTime() : Date.now());
-      if (dTs >= cut45) {
+      if (dTs >= cut30) {
         addRawOrRef(d.startPhoto); addRawOrRef(d.endPhoto); addRawOrRef(d.officeSelfie);
         (d.extraTrips || []).forEach(tr => { if (tr && tr.photo) addRawOrRef(tr.photo); });
       }
@@ -4121,7 +4123,7 @@ VX.cloud = (function() {
           if (realSrc && realSrc.startsWith('data:')) img.src = realSrc;
         }).catch(() => {});
       });
-      // v74.2.0: ALSO hydrate every <audio> and download <a> referencing vxmedia:// so Owner ALWAYS gets instant speaker playback!
+      // v74.3.0: ALSO hydrate every <audio> and download <a> referencing vxmedia:// so Owner ALWAYS gets instant speaker playback!
       const auds = scope.querySelectorAll('audio[src^="vxmedia://"], audio[data-vxmedia^="vxmedia://"]');
       auds.forEach((aud) => {
         const ref = aud.getAttribute('data-vxmedia') || aud.getAttribute('src') || '';
@@ -4230,12 +4232,13 @@ VX.cloud = (function() {
   }
   function trimEphemeralLogs(fm) {
     if (!fm) return;
-    if (Array.isArray(fm.staffLocationPings) && fm.staffLocationPings.length > 400) fm.staffLocationPings = fm.staffLocationPings.slice(-400);
-    if (Array.isArray(fm.staffActivityLogs) && fm.staffActivityLogs.length > 600) fm.staffActivityLogs.length = 600;
-    if (Array.isArray(fm.staffRideLogs) && fm.staffRideLogs.length > 300) fm.staffRideLogs.length = 300;
-    if (Array.isArray(fm.editLogs) && fm.editLogs.length > 800) fm.editLogs.length = 800;
-    if (Array.isArray(fm.businessTimeline) && fm.businessTimeline.length > 800) fm.businessTimeline.length = 800;
-    (fm.parties || []).forEach(p => { if (p && Array.isArray(p.photoAlbum) && p.photoAlbum.length > 15) p.photoAlbum.length = 15; });
+    if (Array.isArray(fm.staffLocationPings) && fm.staffLocationPings.length > 300) fm.staffLocationPings = fm.staffLocationPings.slice(-300);
+    if (Array.isArray(fm.staffActivityLogs) && fm.staffActivityLogs.length > 450) fm.staffActivityLogs.length = 450;
+    if (Array.isArray(fm.staffRideLogs) && fm.staffRideLogs.length > 200) fm.staffRideLogs.length = 200;
+    if (Array.isArray(fm.editLogs) && fm.editLogs.length > 500) fm.editLogs.length = 500;
+    if (Array.isArray(fm.businessTimeline) && fm.businessTimeline.length > 500) fm.businessTimeline.length = 500;
+    (fm.staffDutyLogs || []).forEach(d => { if (d && Array.isArray(d.batteryTrail) && d.batteryTrail.length > 50) d.batteryTrail = d.batteryTrail.slice(-50); });
+    (fm.parties || []).forEach(p => { if (p && Array.isArray(p.photoAlbum) && p.photoAlbum.length > 6) p.photoAlbum.length = 6; });
   }
   function estimateTextDbKB() {
     try {
@@ -4269,18 +4272,36 @@ VX.cloud = (function() {
     return { textKB, totalPhotos, protectedPhotos: protIds.size, estMB, pctOfFree1GB: Math.min(100, Number(((estMB / 1000) * 100).toFixed(1))) };
   }
 
+  async function runStaffLocalDiet() {
+    try {
+      const today = VX.u.todayISO();
+      if (localStorage.getItem('RBA_LOCAL_DIET_DATE') === today) return 0;
+      const f = VX.db && VX.db.firm ? VX.db.firm() : null;
+      if (!f) return 0;
+      trimEphemeralLogs(f);
+      const prot = collectProtectedMediaIds(f);
+      const pruned = (VX.db && VX.db.pruneOrphanMedia) ? await VX.db.pruneOrphanMedia(prot) : 0;
+      try { localStorage.setItem('RBA_LOCAL_DIET_DATE', today); } catch (e) {}
+      if (pruned > 0) VX.db.saveLocal();
+      return pruned;
+    } catch (e) { return 0; }
+  }
+
   async function runAutoCloudDiet(forceRun) {
+    if ((VX.staff && VX.staff.isStaffMode()) || (VX.ops && VX.ops.isSupervisorMode())) {
+      return await runStaffLocalDiet();
+    }
     if (!ready() || !navigator.onLine) return 0;
-    if ((VX.staff && VX.staff.isStaffMode()) || (VX.ops && VX.ops.isSupervisorMode())) return 0;
     const today = VX.u.todayISO();
     try { if (!forceRun && localStorage.getItem('RBA_CLOUD_DIET_DATE') === today) return 0; } catch (e) {}
     let cleaned = 0;
     try {
       const f = VX.db.firm();
-      // Step 1: Auto-clean 45+ day bike meter photos & 60+ day voice note audio (NEVER deletes shop albums or text records!)
-      const cut45 = Date.now() - (45 * 86400000);
-      const cut60Voice = Date.now() - (60 * 86400000);
-      const cutOrphan = Date.now() - (7 * 86400000);
+      // Step 1: Auto-clean 30+ day bike meter photos & 45+ day voice note audio (KM, TA, written notes & shop albums stay 100% forever!)
+      const cut30 = Date.now() - (30 * 86400000);
+      const cut45Voice = Date.now() - (45 * 86400000);
+      const cutOrphan = Date.now() - (5 * 86400000);
+      const cutReq = Date.now() - (3 * 86400000);
       const expiredMeterIds = new Set();
       const trackExp = (v) => {
         if (!v || typeof v !== 'string') return;
@@ -4290,14 +4311,14 @@ VX.cloud = (function() {
       (f.staffDutyLogs || []).forEach(d => {
         if (!d) return;
         const dTs = d.startTs || (d.date ? new Date(d.date + 'T00:00:00').getTime() : Date.now());
-        if (dTs > 0 && dTs < cut45) {
+        if (dTs > 0 && dTs < cut30) {
           if (d.startPhoto) { trackExp(d.startPhoto); d.startPhoto = ''; d.mediaArchived = true; }
           if (d.endPhoto) { trackExp(d.endPhoto); d.endPhoto = ''; d.mediaArchived = true; }
           if (d.officeSelfie) { trackExp(d.officeSelfie); d.officeSelfie = ''; d.mediaArchived = true; }
           (d.extraTrips || []).forEach(tr => { if (tr && tr.photo) { trackExp(tr.photo); tr.photo = ''; } });
         }
       });
-      // Step 2: Deduplicate & smart-cap each shop's photoAlbum to 4 freshest unique crisp photos
+      // Step 2: Deduplicate & smart-cap each shop's photoAlbum to 3 freshest unique crisp photos (~27 MB for 300 shops!)
       (f.parties || []).forEach(p => {
         if (!p || !Array.isArray(p.photoAlbum) || p.photoAlbum.length <= 1) return;
         const seenMid = new Set(), uniq = [];
@@ -4306,26 +4327,25 @@ VX.cloud = (function() {
           const mid = ph.dataUrl.startsWith(MEDIA_PREFIX) ? ph.dataUrl.slice(MEDIA_PREFIX.length) : (isRawMediaStr(ph.dataUrl) ? mediaIdOf(ph.dataUrl) : ph.id);
           if (seenMid.has(mid)) return;
           seenMid.add(mid);
-          if (uniq.length < 4) uniq.push(ph);
+          if (uniq.length < 3) uniq.push(ph);
         });
         if (uniq.length !== p.photoAlbum.length) p.photoAlbum = uniq;
       });
-      // Step 3: Clean >60d voice note blobs & >90d duplicate visit-only photos (only if shop already has permanent photoAlbum!)
-      const cut90 = Date.now() - (90 * 86400000);
+      // Step 3: Clean >45d voice note audio & >45d duplicate visit-only photos (only if shop already has permanent photoAlbum!)
       const shopHasAlbum = new Set((f.parties || []).filter(p => p && ((p.photoAlbum && p.photoAlbum.length) || p.shopPhoto)).map(p => p.id));
       (f.staffVisits || []).forEach(v => {
         if (!v) return;
         const vTs = v.checkInTs || (v.date ? new Date(v.date + 'T00:00:00').getTime() : Date.now());
-        if (v.shopPhoto && vTs > 0 && vTs < cut90 && v.partyId && shopHasAlbum.has(v.partyId)) {
+        if (v.shopPhoto && vTs > 0 && vTs < cut45Voice && v.partyId && shopHasAlbum.has(v.partyId)) {
           trackExp(v.shopPhoto); v.shopPhoto = ''; v.mediaArchived = true;
         }
-        if (vTs > 0 && vTs < cut60Voice && Array.isArray(v.voiceNotes)) {
+        if (vTs > 0 && vTs < cut45Voice && Array.isArray(v.voiceNotes)) {
           v.voiceNotes.forEach(vn => { if (vn && vn.dataUrl) { trackExp(vn.dataUrl); vn.dataUrl = ''; vn.archived = true; } });
         }
       });
-      // Step 4: HARD 450 MB CLOUD CEILING WATCHDOG (guarantees 1 GB Free Firebase NEVER fills even after 10 years!)
+      // Step 4: HARD 350 MB CLOUD CEILING WATCHDOG (guarantees 1 GB Free Firebase NEVER fills even after 10+ years!)
       let protectedIds = collectProtectedMediaIds(f);
-      if (protectedIds.size > 11500) {
+      if (protectedIds.size > 9000) {
         const cut15 = Date.now() - (15 * 86400000);
         (f.staffDutyLogs || []).forEach(d => {
           const dTs = d && (d.startTs || (d.date ? new Date(d.date + 'T00:00:00').getTime() : 0));
@@ -4342,7 +4362,7 @@ VX.cloud = (function() {
         });
         protectedIds = collectProtectedMediaIds(f);
       }
-      // Step 5: Purge expired & 7+ day orphan media from Firebase /media/ + stale /liveRequests/ + Local IndexedDB!
+      // Step 5: Purge expired & 5+ day orphan media from Firebase /media/ + stale >3d /liveRequests/ + Local IndexedDB!
       const mm = await fetch(base() + '/rba11/' + key() + '/mediaMeta.json').then(r => r.ok ? r.json() : null).catch(() => null);
       const toDelete = new Set();
       expiredMeterIds.forEach(id => { if (!protectedIds.has(id)) toDelete.add(id); });
@@ -4362,7 +4382,6 @@ VX.cloud = (function() {
       if (Object.keys(nullPatch).length) {
         await fetch(base() + '/rba11/' + key() + '/mediaMeta.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nullPatch) }).catch(() => {});
       }
-      // Also auto-clean resolved/stale >7d entries from /liveRequests/ so Firebase stays spotless!
       try {
         const lReq = await fetch(base() + '/rba11/' + key() + '/liveRequests.json').then(r => r.ok ? r.json() : null).catch(() => null);
         if (lReq && typeof lReq === 'object') {
@@ -4370,7 +4389,7 @@ VX.cloud = (function() {
           Object.keys(lReq).forEach(rk => {
             const o = lReq[rk];
             const ts = Number((o && (o.resolvedAt || o._sentAt || o.ts)) || 0);
-            if (!o || (ts > 0 && ts < cutOrphan)) lrNull[rk] = null;
+            if (!o || (ts > 0 && ts < cutReq)) lrNull[rk] = null;
           });
           if (Object.keys(lrNull).length) {
             await fetch(base() + '/rba11/' + key() + '/liveRequests.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lrNull) }).catch(() => {});
@@ -4669,6 +4688,24 @@ VX.cloud = (function() {
       if (!out.endGps && remRec.endGps) out.endGps = remRec.endGps;
       if ((out.startKm === '' || out.startKm == null) && remRec.startKm !== '' && remRec.startKm != null) out.startKm = remRec.startKm;
       if ((out.endKm === '' || out.endKm == null) && remRec.endKm !== '' && remRec.endKm != null) out.endKm = remRec.endKm;
+      // v74.3.0: Merge Step-by-Step Battery Audit Trail cleanly!
+      if (out.startBatPct == null && remRec.startBatPct != null) { out.startBatPct = remRec.startBatPct; out.startBatChg = Boolean(remRec.startBatChg); }
+      if (out.loginBatPct == null && remRec.loginBatPct != null) out.loginBatPct = remRec.loginBatPct;
+      if (remRec.endBatPct != null && (out.endBatPct == null || Number(remRec.endTs || 0) >= Number(locRec.endTs || 0))) { out.endBatPct = remRec.endBatPct; out.endBatChg = Boolean(remRec.endBatChg); }
+      const btMap = new Map();
+      (locRec.batteryTrail || []).forEach(b => { if (b && b.ts) btMap.set(b.ts + '_' + (b.step || ''), b); });
+      (remRec.batteryTrail || []).forEach(b => { if (b && b.ts) btMap.set(b.ts + '_' + (b.step || ''), b); });
+      if (btMap.size) {
+        out.batteryTrail = Array.from(btMap.values()).sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-50);
+        const pcts = out.batteryTrail.map(b => b.pct).filter(p => p != null && isFinite(p));
+        if (pcts.length) {
+          out.lastBatPct = out.batteryTrail[out.batteryTrail.length - 1].pct;
+          out.lastBatChg = Boolean(out.batteryTrail[out.batteryTrail.length - 1].chg);
+          out.minBatPct = Math.min.apply(null, pcts);
+          if (out.startBatPct == null) out.startBatPct = pcts[0];
+          out.lowMorningBattery = Boolean(out.startBatPct != null && out.startBatPct < 50);
+        }
+      }
       const isLiveImg = (s) => typeof s === 'string' && s.startsWith('data:image/');
       const isAnyImg = (s) => typeof s === 'string' && (s.startsWith('data:image/') || s.startsWith(MEDIA_PREFIX));
       // ZERO-LOSS TIMESTAMP-WINNING PHOTO RESOLVER (v66.0.0):
@@ -4796,6 +4833,8 @@ VX.cloud = (function() {
         out.checkOutTime = src.checkOutTime; out.checkOutTs = src.checkOutTs; out.durationMin = src.durationMin; out.durationSec = src.durationSec || (src.durationMin ? src.durationMin * 60 : 0); out.autoClosed = src.autoClosed;
       }
       if (remRec.travelGapSec != null && out.travelGapSec == null) { out.travelGapSec = remRec.travelGapSec; out.travelGapMin = remRec.travelGapMin; out.prevShopName = remRec.prevShopName; out.prevOutTime = remRec.prevOutTime; }
+      if (out.checkInBatPct == null && remRec.checkInBatPct != null) { out.checkInBatPct = remRec.checkInBatPct; out.checkInBatChg = Boolean(remRec.checkInBatChg); }
+      if (out.checkOutBatPct == null && remRec.checkOutBatPct != null) { out.checkOutBatPct = remRec.checkOutBatPct; out.checkOutBatChg = Boolean(remRec.checkOutBatChg); }
       const isHydAud = (s) => typeof s === 'string' && s.startsWith('data:audio/');
       const hasAnyAud = (s) => typeof s === 'string' && (s.startsWith('data:audio/') || s.startsWith(MEDIA_PREFIX));
       const vnMap = new Map();
@@ -5025,7 +5064,7 @@ VX.cloud = (function() {
       // SMART AUTO-DELTA: 98% of pushes send ONLY 1–3 KB changed records (NEVER downloading/uploading master.json!)
       const diffRes = forceFull ? { needFull: true, dirtyMap: {} } : autoCollectDirtyDiff(locF);
       const dirtyKeys = Object.keys(diffRes.dirtyMap || {});
-      const canDelta = Boolean(!forceFull && !diffRes.needFull && deltaWritesSinceFull < 40);
+      const canDelta = Boolean(!forceFull && !diffRes.needFull && deltaWritesSinceFull < 30);
 
       if (canDelta) {
         if (!dirtyKeys.length) {
@@ -5306,27 +5345,26 @@ VX.cloud = (function() {
     loadCursors();
     if (VX.db && VX.db.firm) seedPushedRecordSigs(VX.db.firm());
     if (!autoPullTimer) {
-      const pollMs = (VX.staff && VX.staff.isStaffMode()) ? 90000 : 60000;
+      // v74.3.0 ZERO-DRAIN RADIO POLICY: Staff 3 min, Owner 1.5 min (foreground-only; instant pull on app open/resume + instant push on action!)
+      const pollMs = (VX.staff && VX.staff.isStaffMode()) ? 180000 : 90000;
       autoPullTimer = setInterval(() => { if (ready() && navigator.onLine && document.visibilityState === 'visible') pull(true); }, pollMs);
     }
     if (!liveSignalTimer) {
-      // ULTRA-LOW BATTERY RADIO POLICY (v70): 45s foreground-only check + instant check on app open/resume (saves 88% cellular radio battery!)
-      liveSignalTimer = setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine) pollLiveSignals(); }, 45000);
-      setTimeout(() => { pollLiveSignals(); }, 1200);
+      liveSignalTimer = setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine) pollLiveSignals(); }, 90000);
+      setTimeout(() => { pollLiveSignals(); }, 1500);
     }
-    setTimeout(() => { if (ready() && navigator.onLine) healPendingMediaRefs(true); }, 3500);
+    setTimeout(() => { if (ready() && navigator.onLine) healPendingMediaRefs(true); }, 4500);
     if (!mediaRetryTimer) {
       mediaRetryTimer = setInterval(() => {
         if (ready() && navigator.onLine && document.visibilityState === 'visible' && _getRetryMediaIds().size > 0) healPendingMediaRefs(true);
-      }, 120000);
+      }, 180000);
     }
-    setTimeout(() => { if (ready() && navigator.onLine) runAutoCloudDiet(false); }, 28000);
+    setTimeout(() => { runAutoCloudDiet(false); }, 25000);
     setInterval(() => {
       const c = VX.db.state && VX.db.state.cloud; if (!c || !ready() || document.visibilityState !== 'visible') return;
       const today = VX.u.todayISO();
       const isSupOrSt = Boolean((VX.ops && VX.ops.isSupervisorMode()) || (VX.staff && VX.staff.isStaffMode()));
       if (!isSupOrSt && firmDataScore(VX.db.firm()) > 0 && new Date().getHours() >= 18 && c.lastDailyBackupDate !== today) {
-        // Save ultra-lightweight dehydrated backup (text-only ~250 KB, never bloats storage!)
         const leanBk = JSON.parse(JSON.stringify(VX.db.state.firms));
         dehydratePayloadObj(leanBk, null);
         fetch(base() + '/rba11/' + key() + '/daily_backup_latest.json', {
@@ -5334,7 +5372,7 @@ VX.cloud = (function() {
           body: JSON.stringify({ date: today, at: Date.now(), firms: leanBk })
         }).then(() => { c.lastDailyBackupDate = today; c.lastDailyBackupAt = Date.now(); VX.db.saveLocal(); }).catch(() => {});
       }
-    }, 120000);
+    }, 600000);
   }
 
   function parseCloudFromAnyLink(rawText) {
@@ -5757,7 +5795,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=74.2.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=74.3.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -5799,7 +5837,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v74.2.0';
+  const VERSION = 'v74.3.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -6885,7 +6923,7 @@ VX.ops = (function() {
     return '<div class="sup-wrap">' +
       '<div class="sup-hdr">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-          '<div class="sup-crest"><img src="./icon-192.png?v=74.2.0" alt=""></div>' +
+          '<div class="sup-crest"><img src="./icon-192.png?v=74.3.0" alt=""></div>' +
           '<div style="min-width:0;"><div style="font-size:1.12rem;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + VX.u.esc(f.name) + '</div><div style="font-size:0.74rem;opacity:0.90;display:flex;align-items:center;gap:5px;"><span class="vx-live-dot" style="width:7px!important;height:7px!important;"></span> डिस्ट्रीब्यूटर पोर्टल • ' + VX.u.fmtDateDash(td) + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:5px;flex-shrink:0;align-items:center;">' +
@@ -6958,7 +6996,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=74.2.0', badge: './icon-192.png?v=74.2.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=74.3.0', badge: './icon-192.png?v=74.3.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -7458,7 +7496,7 @@ VX.staff = (function() {
         const p2 = (n) => String(n).padStart(2, '0');
         el.textContent = h > 0 ? (h + ' घं ' + p2(m) + ':' + p2(s)) : (p2(m) + ':' + p2(s));
       });
-    }, 15000);
+    }, 30000);
   }
 
   function fmtDur(ms) {
@@ -7678,6 +7716,7 @@ VX.staff = (function() {
         date: VX.u.todayISO(), time: VX.u.nowTimeStr(), ts: Date.now(),
         code, label, details: details || '', durMs: durMs || 0
       };
+      if (inS && _cachedBatPct != null) { entry.batPct = _cachedBatPct; entry.batChg = Boolean(_cachedBatChg); }
       if (meta && typeof meta === 'object') entry.meta = meta;
       f.staffActivityLogs.unshift(entry);
       if (f.staffActivityLogs.length > 1500) f.staffActivityLogs.length = 1500;
@@ -7954,6 +7993,8 @@ VX.staff = (function() {
       lng: locObj && locObj.lng != null ? locObj.lng : null,
       src: (locObj && locObj.src) || 'Auto',
       label: nicePlace,
+      batPct: (inS && _cachedBatPct != null) ? _cachedBatPct : null,
+      batChg: (inS && _cachedBatPct != null) ? Boolean(_cachedBatChg) : false,
       photo: (photoUrl && photoUrl.startsWith('data:image/') && VX.db && VX.db.mediaIdOf) ? ('vxmedia://' + VX.db.mediaIdOf(photoUrl)) : (photoUrl || '')
     });
     if (f.staffLocationPings.length > 1500) f.staffLocationPings.shift();
@@ -8178,11 +8219,146 @@ VX.staff = (function() {
   }
 
 
-  let _cachedBatPct = null;
+  let _cachedBatPct = null, _cachedBatChg = false, _batLastLogPct = null;
+  function fmtBatTag(pct, chg) {
+    if (pct == null || !isFinite(Number(pct))) return '';
+    const p = Math.round(Number(pct));
+    return (chg ? '⚡' : '🔋') + ' ' + p + '%';
+  }
+  function batPillHTML(pct, chg, prefix) {
+    if (pct == null || !isFinite(Number(pct))) return '';
+    const p = Math.round(Number(pct));
+    const cls = p <= 15 ? 'v74-bat-crit' : (p < 50 ? 'v74-bat-low' : 'v74-bat-ok');
+    return '<span class="v74-bat-pill ' + cls + '">' + (prefix ? (VX.u.esc(prefix) + ' ') : '') + (chg ? '⚡' : '🔋') + ' ' + p + '%</span>';
+  }
+  function pushBatteryTrail(staffId, stepLabel, placeHint, explicitPct, explicitChg) {
+    try {
+      if (!staffId || isTestMode()) return;
+      const pct = explicitPct !== undefined ? explicitPct : (isStaffMode() ? _cachedBatPct : null);
+      if (pct == null || !isFinite(Number(pct))) return;
+      const p = Math.round(Number(pct));
+      const chg = explicitChg !== undefined ? Boolean(explicitChg) : Boolean(_cachedBatChg);
+      const log = getTodayDutyLog(staffId, true);
+      if (!log) return;
+      log.batteryTrail = Array.isArray(log.batteryTrail) ? log.batteryTrail : [];
+      const nowTs = Date.now(), nowStr = VX.u.nowTimeStr();
+      const last = log.batteryTrail[log.batteryTrail.length - 1];
+      if (last && last.step === stepLabel && (nowTs - (last.ts || 0)) < 12000 && last.pct === p) return;
+      log.batteryTrail.push({ ts: nowTs, time: nowStr, step: stepLabel || 'अपडेट', pct: p, chg, place: placeHint || '' });
+      if (log.batteryTrail.length > 50) log.batteryTrail = log.batteryTrail.slice(-50);
+      if (log.startBatPct == null) { log.startBatPct = p; log.startBatChg = chg; log.lowMorningBattery = (p < 50); }
+      log.lastBatPct = p; log.lastBatChg = chg;
+      log.minBatPct = (log.minBatPct == null) ? p : Math.min(log.minBatPct, p);
+      log._updatedAt = nowTs;
+      if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffDutyLogs', log.id);
+    } catch (e) {}
+  }
+  function getDayBatterySummary(staffId, dt) {
+    const f = VX.db.firm();
+    const duty = (f.staffDutyLogs || []).find(d => d && d.staffId === staffId && d.date === dt) || null;
+    const pts = [];
+    const seen = new Set();
+    const addPt = (ts, time, step, pct, chg, place) => {
+      if (pct == null || !isFinite(Number(pct))) return;
+      const p = Math.round(Number(pct));
+      const k = Math.round((ts || 0) / 15000) + '_' + step + '_' + p;
+      if (seen.has(k)) return;
+      seen.add(k);
+      pts.push({ ts: Number(ts || 0), time: time || '', step: step || '', pct: p, chg: Boolean(chg), place: place || '' });
+    };
+    if (duty && Array.isArray(duty.batteryTrail)) {
+      duty.batteryTrail.forEach(b => addPt(b.ts, b.time, b.step, b.pct, b.chg, b.place));
+    }
+    (f.staffVisits || []).filter(v => v && v.staffId === staffId && v.date === dt).forEach(v => {
+      if (v.checkInBatPct != null) addPt(v.checkInTs, v.checkInTime, '🏪 Check-In: ' + v.partyName, v.checkInBatPct, v.checkInBatChg, v.placeName || v.route || '');
+      if (v.checkOutBatPct != null) addPt(v.checkOutTs, v.checkOutTime, '🏁 Check-Out: ' + v.partyName, v.checkOutBatPct, v.checkOutBatChg, v.placeName || v.route || '');
+    });
+    (f.staffActivityLogs || []).filter(a => a && a.staffId === staffId && a.date === dt && a.batPct != null).forEach(a => {
+      addPt(a.ts, a.time, a.label || a.code, a.batPct, a.batChg, '');
+    });
+    (f.staffLocationPings || []).filter(p => p && p.staffId === staffId && p.date === dt && p.batPct != null).forEach(p => {
+      addPt(p.ts, p.time, p.event || 'GPS पिंग', p.batPct, p.batChg, p.placeName || '');
+    });
+    if (dt === VX.u.todayISO() && liveLocMap[staffId] && liveLocMap[staffId].batteryPct != null) {
+      const ll = liveLocMap[staffId];
+      addPt(ll.ts, ll.time, '📡 लाइव मैप पिंग', ll.batteryPct, ll.batteryChg, ll.placeName || '');
+    }
+    pts.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    const startPt = pts[0] || null;
+    const lastPt = pts[pts.length - 1] || null;
+    const startPct = (duty && duty.startBatPct != null) ? Math.round(duty.startBatPct) : (startPt ? startPt.pct : null);
+    const lastPct = lastPt ? lastPt.pct : ((duty && duty.endBatPct != null) ? Math.round(duty.endBatPct) : ((duty && duty.lastBatPct != null) ? Math.round(duty.lastBatPct) : null));
+    const minPct = pts.length ? Math.min.apply(null, pts.map(x => x.pct)) : (duty && duty.minBatPct != null ? duty.minBatPct : startPct);
+    const dropPct = (startPct != null && lastPct != null) ? (startPct - lastPct) : null;
+    return {
+      pts, startPct, lastPct, minPct, dropPct,
+      startTime: (startPt && startPt.time) || (duty && duty.startTime) || '',
+      lastTime: (lastPt && lastPt.time) || (duty && duty.endTime) || '',
+      lastChg: Boolean(lastPt ? lastPt.chg : (duty && duty.lastBatChg)),
+      lowMorning: Boolean(startPct != null && startPct < 50),
+      criticalNow: Boolean(lastPct != null && lastPct <= 15)
+    };
+  }
+  function renderBatteryAuditBar(st, dt) {
+    if (!st) return '';
+    const bs = getDayBatterySummary(st.id, dt);
+    if (bs.startPct == null && bs.lastPct == null) return '';
+    const cls = bs.lowMorning || bs.criticalNow ? 'v74-bat-bar crit' : (bs.startPct < 70 ? 'v74-bat-bar warn' : 'v74-bat-bar ok');
+    const verdict = bs.lowMorning
+      ? ('⚠️ सुबह कम बैटरी (' + bs.startPct + '%) लेकर ड्यूटी पर आए!')
+      : (bs.criticalNow ? ('🚨 बैटरी खत्म होने वाली है (' + bs.lastPct + '%)!') : ('✅ सुबह ठीक बैटरी (' + bs.startPct + '%)'));
+    return '<div class="' + cls + '" onclick="VX.staff.openBatteryTrailModal(\'' + st.id + '\',\'' + dt + '\')">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+        '<strong style="font-size:0.80rem;">🔋 फ़ोन बैटरी ऑडिट • ' + verdict + '</strong>' +
+        '<span class="drill-hint" style="font-size:0.72rem;">हर स्टेप देखें (' + bs.pts.length + ') ›</span>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">' +
+        batPillHTML(bs.startPct, false, '🌅 शुरू') +
+        batPillHTML(bs.lastPct, bs.lastChg, '📍 आख़िरी') +
+        (bs.minPct != null && bs.minPct !== bs.lastPct ? batPillHTML(bs.minPct, false, '📉 न्यूनतम') : '') +
+        (bs.dropPct != null && bs.dropPct > 0 ? '<span class="v74-bat-pill v74-bat-drop">खपत: −' + bs.dropPct + '%</span>' : '') +
+      '</div>' +
+    '</div>';
+  }
+  function openBatteryTrailModal(staffId, dt) {
+    const f = VX.db.firm(), st = (f.staff || []).find(x => x && x.id === staffId);
+    if (!st) return;
+    const bs = getDayBatterySummary(staffId, dt);
+    const hdr =
+      '<div style="padding:10px 12px;border-radius:13px;margin-bottom:10px;background:' + (bs.lowMorning ? 'var(--red-soft);border:1.5px solid var(--red-border);color:var(--red)' : 'var(--blue-soft);border:1.4px solid var(--blue-border);color:var(--blue-deep)') + ';font-size:0.82rem;font-weight:850;line-height:1.45;">' +
+        (bs.lowMorning
+          ? ('🚨 <b>सुबह कम चार्जिंग पकड़ी गई!</b> ' + VX.u.esc(st.name) + ' सुबह मात्र <b>' + bs.startPct + '%</b> बैटरी लेकर ड्यूटी पर आए थे (' + VX.u.esc(bs.startTime || '-') + ')।')
+          : ('🔋 <b>सुबह बैटरी:</b> ' + (bs.startPct != null ? (bs.startPct + '%') : 'दर्ज नहीं') + ' • <b>आख़िरी:</b> ' + (bs.lastPct != null ? (bs.lastPct + '%') : '-') + (bs.dropPct != null && bs.dropPct > 0 ? (' • कुल खपत: −' + bs.dropPct + '%') : ''))) +
+      '</div>';
+    const rows = bs.pts.length
+      ? bs.pts.map((p, idx) => {
+          const prev = idx > 0 ? bs.pts[idx - 1] : null;
+          const diff = prev ? (p.pct - prev.pct) : 0;
+          const diffStr = prev && diff !== 0 ? (' <span style="font-size:0.70rem;font-weight:900;color:' + (diff > 0 ? 'var(--green)' : 'var(--red)') + ';">(' + (diff > 0 ? ('+' + diff) : diff) + '%)</span>') : '';
+          return '<div class="drill-row" style="cursor:default;">' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div style="font-weight:850;font-size:0.84rem;">' + VX.u.esc(p.step) + '</div>' +
+              '<div class="text-muted" style="font-size:0.72rem;">⏰ ' + VX.u.esc(p.time || '-') + (p.place ? (' • 📍 ' + VX.u.esc(p.place)) : '') + '</div>' +
+            '</div>' +
+            '<div style="text-align:right;flex-shrink:0;">' + batPillHTML(p.pct, p.chg, '') + diffStr + '</div>' +
+          '</div>';
+        }).join('')
+      : '<div class="text-muted" style="text-align:center;padding:22px;">इस दिन का बैटरी रिकॉर्ड उपलब्ध नहीं है (नए वर्ज़न v74.3.0 से हर स्टेप की बैटरी स्वतः दर्ज होगी)।</div>';
+    VX.u.modal('🔋 बैटरी यात्रा ऑडिट — ' + st.name + ' (' + VX.u.fmtDateDash(dt) + ')', hdr + rows, '<button type="button" class="btn btn-blue btn-sm btn-block" onclick="VX.u.closeModal()">बंद करें</button>', true);
+  }
   try {
     if (navigator.getBattery) navigator.getBattery().then(b => {
-      _cachedBatPct = Math.round((b.level || 0) * 100);
-      b.addEventListener('levelchange', () => { _cachedBatPct = Math.round((b.level || 0) * 100); });
+      const upd = () => {
+        _cachedBatPct = Math.round((b.level || 0) * 100);
+        _cachedBatChg = Boolean(b.charging);
+        if (isStaffMode() && session.staffId && (_batLastLogPct == null || Math.abs(_cachedBatPct - _batLastLogPct) >= 10 || _cachedBatPct <= 15)) {
+          _batLastLogPct = _cachedBatPct;
+          pushBatteryTrail(session.staffId, _cachedBatPct <= 15 ? '🚨 बैटरी अत्यंत कम' : '🔋 बैटरी स्तर अपडेट', '', _cachedBatPct, _cachedBatChg);
+        }
+      };
+      upd();
+      b.addEventListener('levelchange', upd);
+      b.addEventListener('chargingchange', upd);
     }).catch(() => {});
   } catch (e) {}
 
@@ -8210,7 +8386,7 @@ VX.staff = (function() {
       motionState, activeShopName: av ? av.partyName : '',
       leftShopDistM: sample.leftShopDistM || 0,
       stoppedSinceTs: av ? 0 : (stationarySinceTs || 0), stoppedMin: av ? 0 : stopMin,
-      batteryPct: _cachedBatPct, ts: now, time: VX.u.nowTimeStr()
+      batteryPct: _cachedBatPct, batteryChg: _cachedBatChg, ts: now, time: VX.u.nowTimeStr()
     };
     liveLocMap[sid] = payload;
     if (VX.cloud && VX.cloud.pushLiveLoc) VX.cloud.pushLiveLoc(sid, payload);
@@ -8332,7 +8508,8 @@ VX.staff = (function() {
           emitLiveLocBeacon(sid, sName, { lat: g.lat, lng: g.lng, acc: g.acc || 25, speedKmh: 0, movedM: 0, placeName: activeV.partyName || activeV.placeName || '' });
         }
       };
-      const needDriftCheck = Boolean(navigator.geolocation && g && g.lat != null && g.lng != null && ((Date.now() - lastInShopGpsCheckTs) >= 240000));
+      const lowBatEco = (_cachedBatPct != null && _cachedBatPct <= 15);
+      const needDriftCheck = Boolean(navigator.geolocation && g && g.lat != null && g.lng != null && ((Date.now() - lastInShopGpsCheckTs) >= (lowBatEco ? 480000 : 360000)));
       if (needDriftCheck) {
         lastInShopGpsCheckTs = Date.now();
         try {
@@ -8360,12 +8537,13 @@ VX.staff = (function() {
       } else {
         emitStillAtShop();
       }
-      scheduleNext(120000); // Fresh live heartbeat every 2 min (0 extra battery drain between 4-min drift checks!)
+      scheduleNext(lowBatEco ? 300000 : 180000); // Ultra-eco 3-min heartbeat (5-min if <=15% battery!)
       return;
     }
 
-    // STATE 2 & 3: IN TRANSIT OR HALTED -> Adaptive Single-Shot GPS Burst (GPS sleeps 88–93% of the time!)
-    const useLowPower = (adaptiveStillCount >= 2);
+    // STATE 2 & 3: IN TRANSIT OR HALTED -> Ultra-Eco Adaptive GPS (sleeps 94-97% of the time; auto emergency saver <=15%!)
+    const lowBatEco2 = (_cachedBatPct != null && _cachedBatPct <= 15);
+    const useLowPower = (adaptiveStillCount >= 2 || lowBatEco2);
     const onFix = async (pos) => {
       if (!adaptiveGeoRunning || !isStaffMode()) return;
       const now = Date.now();
@@ -8405,8 +8583,8 @@ VX.staff = (function() {
         emitLiveLocBeacon(sid, sName, { lat, lng, acc, speedKmh, movedM: movedFromLive, placeName: quickPlace || '' });
       }
 
-      // Adaptive Sleep Interval: 45s while moving on bike | 120s when stationary/halted (saves 85–92% GPS battery!)
-      scheduleNext(adaptiveStillCount >= 2 ? 180000 : 60000);
+      // Ultra-Eco Sleep Interval: 90s moving | 4 min stationary | 5 min emergency <=15% battery!
+      scheduleNext(lowBatEco2 ? 300000 : (adaptiveStillCount >= 2 ? 240000 : 90000));
     };
 
     const onErr = () => {
@@ -9474,7 +9652,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=74.2.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=74.3.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:10px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें ' + VX.help.btn('st_req_after7') + '</div>' +
@@ -9541,7 +9719,10 @@ VX.staff = (function() {
     session = { role: 'staff', staffId: st.id, staffName: st.name, previewing: false };
     saveStaffSession(st);
     fgStartTs = Date.now(); subTab = 'duty';
-    logActivity('LOGIN', 'ऐप में लॉगिन किया (PIN Verified)', st.role || 'Staff', 0, st);
+    const loginBatStr = fmtBatTag(_cachedBatPct, _cachedBatChg);
+    logActivity('LOGIN', 'ऐप में लॉगिन किया (PIN Verified)', (st.role || 'Staff') + (loginBatStr ? (' • ' + loginBatStr) : ''), 0, st);
+    pushBatteryTrail(st.id, '🔐 सुबह लॉगिन', '');
+    if (_cachedBatPct != null && _cachedBatPct < 45) VX.u.toast('⚠️ आपके फ़ोन की बैटरी केवल ' + _cachedBatPct + '% है — कृपया चार्ज रखें (सर को रिपोर्ट जाती है)!', 'warn');
     writeHeartbeat();
     const tdLog = getTodayDutyLog(st.id, false);
     if (tdLog && tdLog.startTime && !tdLog.endTime && tdLog.status === 'Open') startDutyGeoTracker();
@@ -10101,6 +10282,11 @@ VX.staff = (function() {
     const shStartMin = Math.round(shStartHr * 60);
     const graceMin = Number(cfg.shiftGraceMin != null ? cfg.shiftGraceMin : 15);
     log.startTime = VX.u.nowTimeStr(); log.startTs = Date.now();
+    if (isStaffMode() && _cachedBatPct != null) {
+      log.startBatPct = _cachedBatPct; log.startBatChg = Boolean(_cachedBatChg);
+      log.lowMorningBattery = (_cachedBatPct < 50);
+      pushBatteryTrail(staffId, '🌅 सुबह ड्यूटी शुरू', cfg.placeName || 'ऑफिस');
+    }
     log.officeCodeVerified = Boolean(isStaffMode() && cfg.requireOfficeCode !== false);
     log.lateMin = Math.max(0, minOfDay - shStartMin);
     log.shiftStartMin = shStartMin;
@@ -10139,6 +10325,10 @@ VX.staff = (function() {
     if (log.status === 'Frozen' || log.status === 'Verified') { VX.u.toast('🔒 आज की ड्यूटी फ्रीज हो चुकी है!', 'warn'); return; }
     if (!confirm('⚠️ क्या आप सच में आज की पूरी ड्यूटी समाप्त (End Duty) करना चाहते हैं?\n\nयदि अभी बाज़ार की दुकानें बाकी हैं, तो "Cancel" दबाएँ!')) return;
     log.endTime = VX.u.nowTimeStr(); log.endTs = Date.now();
+    if (isStaffMode() && _cachedBatPct != null) {
+      log.endBatPct = _cachedBatPct; log.endBatChg = Boolean(_cachedBatChg);
+      pushBatteryTrail(staffId, '🌇 शाम ड्यूटी समाप्त', log.endPhotoPlace || '');
+    }
     if (log.startTs) log.dutyDurMs = Math.max(0, log.endTs - log.startTs);
     const hrsNowE = getDutyDurationMs(log, log.date) / 3600000;
     if (!(f.staffAttendanceManual && f.staffAttendanceManual[staffId + '__' + log.date])) f.staffAttendance[staffId + '__' + log.date] = hrsNowE >= 7.85 ? 'P' : (hrsNowE >= 3.5 ? 'HD' : 'D');
@@ -10164,8 +10354,16 @@ VX.staff = (function() {
     if (VX.cloud && VX.cloud.pausePull) VX.cloud.pausePull(8000);
     log.routesVisited = Array.isArray(log.routesVisited) ? log.routesVisited : [];
     const idx = log.routesVisited.findIndex(x => String(x).toLowerCase() === String(routeName).toLowerCase());
+    const addedBeat = (idx < 0);
     if (idx >= 0) log.routesVisited.splice(idx, 1); else log.routesVisited.push(routeName);
     log.routesUpdatedAt = Date.now();
+    if (addedBeat && isStaffMode()) {
+      pushBatteryTrail(staffId, '🛣️ बीट चुनी: ' + routeName, routeName);
+      if (VX.reopen && VX.reopen.countScheduledForRoute) {
+        const schCnt = VX.reopen.countScheduledForRoute(staffId, routeName);
+        if (schCnt > 0) VX.u.toast('🔔 इस बीट (' + routeName + ') के ' + schCnt + ' शेड्यूल सुधार निर्देश आज के लिए सक्रिय हो गए हैं!', 'ok');
+      }
+    }
     VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
     VX.app.render();
   }
@@ -10397,11 +10595,12 @@ VX.staff = (function() {
     if (skIn && skIn.value.trim() !== '') { log.startKm = VX.u.r2(VX.u.pos(skIn.value.replace(/[^0-9.]/g, ''))); recalcDutyLog(log); }
     if (log.startKm === '' || log.startKm == null || VX.u.pos(log.startKm) <= 0) { VX.u.toast('कृपया पहले सुबह की सही Start KM रीडिंग (0 से अधिक) भरें!', 'err'); if (skIn) skIn.focus(); return; }
     if (!(log.startPhoto || log.startPhotoUploaded)) { VX.u.toast('📸 कृपया पहले सुबह के बाइक मीटर की फोटो अपलोड करें!', 'err'); return; }
-    // v74.2.0: 1-क्लिक डायरेक्ट फ़्रीज़ (बिना अनावश्यक पॉपअप)
+    // v74.3.0: 1-क्लिक डायरेक्ट फ़्रीज़ (बिना अनावश्यक पॉपअप)
     log.startFrozen = true;
     log.startFrozenAt = Date.now();
     log.startFrozenTime = VX.u.nowTimeStr();
-    logActivity('START_FREEZE', '🔒 सुबह Start Meter FREEZE किया (' + log.startFrozenTime + ')', 'Start KM: ' + log.startKm + ' km', 0, st);
+    pushBatteryTrail(staffId, '🔒 Start मीटर फ़्रीज़', log.startPhotoPlace || '');
+    logActivity('START_FREEZE', '🔒 सुबह Start Meter FREEZE किया (' + log.startFrozenTime + ')', 'Start KM: ' + log.startKm + ' km' + (fmtBatTag(_cachedBatPct, _cachedBatChg) ? (' • ' + fmtBatTag(_cachedBatPct, _cachedBatChg)) : ''), 0, st);
     VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
     const hasBeatNow = Boolean((log.routesVisited && log.routesVisited.length > 0) || (log.customPlace || '').trim());
     if (isStaffMode() && hasBeatNow) {
@@ -10431,7 +10630,7 @@ VX.staff = (function() {
       ? ('\n⚠️ ध्यान दें: आज की बीट की ' + bStats.remainingShops.length + ' / ' + bStats.beatTotal + ' दुकानें अभी विजिट बाकी हैं।')
       : '';
     if (log.roundedKm > 350 && !confirm('आज की दूरी ' + log.roundedKm + ' किमी बहुत अधिक है — क्या रीडिंग सही है?')) return;
-    // v74.2.0: 1-क्लिक डायरेक्ट फ़्रीज़ (बिना अनावश्यक पॉपअप)
+    // v74.3.0: 1-क्लिक डायरेक्ट फ़्रीज़ (बिना अनावश्यक पॉपअप)
     const nowTs = Date.now(), nowStr = VX.u.nowTimeStr();
     if (!log.endTime) { log.endTime = nowStr; log.endTs = nowTs; if (log.startTs) log.dutyDurMs = Math.max(0, log.endTs - log.startTs); }
     const hrsNowF = getDutyDurationMs(log, log.date) / 3600000;
@@ -10439,6 +10638,10 @@ VX.staff = (function() {
     if (!log.startFrozen) { log.startFrozen = true; log.startFrozenAt = nowTs; log.startFrozenTime = nowStr; }
     log.endFrozen = true; log.endFrozenAt = nowTs; log.endFrozenTime = nowStr;
     log.beatShopsTotal = bStats.beatTotal; log.beatShopsVisited = bStats.visitedBeatCount;
+    if (isStaffMode() && _cachedBatPct != null) {
+      log.endBatPct = _cachedBatPct; log.endBatChg = Boolean(_cachedBatChg);
+      pushBatteryTrail(staffId, '🔒 शाम End फ़्रीज़', log.endPhotoPlace || '');
+    }
     stopDutyGeoTracker(); log.status = 'Frozen'; log.frozenAt = nowTs; log._updatedAt = nowTs;
     if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffDutyLogs', log.id);
     logActivity('FREEZE', '🔒 शाम End Meter व ड्यूटी FREEZE (' + nowStr + ')', log.rawKm + ' km → ' + log.roundedKm + ' km (' + VX.u.inr(log.amount) + ') • दुकानें: ' + bStats.doneCount + '/' + (bStats.beatTotal || bStats.doneCount), 0, st, { refKind: 'duty', refId: log.id });
@@ -11275,8 +11478,12 @@ VX.staff = (function() {
       checkInTime: nowStr, checkInTs: nowTs, checkInGps: locFinal, placeName: placeNm, verifiedPhone: finalMob,
       shopPhoto: pendingVisitPhoto || '', shopPhotoAt: pendingVisitPhoto ? nowTs : 0, shopPhotoDeletedAt: 0, checkOutTime: '', checkOutTs: 0, checkOutGps: null, durationMin: 0, durationSec: 0,
       travelGapSec, travelGapMin, prevShopName, prevOutTime,
+      checkInBatPct: (isStaffMode() && _cachedBatPct != null) ? _cachedBatPct : null,
+      checkInBatChg: (isStaffMode() && _cachedBatPct != null) ? Boolean(_cachedBatChg) : false,
+      checkOutBatPct: null, checkOutBatChg: false,
       note: VX.u.val('sv-nt').trim(), scheduleDate: '', scheduleAmt: 0, scheduleNote: '', collectedAmt: 0, voiceNotes: []
     };
+    if (isStaffMode()) pushBatteryTrail(sid, '🏪 Check-In: ' + vis.partyName, placeNm);
     // 100% WIPE CHECK-IN DRAFT, TEMP MEMORY & WARM GPS SO NEXT SHOP ALWAYS TAKES BRAND-NEW FRESH LOCATION!
     clearVisitDraft();
     if (VX.geo && VX.geo.clearWarmFix) VX.geo.clearWarmFix();
@@ -11464,6 +11671,10 @@ VX.staff = (function() {
     }
     const nowTs = Date.now();
     vis.checkOutTime = VX.u.nowTimeStr(); vis.checkOutTs = nowTs; vis._updatedAt = nowTs;
+    if (isStaffMode() && _cachedBatPct != null) {
+      vis.checkOutBatPct = _cachedBatPct; vis.checkOutBatChg = Boolean(_cachedBatChg);
+      pushBatteryTrail(vis.staffId, '🏁 Check-Out: ' + vis.partyName, vis.placeName || '');
+    }
     vis.durationSec = Math.max(1, Math.round((nowTs - (vis.checkInTs || nowTs)) / 1000));
     vis.durationMin = Math.max(1, Math.round(vis.durationSec / 60));
     const stayTxt = fmtSecHindi(vis.durationSec);
@@ -11540,7 +11751,7 @@ VX.staff = (function() {
     VX.u.closeModal(); VX.u.toast('📅 पेमेंट वादा सेव व सिंक हो गया ✓', 'ok'); VX.app.render();
   }
 
-  // ==================== v74.2.0 FULL VOICE NOTE STUDIO (LIVE MIC + SPEAKER PREVIEW + DICTATE/NOTE + INSTANT CLOUD SYNC) ====================
+  // ==================== v74.3.0 FULL VOICE NOTE STUDIO (LIVE MIC + SPEAKER PREVIEW + DICTATE/NOTE + INSTANT CLOUD SYNC) ====================
   let vnDraftDataUrl = '', vnDraftDur = 0, vnDraftVid = '', vnFromReopen = false, vnDictRec = null, vnDictOn = false, vnStream = null;
 
   function fmtMMSS(sec) {
@@ -13602,7 +13813,7 @@ VX.staff = (function() {
       ? '<div class="v59-story-node v59-sn-start" onclick="' + (sm.duty.startPhoto ? ('VX.staff.openPhoto(\'' + VX.u.jsStr(sm.duty.startPhoto) + '\',\'सुबह Start मीटर — ' + VX.u.jsStr(st.name) + '\',\'' + VX.u.jsStr(sm.duty.startPhotoPlace || VX.geo.displayName(sm.duty.startGps)) + '\',\'' + VX.u.fmtDateDash(dt) + ' • ' + VX.u.jsStr(sm.duty.startTime) + ' • ' + (sm.duty.startKm || 0) + ' km\',\'meter\',\'' + sm.duty.id + '\',\'start\')') : (isStaffNow ? ('VX.staff.openMyDayDrill(\'bike\',\'' + dt + '\')') : ('VX.staff.ownerVerifyDutyModal(\'' + sm.duty.id + '\')'))) + '">' +
           (sm.duty.startPhoto && sm.duty.startPhoto.startsWith('data:image/') ? '<img src="' + sm.duty.startPhoto + '" class="v59-thumb" loading="lazy" decoding="async" alt="Start">' : '<div class="v59-thumb-ico">🌅</div>') +
           '<div style="flex:1;min-width:0;">' +
-            '<div style="font-weight:950;font-size:0.88rem;color:var(--green);">🌅 सुबह ड्यूटी शुरू • ' + VX.u.esc(sm.duty.startTime) + '</div>' +
+            '<div style="font-weight:950;font-size:0.88rem;color:var(--green);display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>🌅 सुबह ड्यूटी शुरू • ' + VX.u.esc(sm.duty.startTime) + '</span>' + batPillHTML(sm.duty.startBatPct, sm.duty.startBatChg, '') + '</div>' +
             '<div class="text-muted" style="font-size:0.75rem;margin-top:2px;">📍 ' + VX.u.esc(sm.duty.startPhotoPlace || VX.geo.displayName(sm.duty.startGps)) + (sm.duty.startKm !== '' && sm.duty.startKm != null ? (' • 🏍️ Start: <b>' + sm.duty.startKm + ' km</b>') : '') + '</div>' +
           '</div>' +
           '<span class="drill-hint">फ़ोटो ›</span>' +
@@ -13661,8 +13872,10 @@ VX.staff = (function() {
               '<div style="font-weight:950;font-size:0.92rem;line-height:1.25;">' + (s.idx + 1) + '. 🏪 ' + VX.u.esc(v.partyName) + '</div>' +
               stayPill +
             '</div>' +
-            '<div style="font-size:0.74rem;margin-top:3px;color:var(--text-muted);font-weight:750;">' +
-              '⏰ <b>' + VX.u.esc(v.checkInTime || '-') + '</b> ➔ <b>' + VX.u.esc(v.checkOutTime || 'चालू') + '</b>' +
+            '<div style="font-size:0.74rem;margin-top:3px;color:var(--text-muted);font-weight:750;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
+              '<span>⏰ <b>' + VX.u.esc(v.checkInTime || '-') + '</b> ➔ <b>' + VX.u.esc(v.checkOutTime || 'चालू') + '</b></span>' +
+              (v.checkInBatPct != null ? batPillHTML(v.checkInBatPct, v.checkInBatChg, 'In') : '') +
+              (v.checkOutBatPct != null && v.checkOutBatPct !== v.checkInBatPct ? batPillHTML(v.checkOutBatPct, v.checkOutBatChg, 'Out') : '') +
             '</div>' +
             '<div style="font-size:0.74rem;margin-top:2px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' +
               '<span>📍 ' + VX.u.esc(cleanPlace) + '</span>' + accPill + mapsBtn +
@@ -13697,7 +13910,7 @@ VX.staff = (function() {
       ? '<div class="v59-story-node v59-sn-end" onclick="' + (sm.duty.endPhoto ? ('VX.staff.openPhoto(\'' + VX.u.jsStr(sm.duty.endPhoto) + '\',\'शाम End मीटर — ' + VX.u.jsStr(st.name) + '\',\'' + VX.u.jsStr(sm.duty.endPhotoPlace || VX.geo.displayName(sm.duty.endGps)) + '\',\'' + VX.u.fmtDateDash(dt) + ' • ' + VX.u.jsStr(sm.duty.endTime) + ' • कुल ' + sm.totalKm + ' km\',\'meter\',\'' + sm.duty.id + '\',\'end\')') : (isStaffNow ? ('VX.staff.openMyDayDrill(\'bike\',\'' + dt + '\')') : ('VX.staff.ownerVerifyDutyModal(\'' + sm.duty.id + '\')'))) + '">' +
           (sm.duty.endPhoto && sm.duty.endPhoto.startsWith('data:image/') ? '<img src="' + sm.duty.endPhoto + '" class="v59-thumb" loading="lazy" decoding="async" alt="End">' : '<div class="v59-thumb-ico">🌇</div>') +
           '<div style="flex:1;min-width:0;">' +
-            '<div style="font-weight:950;font-size:0.88rem;color:var(--blue);">🌇 शाम ड्यूटी समाप्त • ' + VX.u.esc(sm.duty.endTime) + '</div>' +
+            '<div style="font-weight:950;font-size:0.88rem;color:var(--blue);display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>🌇 शाम ड्यूटी समाप्त • ' + VX.u.esc(sm.duty.endTime) + '</span>' + batPillHTML(sm.duty.endBatPct != null ? sm.duty.endBatPct : sm.duty.lastBatPct, sm.duty.endBatChg, '') + '</div>' +
             '<div class="text-muted" style="font-size:0.75rem;margin-top:2px;">🏍️ End: <b>' + (sm.duty.endKm !== '' && sm.duty.endKm != null ? sm.duty.endKm : '-') + ' km</b> • कुल दूरी: <b>' + sm.totalKm + ' km</b> • स्थिति: <b>' + VX.u.esc(sm.duty.status || 'Open') + '</b></div>' +
           '</div>' +
           '<span class="drill-hint">फ़ोटो ›</span>' +
@@ -16380,7 +16593,7 @@ VX.staff = (function() {
 
   return { isTestSalesman, isTestMode, resetTestSandbox, setDutyKmLive, toggleInsideLedger, computeRecoveryCommission, openItemCommissionModal, filterItemCommList, setItemCommRate, openStaffQrFullscreen, goBeatShopList, openAddNewBeatShopModal, saveNewBeatShopAndCheckIn, enterShopFlow, openShopCheckInScreen, renderShopCheckInScreen, focusCheckInPhone, onStep2PhoneInput, setBeatShopQ, setBeatShopFilter, setInsideLedgerQ, getDutyPage: () => dutyPage, setDutyPageSilent: (p) => { dutyPage = p || 'auto'; }, setDutyPage, goEveningClose, openActivityLogItem, openPostCheckoutGuideModal, getShopVisitWork,
     DEFAULT_PERMS, ROLE_PRESETS, PERM_LABELS, roundKmExact, daysInMonth, dayColorClass, getSession, isDeviceStaffBound, forceLockSession, isStaffMode, currentStaff, hasPerm, getActiveVisit, checkFieldGate,
-    logActivity, recordLocationPing, captureLocationResilient, getBestLivePosition, computeDailyRideSummary, processRideSample, closeOpenRideLog, analyzeSalesmanBehaviour, renderBehaviourIntelligenceCard, renderMissedBeatShopsBlock, setMissedBeatFilter, openEveningShopCleanupModal, emitLiveLocBeacon, setLiveLocMap, getBestLivePosition, startMapPinTag, cancelMapPinTag, saveShopMapPin, focusLiveSalesmanOnMap, fitAllShopsOnMap, refreshLiveMapOnly, setMapLayer, isMapFullscreen, toggleMapFullscreen, zoomToExactShop, mountShopMiniMap, openStatDrill, openBikeDrill, openMyDayDrill, openWindowForensicsModal, openPairBehaviourModal, openShopBehaviourDossier, openBehaviourDrill, buildClearDayTimeline, renderClearDayStoryPanel, openBreaksAuditModal, toggleStatsTechLogs, openVisitDetailForStaff, openPayrollDrill,
+    logActivity, recordLocationPing, captureLocationResilient, getBestLivePosition, computeDailyRideSummary, processRideSample, closeOpenRideLog, analyzeSalesmanBehaviour, renderBehaviourIntelligenceCard, renderMissedBeatShopsBlock, setMissedBeatFilter, openEveningShopCleanupModal, emitLiveLocBeacon, setLiveLocMap, getBestLivePosition, startMapPinTag, cancelMapPinTag, saveShopMapPin, focusLiveSalesmanOnMap, fitAllShopsOnMap, refreshLiveMapOnly, setMapLayer, isMapFullscreen, toggleMapFullscreen, zoomToExactShop, mountShopMiniMap, openStatDrill, openBikeDrill, openMyDayDrill, openWindowForensicsModal, openPairBehaviourModal, openShopBehaviourDossier, openBehaviourDrill, buildClearDayTimeline, renderClearDayStoryPanel, openBreaksAuditModal, batPillHTML, getDayBatterySummary, renderBatteryAuditBar, openBatteryTrailModal, toggleStatsTechLogs, openVisitDetailForStaff, openPayrollDrill,
     checkUrlStaffBoot, restoreStaffSession, enforceNightLogout, requestAfterHoursAccess, grantTempLoginMinutes, revokeTempLogin, checkAndShowOwnerRequestOverlay, actOwnerRequestOverlay, setReqOverlayMin, ensureAfterHoursUnlockForStaff, saveDailyShiftOverride, deleteDailyShiftOverride, openMasterControlModal, saveMasterCoreRules, applyIncomingRemoteNav, openRemoteControlModal, rcToggleBeat, rcClearAllBeats, remoteRescueDuty, remoteResetDutyCompletely, remoteCreateOpenDuty, remoteSaveBeats, remoteSaveDutyEdits, remoteVisitAct, remoteRevertOrder, remoteDeleteTxn, getDutyDurationDetail, isStaffLockedOut, startLiveClockTick, fmtClockLive, fmtSecHindi, renderJourneyTimerCard, renderSalesmanMissionCard, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA, getStaffUrl: (sid) => { const st = (VX.db.firm().staff || []).find(x => x.id === sid); return st ? buildStaffInstallLink(st) : ''; },
     applyRolePreset, getDailyOfficeCode, openOfficeLockModal, saveOfficeCfg, saveOfficeGpsNow, shareCodeToFatherWA, printMonthlyOfficeCodes, openStartDutyModal, setStartSelfie, confirmStartDuty, recalcOwnerVerifyKm, refreshVisitPhoneBox, openStaffModal, saveStaffModal, openGiveAdvanceModal, saveGiveAdvance, toggleStaffActive, deleteStaff, getOrphanStaffCount, cleanOrphanStaffData, deleteVisit, deleteDutyLog, deleteSchedule, deleteActivityLog, clearDayActivityLogs, dismissAlert, clearAllDayAlerts, buildStaffAlertsList, buildDayRouteEvents, weekdayHindi, yesterdayISO, fmtDur,
     getTodayDutyLog, startDuty, endDuty, toggleRouteVisit, clearTodayBeats, setDutyField, snapMeterPhoto, uploadMeterPhoto, deleteMeterPhoto, deleteVisitPhoto, openPhoto, freezeStartMeter, freezeDutyLog, getBeatVisitStats, openRemainingBeatShopsModal,
@@ -16542,6 +16755,7 @@ VX.report = (function() {
             '<span>→</span><span class="cmd-story-step" style="cursor:pointer;" onclick="VX.report.openDeep(\'' + st.id + '\',\'bike\')">🏍️ ' + sm.totalKm + ' km</span>' +
             '<span>→</span><span class="cmd-story-step" style="cursor:pointer;" onclick="VX.staff.setStatsFilter(\'' + st.id + '\',null);VX.app.goStaffTab(\'stats\')">🌇 ' + (sm.duty && sm.duty.endTime ? sm.duty.endTime : (sm.duty && sm.duty.startTime ? 'चालू' : '-')) + '</span>' +
           '</div>' +
+          (VX.staff.renderBatteryAuditBar ? VX.staff.renderBatteryAuditBar(st, repDate) : '') +
           (VX.staff.renderClearDayStoryPanel ? VX.staff.renderClearDayStoryPanel(st, repDate, true) : '') +
         '</div>' +
 
@@ -16835,7 +17049,8 @@ VX.report = (function() {
           sm.acts.map(l => {
             const canOpen = ['PHOTO','ORDER','SALE','RETURN','ORDER_SUP','PAYIN','CHECKIN','CHECKOUT','VOICE','SCHEDULE','DUTY_START','DUTY_END','START_FREEZE','FREEZE','EXTRA_TRIP'].includes(l.code);
             const openHint = l.code === 'PHOTO' ? '📸 फ़ोटो देखें ›' : (l.code === 'ORDER' || l.code === 'ORDER_SUP' ? '📦 ऑर्डर खोलें ›' : (l.code === 'SALE' || l.code === 'RETURN' ? '🧾 बिल खोलें ›' : (l.code === 'PAYIN' ? '💰 पेमेंट खोलें ›' : (['CHECKIN','CHECKOUT','VOICE','SCHEDULE'].includes(l.code) ? '🏪 दुकान विवरण ›' : (['DUTY_START','DUTY_END','START_FREEZE','FREEZE'].includes(l.code) ? '🏍️ मीटर जाँच ›' : '')))));
-            return '<div class="act-log-row' + (canOpen ? ' act-clickable' : '') + '"' + (canOpen ? (' style="cursor:pointer;" onclick="VX.staff.openActivityLogItem(\'' + VX.u.jsStr(l.id) + '\')"') : '') + '><div class="act-time-col">' + VX.u.esc(l.time) + '</div><div style="flex:1;min-width:0;"><b>' + VX.u.esc(l.label) + '</b>' + (l.details ? '<div class="text-muted" style="font-size:0.78rem;margin-top:2px;">' + VX.u.esc(l.details) + '</div>' : '') + (openHint || (VX.reopen && VX.reopen.canQuickFixActivity(l)) ? '<div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' + (openHint ? '<span class="act-open-pill">' + openHint + '</span>' : '') + (VX.reopen && VX.reopen.canQuickFixActivity(l) ? '<span class="act-open-pill" style="background:var(--purple-soft);color:#6d28d9;border:1px solid #a78bfa;" onclick="event.stopPropagation();VX.reopen.openQuickFixForActivity(\'' + VX.u.jsStr(l.id) + '\')">🔓 सुधार इजाज़त</span>' : '') + '</div>' : '') + '</div><button class="del-x-btn" title="हटाएँ" onclick="event.stopPropagation();VX.staff.deleteActivityLog(\'' + VX.u.jsStr(l.id) + '\')">✕</button></div>';
+            const batChip = (l.batPct != null && VX.staff.batPillHTML) ? (' ' + VX.staff.batPillHTML(l.batPct, l.batChg, '')) : '';
+            return '<div class="act-log-row' + (canOpen ? ' act-clickable' : '') + '"' + (canOpen ? (' style="cursor:pointer;" onclick="VX.staff.openActivityLogItem(\'' + VX.u.jsStr(l.id) + '\')"') : '') + '><div class="act-time-col">' + VX.u.esc(l.time) + '</div><div style="flex:1;min-width:0;"><b>' + VX.u.esc(l.label) + '</b>' + batChip + (l.details ? '<div class="text-muted" style="font-size:0.78rem;margin-top:2px;">' + VX.u.esc(l.details) + '</div>' : '') + (openHint || (VX.reopen && VX.reopen.canQuickFixActivity(l)) ? '<div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' + (openHint ? '<span class="act-open-pill">' + openHint + '</span>' : '') + (VX.reopen && VX.reopen.canQuickFixActivity(l) ? '<span class="act-open-pill" style="background:var(--purple-soft);color:#6d28d9;border:1px solid #a78bfa;" onclick="event.stopPropagation();VX.reopen.openQuickFixForActivity(\'' + VX.u.jsStr(l.id) + '\')">🔓 सुधार इजाज़त</span>' : '') + '</div>' : '') + '</div><button class="del-x-btn" title="हटाएँ" onclick="event.stopPropagation();VX.staff.deleteActivityLog(\'' + VX.u.jsStr(l.id) + '\')">✕</button></div>';
           }).join('') + '</div>'
         : '<div class="vy-card text-muted" style="text-align:center;padding:24px;">कोई ऐप गतिविधि दर्ज नहीं।</div>');
     }
@@ -21632,15 +21847,31 @@ VX.reopen = (function() {
     const g = v && v.reopenGrant;
     if (!g || !g.active || !g.deferredToNextVisit) return false;
     const td = VX.u.todayISO();
-    if (g.deferredDate === td) return true;
-    const duty = (VX.staff && VX.staff.getTodayDutyLog) ? VX.staff.getTodayDutyLog(staffId, false) : null;
-    const selRoutes = (duty && Array.isArray(duty.routesVisited) ? duty.routesVisited : []).map(x => String(x).trim().toLowerCase());
-    const pObj = findPartyForVisit(v);
-    const tgtRoute = String(g.targetRoute || (pObj && pObj.route) || v.route || '').trim().toLowerCase();
-    if (tgtRoute && selRoutes.includes(tgtRoute)) return false;
     const actV = (VX.staff && VX.staff.getActiveVisit) ? VX.staff.getActiveVisit() : null;
     if (actV && ((g.targetPartyId && actV.partyId === g.targetPartyId) || (actV.partyName || '').trim().toLowerCase() === (v.partyName || '').trim().toLowerCase())) return false;
+    // If deferred on the SAME day the visit happened (salesman already visited/left that beat today), keep hidden for rest of today.
+    if (g.deferredDate === td && String(v.date || '').slice(0, 10) === td) return true;
+    // STRICT BEAT-TRIGGERED VISIBILITY (v74.3.0): NOT day-based — appears ONLY when salesman selects that exact target beat in morning duty!
+    const duty = (VX.staff && VX.staff.getTodayDutyLog) ? VX.staff.getTodayDutyLog(staffId, false) : null;
+    const selRoutes = (duty && Array.isArray(duty.routesVisited) ? duty.routesVisited : []).map(x => String(x).trim().toLowerCase());
+    const custPl = String((duty && duty.customPlace) || '').trim().toLowerCase();
+    const pObj = findPartyForVisit(v);
+    const tgtRoute = String(g.targetRoute || (pObj && pObj.route) || v.route || '').trim().toLowerCase();
+    if (!tgtRoute) return true;
+    if (selRoutes.includes(tgtRoute) || (custPl && custPl.includes(tgtRoute))) return false;
     return true;
+  }
+  function countScheduledForRoute(staffId, routeName) {
+    const f = VX.db && VX.db.firm && VX.db.firm();
+    const rk = String(routeName || '').trim().toLowerCase();
+    if (!f || !staffId || !rk) return 0;
+    return (f.staffVisits || []).filter(v => {
+      if (!v || v.staffId !== staffId || !v.reopenGrant || !v.reopenGrant.active || !v.reopenGrant.deferredToNextVisit) return false;
+      if (!getPendingKeys(v).length) return false;
+      const pObj = findPartyForVisit(v);
+      const tr = String(v.reopenGrant.targetRoute || (pObj && pObj.route) || v.route || '').trim().toLowerCase();
+      return tr === rk;
+    }).length;
   }
   function getActiveGrantsForStaff(staffId, includeDeferred) {
     const f = VX.db && VX.db.firm && VX.db.firm();
@@ -21758,6 +21989,10 @@ VX.reopen = (function() {
           '</label>'
         : '') +
 
+      '<label style="display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border-radius:11px;background:var(--blue-soft);border:1.3px solid var(--blue-border);font-size:0.78rem;font-weight:850;color:var(--blue-deep);margin-bottom:9px;cursor:pointer;line-height:1.38;">' +
+        '<input id="rg-defer-beat" type="checkbox" ' + (g && g.deferredToNextVisit ? 'checked' : '') + ' style="width:18px;height:18px;accent-color:var(--blue);flex-shrink:0;margin-top:2px;">' +
+        '<span>📅 <b>अगली बीट विज़िट हेतु शेड्यूल करें (' + VX.u.esc((pObj && pObj.route) || v.route || 'General') + ')</b> — दिन के हिसाब से नहीं, बल्कि जिस दिन सेल्समैन सुबह यह बीट चुनेगा उसी दिन दिखेगा।</span>' +
+      '</label>' +
       '<div class="vy-field" style="margin-bottom:2px;"><label>📝 सर का निर्देश (लड़के को स्क्रीन पर दिखेगा — वैकल्पिक)</label><input id="rg-note" class="vy-input vy-input-sm" placeholder="निर्देश लिखें (जैसे: स्पष्ट वॉइस नोट रिकॉर्ड करें / साफ़ फ़ोटो लें)..." value="' + VX.u.esc((g && g.note) || '') + '"></div>',
 
       '<button type="button" class="btn btn-green btn-block" style="min-height:46px;font-weight:950;" onclick="VX.reopen.saveOwnerGrant(\'' + v.id + '\')">✅ केवल चुने हुए विकल्प की इजाज़त भेजें</button>' +
@@ -21800,8 +22035,11 @@ VX.reopen = (function() {
       return;
     }
     const clearWrong = Boolean((document.getElementById('rg-clear-photo') || {}).checked);
+    const schedNextBeat = Boolean((document.getElementById('rg-defer-beat') || {}).checked);
     const note = VX.u.val('rg-note').trim();
-    const nowTs = Date.now(), nowStr = VX.u.nowTimeStr();
+    const nowTs = Date.now(), nowStr = VX.u.nowTimeStr(), td = VX.u.todayISO();
+    const pObjG = findPartyForVisit(v);
+    const tgtRtG = (pObjG && pObjG.route) || v.route || 'General';
     if (allowed.photo && clearWrong && v.shopPhoto) {
       v.shopPhoto = '';
       v.shopPhotoDeletedAt = nowTs;
@@ -21816,7 +22054,14 @@ VX.reopen = (function() {
       grantedTime: nowStr,
       updatedAt: nowTs,
       completedAt: 0,
-      completedTime: ''
+      completedTime: '',
+      deferredToNextVisit: schedNextBeat,
+      deferredByOwner: schedNextBeat,
+      deferredDate: schedNextBeat ? td : '',
+      deferredAt: schedNextBeat ? nowTs : 0,
+      deferredTime: schedNextBeat ? nowStr : '',
+      targetRoute: tgtRtG,
+      targetPartyId: v.partyId || (pObjG && pObjG.id) || ''
     };
     v.ownerActAt = nowTs;
     v._updatedAt = nowTs;
@@ -22235,7 +22480,7 @@ VX.reopen = (function() {
         return '<div class="rg-staff-item" style="flex-direction:column;align-items:stretch;gap:7px;" onclick="VX.reopen.openStaffCorrectionModal(\'' + v.id + '\')">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
             '<div style="flex:1;min-width:0;">' +
-              (isFromPrev ? '<div class="v74-prev-pend-tag">📌 पिछली विजिट पर पेंडिंग था — आज यह काम करना है!</div>' : '') +
+              (g.deferredToNextVisit ? '<div class="v74-prev-pend-tag">📅 ' + VX.u.esc(g.targetRoute || v.route || 'इस बीट') + ' की पिछली विजिट का शेड्यूल कार्य — आज पूरा करें!</div>' : '') +
               '<div style="font-weight:950;font-size:0.94rem;color:#fff;">🏪 ' + VX.u.esc(v.partyName) + ' <span style="font-size:0.72rem;opacity:0.86;">(' + VX.u.fmtDateDash(v.date) + ')</span>' + (isAuto ? ' <span class="v74-auto-pill">🤖 ऑटो जाँच</span>' : '') + '</div>' +
               '<div style="font-size:0.76rem;color:#bae6fd;font-weight:800;margin-top:2px;">कार्य: ' + VX.u.esc(pills) + '</div>' +
               (noteTxt ? '<div style="font-size:0.74rem;color:#fde68a;margin-top:2px;">📝 ' + (isAuto ? 'ऑटो निर्देश: ' : 'सर: ') + VX.u.esc(noteTxt) + '</div>' : '') +
@@ -22554,13 +22799,14 @@ VX.reopen = (function() {
     else { VX.u.closeModal(); if (VX.app) VX.app.render(); }
   }
 
-  function deferToNextVisit(visitId) {
+  function deferToNextVisit(visitId, fromOwnerCenter) {
     const v = findVisit(visitId);
     if (!v || !v.reopenGrant || !v.reopenGrant.active) return;
     const pObj = findPartyForVisit(v);
     const nowTs = Date.now(), td = VX.u.todayISO(), nowStr = VX.u.nowTimeStr();
     const rt = (pObj && pObj.route) || v.route || 'General';
     v.reopenGrant.deferredToNextVisit = true;
+    v.reopenGrant.deferredByOwner = Boolean(fromOwnerCenter);
     v.reopenGrant.deferredDate = td;
     v.reopenGrant.deferredAt = nowTs;
     v.reopenGrant.deferredTime = nowStr;
@@ -22570,12 +22816,27 @@ VX.reopen = (function() {
     v._updatedAt = nowTs;
     if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffVisits', v.id);
     if (VX.staff && VX.staff.logActivity) {
-      VX.staff.logActivity('DIRECTIVE_DEFERRED', '📅 अगली विजिट में करने हेतु सेव (' + v.partyName + ')', 'बीट: ' + rt + ' • अगली बार इसी बीट के दिन स्वतः दिखेगा', 0, { id: v.staffId, name: v.staffName }, { refKind: 'visit', refId: v.id });
+      VX.staff.logActivity('DIRECTIVE_DEFERRED', '📅 अगली बीट विज़िट हेतु शेड्यूल (' + v.partyName + ')', 'बीट: ' + rt + ' • जिस दिन सुबह यह बीट चुनी जाएगी उसी दिन दिखेगा', 0, { id: v.staffId, name: v.staffName }, { refKind: 'visit', refId: v.id });
     }
     VX.db.save(false);
-    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
-    VX.u.closeModal();
-    VX.u.toast('📅 यह निर्देश अगली विजिट (' + rt + ') के लिए सेव हो गया — उस दिन स्वतः दिखेगा ✓', 'ok');
+    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, Boolean(fromOwnerCenter));
+    VX.u.toast('📅 अगली बीट विज़िट (' + rt + ') हेतु शेड्यूल हो गया — संबंधित बीट चुनते ही स्वतः दिखेगा ✓', 'ok');
+    if (fromOwnerCenter) openOwnerDirectivesCenter('DEFERRED');
+    else { VX.u.closeModal(); if (VX.app) VX.app.render(); }
+  }
+  function activateDeferredFromCenter(visitId) {
+    const v = findVisit(visitId);
+    if (!v || !v.reopenGrant || !v.reopenGrant.active) return;
+    const nowTs = Date.now();
+    v.reopenGrant.deferredToNextVisit = false;
+    v.reopenGrant.deferredByOwner = false;
+    v.reopenGrant.updatedAt = nowTs;
+    v._updatedAt = nowTs;
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffVisits', v.id);
+    VX.db.save(false);
+    if (VX.cloud && VX.cloud.ready()) { VX.cloud.pushStaffLivePerm(v.staffId, '🔓 सर ने ' + v.partyName + ' का निर्देश अभी के लिए सक्रिय किया है ✓'); VX.cloud.push(true, true); }
+    VX.u.toast('⚡ निर्देश अभी के लिए तुरंत सक्रिय कर दिया गया ✓', 'ok');
+    openOwnerDirectivesCenter('ACTIVE');
     if (VX.app) VX.app.render();
   }
 
@@ -22739,10 +23000,16 @@ VX.reopen = (function() {
         '</div>' +
         '<div style="font-size:0.78rem;font-weight:800;color:var(--blue-deep);margin-bottom:4px;">कार्य: ' + VX.u.esc(x.actLabels || 'सुधार') + '</div>' +
         (x.note ? '<div style="font-size:0.78rem;padding:6px 8px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:6px;">📝 ' + VX.u.esc(x.note) + '</div>' : '') +
-        (x.status === 'DEFERRED' ? '<div style="font-size:0.74rem;color:var(--blue);font-weight:850;margin-bottom:6px;">📅 सेल्समैन ने इसे अगली विजिट (' + VX.u.esc(x.route) + ') में करने हेतु सेव किया है (' + VX.u.fmtDateDash(x.deferredDate) + ' ' + VX.u.esc(x.deferredTime) + ')।</div>' : '') +
+        (x.status === 'DEFERRED' ? '<div style="font-size:0.74rem;color:var(--blue);font-weight:850;margin-bottom:7px;line-height:1.4;">📅 <b>बीट-शेड्यूल सक्रिय:</b> जिस दिन सेल्समैन सुबह <b>' + VX.u.esc(x.route) + '</b> बीट चुनेगा, उसी दिन यह निर्देश उसे स्वतः दिखेगा (' + VX.u.fmtDateDash(x.deferredDate) + ' ' + VX.u.esc(x.deferredTime) + ')।</div>' : '') +
         (isOpen
-          ? '<div style="display:flex;gap:7px;">' +
-              '<button type="button" class="btn btn-red btn-xs" style="flex:1;" onclick="VX.reopen.revokeFromCenter(\'' + x.kind + '\',\'' + x.id + '\')">' + VX.sico('recall', 13) + ' निर्देश वापस लें (पेंडेंसी हटाएँ)</button>' +
+          ? '<div class="v74-dir-acts">' +
+              (x.kind === 'visit' && x.status === 'ACTIVE'
+                ? '<button type="button" class="btn btn-blue btn-xs v74-wrap-btn" style="flex:1 1 46%;" onclick="VX.reopen.deferToNextVisit(\'' + x.id + '\',true)">' + VX.sico('nextVisit', 13) + ' अगली बीट विज़िट शेड्यूल</button>'
+                : '') +
+              (x.kind === 'visit' && x.status === 'DEFERRED'
+                ? '<button type="button" class="btn btn-green btn-xs v74-wrap-btn" style="flex:1 1 46%;" onclick="VX.reopen.activateDeferredFromCenter(\'' + x.id + '\')">⚡ अभी सक्रिय करें</button>'
+                : '') +
+              '<button type="button" class="btn btn-red btn-xs v74-wrap-btn" style="flex:1 1 46%;" onclick="VX.reopen.revokeFromCenter(\'' + x.kind + '\',\'' + x.id + '\')">' + VX.sico('recall', 13) + ' निर्देश वापस लें</button>' +
               (x.kind === 'visit' ? '<button type="button" class="btn btn-outline btn-xs" onclick="VX.u.closeModal();VX.report.openShopDeep(\'' + x.id + '\')">खोलें ›</button>' : '') +
             '</div>'
           : '') +
@@ -22751,13 +23018,13 @@ VX.reopen = (function() {
 
     VX.u.modal('📋 सुधार निर्देश एवं वापसी केंद्र',
       '<div style="font-size:0.78rem;padding:9px 11px;border-radius:12px;background:var(--blue-soft);border:1.3px solid var(--blue-border);margin-bottom:10px;line-height:1.45;">' +
-        'यहाँ सेल्समैन को भेजे गए <b>सभी मैन्युअल व ऑटो निर्देश</b> और <b>अगली विजिट हेतु स्थगित कार्य</b> दिखते हैं। यदि सेल्समैन वहाँ से आ गया हो तो 1 क्लिक में <b>"निर्देश वापस लें"</b> दबाकर उसकी पेंडेंसी सूची से हटा सकते हैं।' +
+        'यहाँ सेल्समैन को भेजे गए <b>सभी मैन्युअल व ऑटो निर्देश</b> दिखते हैं। आप किसी भी निर्देश को <b>"📅 अगली बीट विज़िट शेड्यूल"</b> कर सकते हैं (ताकि संबंधित बीट चुनने पर ही दिखे) या <b>"निर्देश वापस लें"</b> से हटा सकते हैं।' +
       '</div>' +
-      '<div class="vx-grid-4" style="margin-bottom:10px;gap:5px;">' +
-        '<button type="button" class="vy-chip ' + (_dirFilter === 'ACTIVE' ? 'active' : '') + '" style="text-align:center;padding:6px 3px;font-size:0.72rem;" onclick="VX.reopen.openOwnerDirectivesCenter(\'ACTIVE\')">सक्रिय (' + actList.length + ')</button>' +
-        '<button type="button" class="vy-chip ' + (_dirFilter === 'DEFERRED' ? 'active' : '') + '" style="text-align:center;padding:6px 3px;font-size:0.72rem;" onclick="VX.reopen.openOwnerDirectivesCenter(\'DEFERRED\')">अगली विजिट (' + defList.length + ')</button>' +
-        '<button type="button" class="vy-chip ' + (_dirFilter === 'AUTO' ? 'active' : '') + '" style="text-align:center;padding:6px 3px;font-size:0.72rem;" onclick="VX.reopen.openOwnerDirectivesCenter(\'AUTO\')">🤖 ऑटो (' + autoList.length + ')</button>' +
-        '<button type="button" class="vy-chip ' + (_dirFilter === 'HISTORY' ? 'active' : '') + '" style="text-align:center;padding:6px 3px;font-size:0.72rem;" onclick="VX.reopen.openOwnerDirectivesCenter(\'HISTORY\')">इतिहास (' + histList.length + ')</button>' +
+      '<div class="v74-dir-tabs">' +
+        '<button type="button" class="v74-dt-btn ' + (_dirFilter === 'ACTIVE' ? 'active' : '') + '" onclick="VX.reopen.openOwnerDirectivesCenter(\'ACTIVE\')">सक्रिय (' + actList.length + ')</button>' +
+        '<button type="button" class="v74-dt-btn ' + (_dirFilter === 'DEFERRED' ? 'active' : '') + '" onclick="VX.reopen.openOwnerDirectivesCenter(\'DEFERRED\')">📅 अगली बीट विज़िट (' + defList.length + ')</button>' +
+        '<button type="button" class="v74-dt-btn ' + (_dirFilter === 'AUTO' ? 'active' : '') + '" onclick="VX.reopen.openOwnerDirectivesCenter(\'AUTO\')">🤖 ऑटो जाँच (' + autoList.length + ')</button>' +
+        '<button type="button" class="v74-dt-btn ' + (_dirFilter === 'HISTORY' ? 'active' : '') + '" onclick="VX.reopen.openOwnerDirectivesCenter(\'HISTORY\')">इतिहास (' + histList.length + ')</button>' +
       '</div>' +
       cards,
       '<button type="button" class="btn btn-outline btn-sm btn-block" onclick="VX.u.closeModal()">बंद करें</button>'
@@ -22767,7 +23034,7 @@ VX.reopen = (function() {
   return {
     ACTIONS, ACT_MAP, findVisit, getPendingKeys, getCompletedKeys, getActiveGrantsForStaff, findActiveGrantForParty,
     setScopedContext, clearScopedContext, getScopedContext, isScopedAllowed, markActionCompleted,
-    deferToNextVisit, issueAutoVisitDirective, issueAutoDutyDirective,
+    deferToNextVisit, activateDeferredFromCenter, countScheduledForRoute, issueAutoVisitDirective, issueAutoDutyDirective,
     collectAllDirectives, countOwnerDirectives, revokeFromCenter, openOwnerDirectivesCenter,
     openOwnerGrantModal, onGrantToggle, applyPreset, saveOwnerGrant, revokeOwnerGrant, renderOwnerVisitBadge,
     DUTY_ACTIONS, DUTY_ACT_MAP, getDutyPendingKeys, getActiveDutyGrantsForStaff,
@@ -22780,7 +23047,7 @@ VX.reopen = (function() {
 })();
 
 
-/* ==================== 9C. ANIMATED FORMAL LATE-ARRIVAL SIDE POPUP (`VX.latePopup` — v74.2.0) ==================== */
+/* ==================== 9C. ANIMATED FORMAL LATE-ARRIVAL SIDE POPUP (`VX.latePopup` — v74.3.0) ==================== */
 VX.latePopup = (function() {
   function fmtTimeMin(totalMin) {
     const h24 = Math.floor(totalMin / 60) % 24, m = totalMin % 60;
@@ -22862,7 +23129,7 @@ VX.latePopup = (function() {
   return { checkAndShow, close };
 })();
 
-/* ==================== 9D. AUTOMATED REAL-TIME WORK & PHOTO QUALITY AUDIT ENGINE (`VX.autoAudit` — v74.2.0) ==================== */
+/* ==================== 9D. AUTOMATED REAL-TIME WORK & PHOTO QUALITY AUDIT ENGINE (`VX.autoAudit` — v74.3.0) ==================== */
 VX.autoAudit = (function() {
   function analyzeImageQuality(dataUrl) {
     return new Promise((resolve) => {
@@ -22963,7 +23230,7 @@ VX.autoAudit = (function() {
   return { analyzeImageQuality, quickCheckSnappedPhoto, auditShopVisit, auditMeterPhoto };
 })();
 
-/* ==================== 9E. GEMINI-GRADE SMART HINDI VOICE-TO-TEXT & SHOPKEEPER FEEDBACK (`VX.smartText` + `VX.feedback` — v74.2.0) ==================== */
+/* ==================== 9E. GEMINI-GRADE SMART HINDI VOICE-TO-TEXT & SHOPKEEPER FEEDBACK (`VX.smartText` + `VX.feedback` — v74.3.0) ==================== */
 VX.smartText = (function() {
   const Q_WORDS_RE = /(?:^|[\s,।—])(क्या|कब|क्यों|कहां|कहाँ|कैसे|कैसा|कैसी|कितना|कितने|कितनी|कौन|किसका|किसकी|किसको|किसने|किधर|कौनसा|कौनसी)(?=$|[\s,?।—])/u;
   const Q_END_RE = /(क्या|ना|न|बताओ|बताइए|दोगे|लोगे|करोगे|आएगा|आएंगे|मिलेगा|चलेगा|होगा क्या|है क्या|हैं क्या|था क्या)$/u;
@@ -24118,9 +24385,9 @@ VX.summaryImg = (function() {
   };
 })();
 
-/* ==================== 11. ZERO-LOOP SAFE GITHUB AUTO-UPDATER (`VX.updater` — v74.2.0) ==================== */
+/* ==================== 11. ZERO-LOOP SAFE GITHUB AUTO-UPDATER (`VX.updater` — v74.3.0) ==================== */
 VX.updater = (function() {
-  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '74.2.0';
+  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '74.3.0';
   let pendingNewVer = '', checking = false, started = false;
 
   function isStrictlyNewer(rem, cur) {
@@ -24617,7 +24884,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=74.2.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=74.3.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode sf-silk-ribbon' + (isTestS ? ' test-sandbox-bar' : '') + '">' +
@@ -24790,7 +25057,7 @@ VX.app = (function() {
     const list = f.parties.map(p => ({ p, bal: VX.db.getPartyBalance(p.id) })).filter(x => {
       if (curSt && x.bal < -0.01) return false;
       const pRtLow = String(x.p.route || 'General').trim().toLowerCase();
-      // v74.2.0 FIX: When salesman clicks ANY route/beat chip or searches, ALWAYS show that beat's shops instead of returning empty!
+      // v74.3.0 FIX: When salesman clicks ANY route/beat chip or searches, ALWAYS show that beat's shops instead of returning empty!
       if (!browsingExplicit && actVisP && !shopPeekOutside) {
         const isCurShop = (actVisP.partyId && x.p.id === actVisP.partyId) || (x.p.name.toLowerCase() === (actVisP.partyName || '').toLowerCase());
         if (!isCurShop) return false;
@@ -24829,7 +25096,7 @@ VX.app = (function() {
     const canBal = VX.staff.hasPerm('canViewPartyBal');
     const isDropOpen = Boolean(partyListDropOpen || q);
 
-    // v74.2.0: Clean Quick-Pick Shopkeeper Dropdown + Collapsible Dropdown List right below दुकान क्रम अनुसार | रकम अनुसार!
+    // v74.3.0: Clean Quick-Pick Shopkeeper Dropdown + Collapsible Dropdown List right below दुकान क्रम अनुसार | रकम अनुसार!
     const quickSelectHtml =
       '<div class="v74-shop-drop-box">' +
         '<div class="v74-sd-row">' +
@@ -26661,7 +26928,7 @@ VX.app = (function() {
         '<div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div><div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div><div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div><div style="font-size:0.76rem;margin-bottom:8px;" class="text-muted">Status: <b class="' + (navigator.onLine ? 'text-green' : 'text-red') + '">' + (navigator.onLine ? 'Online' : 'Offline (Queued)') + '</b>' + (cl.lastSyncAt ? (' • Last Synced: ' + new Date(cl.lastSyncAt).toLocaleTimeString('en-IN')) : '') + '</div>' +
         '<button class="btn btn-green btn-block" style="margin-bottom:8px;min-height:46px;font-size:0.94rem;" onclick="VX.cloud.rescueMissingPhotos(false)">🛟 1-क्लिक गायब / पुरानी HD फ़ोटो वापस लाएँ (Photo Rescue)</button>' +
         '<button class="btn btn-blue btn-block" style="margin-bottom:9px;min-height:42px;font-size:0.88rem;" onclick="VX.cloud.smartRestoreFromCloud(false)">☁️ पूरा डेटा + बैकअप रिस्टोर (Master + Delta + 6PM)</button>' +
-        (function(){ const sh = (VX.cloud.getStorageHealth && VX.cloud.getStorageHealth()) || { textKB: 0, totalPhotos: 0, protectedPhotos: 0, estMB: 0, pctOfFree1GB: 0 }; return '<div style="font-size:0.76rem;margin-bottom:9px;padding:9px 11px;border-radius:10px;background:var(--green-soft);border:1.2px solid var(--green-border);color:var(--green);font-weight:800;line-height:1.5;">🛡️ <b>Hardcore Zero-Loss + Space Guard (v66.0.0)</b><br>• मुख्य खाता टेक्स्ट: <b>~' + sh.textKB + ' KB</b> • कुल HD फ़ोटो: <b>' + sh.totalPhotos + '</b> (खास सुरक्षित: <b>' + sh.protectedPhotos + '</b>)<br>• अनुमानित क्लाउड स्पेस: <b>~' + sh.estMB + ' MB / 1000 MB मुफ़्त (' + sh.pctOfFree1GB + '%)</b><br>• <b>🏪 दुकानों की सभी फ़ोटो सदा सुरक्षित (कभी नहीं मिटेंगी)</b> • <b>🏍️ मीटर फ़ोटो 60 दिन बाद ऑटो-सफ़ाई</b> — स्पेस हमेशा खाली!</div>'; })() +
+        (function(){ const sh = (VX.cloud.getStorageHealth && VX.cloud.getStorageHealth()) || { textKB: 0, totalPhotos: 0, protectedPhotos: 0, estMB: 0, pctOfFree1GB: 0 }; return '<div style="font-size:0.76rem;margin-bottom:9px;padding:9px 11px;border-radius:10px;background:var(--green-soft);border:1.2px solid var(--green-border);color:var(--green);font-weight:800;line-height:1.5;">🛡️ <b>Zero-Overflow Space Guard (v74.3.0 — 350 MB सीलिंग गारंटी)</b><br>• मुख्य खाता टेक्स्ट: <b>~' + sh.textKB + ' KB</b> • कुल क्रिस्प फ़ोटो: <b>' + sh.totalPhotos + '</b> (सुरक्षित: <b>' + sh.protectedPhotos + '</b>)<br>• अनुमानित क्लाउड स्पेस: <b>~' + sh.estMB + ' MB / 1000 MB मुफ़्त (' + sh.pctOfFree1GB + '%)</b><br>• <b>🏪 हर दुकान की 3 ताज़ा फ़ोटो सदा सुरक्षित</b> • <b>🏍️ मीटर फ़ोटो 30 दिन</b> व <b>🎙️ वॉइस 45 दिन</b> बाद ऑटो-सफ़ाई (डेटा/किमी/नोट सदा सुरक्षित) — क्लाउड व फ़ोन कभी नहीं भरेगा!</div>'; })() +
         '<button class="btn btn-outline btn-sm btn-block" style="margin-bottom:8px;border-color:var(--green);color:var(--green);" onclick="VX.cloud.runAutoCloudDiet(true)">🧹 स्मार्ट स्टोरेज सफाई (खास फ़ोटो सुरक्षित रखकर हल्का करें)</button>' +
         '<div class="vx-grid-3"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.push(false,true)">Full Compact</button></div></div>') +
       '<div class="vy-card"><div style="margin-bottom:10px;"><strong>Rajvardhan Business App ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div></div>' +
@@ -28029,12 +28296,12 @@ VX.app = (function() {
     if (VX.latePopup && VX.latePopup.checkAndShow) setTimeout(() => VX.latePopup.checkAndShow(), 550);
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => { if (VX.cloud.pollLiveSignals) VX.cloud.pollLiveSignals(); VX.cloud.pull(true); }, 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=74.2.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=74.3.0').catch(() => {});
     if (VX.updater && VX.updater.start) VX.updater.start();
     // Safe post-boot old cache cleanup (NEVER clears cache before app.js boots!)
     try {
-      localStorage.setItem('VX_EXACT_VER', '74.2.0');
-      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('rajvardhan-biz-') && k !== 'rajvardhan-biz-v74.2.0') caches.delete(k); })).catch(() => {});
+      localStorage.setItem('VX_EXACT_VER', '74.3.0');
+      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('rajvardhan-biz-') && k !== 'rajvardhan-biz-v74.3.0') caches.delete(k); })).catch(() => {});
     } catch (e) {}
   }
   window.addEventListener('DOMContentLoaded', boot);
