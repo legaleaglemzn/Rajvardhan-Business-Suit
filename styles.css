@@ -10941,3 +10941,59 @@ html[data-theme="amoled_hd"].vx-kinetic-on:not(.vx-anim-off):not(.vx-report-clea
 .v76-forensic-box.fb-in { border-left: 4px solid var(--green); }
 .v76-forensic-box.fb-out { border-left: 4px solid var(--red); }
 .v76-forensic-box.fb-dist { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
+
+
+/* ==================== v77.0.0 — ULTRA-ZERO BATTERY DRAIN GPU SHIELD (0% BLUR, 0% IDLE REPAINT, CRISP SOLID SURFACES) ==================== */
+html.vx-anim-off *,
+html.vx-anim-off *::before,
+html.vx-anim-off *::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  will-change: auto !important;
+}
+html.vx-anim-off .vy-topbar,
+html.vx-anim-off .vy-bottom-nav,
+html.vx-anim-off .v74-subnav,
+html.vx-anim-off .aura-subnav,
+html.vx-anim-off .vy-pill-strip,
+html.vx-anim-off .st-emboss-dock {
+  background: var(--surface) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.vx-anim-off .vy-card,
+html.vx-anim-off .vy-txn-card,
+html.vx-anim-off .vy-item-card,
+html.vx-anim-off .vy-kpi-card,
+html.vx-anim-off .pend-home-card,
+html.vx-anim-off .lux-focus-card,
+html.vx-anim-off .aura-step-card,
+html.vx-anim-off .vy-modal {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.vx-anim-off .vx-live-dot {
+  animation: none !important;
+  box-shadow: none !important;
+}
+html.vx-anim-off .vx-breathe,
+html.vx-anim-off .vx-breathe-soft,
+html.vx-anim-off .vx-breathe-glow,
+html.vx-anim-off .vx-sheen,
+html.vx-anim-off .vx-fg-rise {
+  animation: none !important;
+}
+
+
+/* ==================== v77.1.0 — ZERO-COMPROMISE CRISP ECO GPU (LIGHTWEIGHT FLAT SHADOWS ON SCROLL) ==================== */
+html.vx-anim-off .vy-card,
+html.vx-anim-off .vy-txn-card,
+html.vx-anim-off .vy-item-card,
+html.vx-anim-off .vy-kpi-card,
+html.vx-anim-off .s1-shop-row,
+html.vx-anim-off .pv-shop-card {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+  contain: layout style;
+}
