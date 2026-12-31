@@ -1514,7 +1514,7 @@ VX.cam = (function() {
     return Boolean(ov && ov.classList.contains('open'));
   }
 
-  // ULTRA-LIGHTWEIGHT FOREVER-FREE HD PHOTO ENGINE (v74.3.0): Crisp 480px Clarity @ 18-30 KB -> 35,000+ photos in 1GB Free Cloud!
+  // ULTRA-LIGHTWEIGHT FOREVER-FREE HD PHOTO ENGINE (v75.0.0): Crisp 480px Clarity @ 18-30 KB -> 35,000+ photos in 1GB Free Cloud!
   function renderCrispStamp(srcEl, w0, h0, badgeText, placeText) {
     const maxW = 480, maxH = 640;
     const sc = Math.min(1, maxW / Math.max(1, w0 || 480), maxH / Math.max(1, h0 || 360));
@@ -1746,7 +1746,7 @@ VX.fx = (function() {
   let bound = false, rafId = 0, lastFrame = 0, sparks = [], bgDots = [], bgW = 0, bgH = 0;
 
   function isEnabled() {
-    // v74.3.0 ZERO-BATTERY ECO DEFAULT: Animations stay OFF by default (0% idle GPU/battery drain on both Owner & Salesman phones!).
+    // v75.0.0 ZERO-BATTERY ECO DEFAULT: Animations stay OFF by default (0% idle GPU/battery drain on both Owner & Salesman phones!).
     // User can opt-in anytime via Settings -> Animations Toggle.
     return Boolean(VX.db && VX.db.state && VX.db.state.ui && VX.db.state.ui.animations === true);
   }
@@ -3003,14 +3003,14 @@ VX.db = (function() {
       expenseCategories: ['Petrol', 'Transport', 'Salary', 'MISC'],
       partyRates: {}, partyRateHistory: {}, parties: [], items: [], invoices: [], payments: [], expenses: [],
       cashEntries: [], banks: [], bankTxns: [], cheques: [], loans: [], loanTxns: [], fixedAssets: [], taxEntries: [], itemBatches: [], itemSerials: [], favoriteReports: [], schemes: [], stockTransfers: [], editLogs: [], archivedFYs: [], businessTimeline: [], undoStack: [], costingMethod: 'FIFO', gstInvoices: [], gstPurchases: [], gstCreditNotes: [], gstDebitNotes: [], savedTransporters: [], loyaltyRate: 1,
-      staff: [], staffVisits: [], staffDutyLogs: [], staffLocationPings: [], staffRideLogs: [], staffActivityLogs: [], staffChangeRequests: [], staffSettlements: [], staffCallLogs: [], staffAttendance: {}, staffAttendanceManual: {}, dismissedAlerts: [], officeConfig: { lat: null, lng: null, placeName: '', radiusM: 250, requireOfficeCode: true, requireOfficeSelfie: false, codeSeed: 'RBA26', fatherPhone: '', autoNightLogout: true, nightLogoutHour: 19, strictShiftWindow: true, shiftStartHour: 10, shiftEndHour: 18, shiftGraceMin: 15 }, dailyShiftOverrides: {}, staffAccessRequests: [], upiQrDataUrl: '', routeConfig: {}, beatSequence: {}, gstFilingStatus: {}, revokedStaffIds: [], deletedRoutes: [], lastLocalBackupDate: '', backupFreezeEnabled: false, autoArchive90: true, staffPayroll: [], paymentSchedules: [], deletedIds: [], trash: [], auditLogs: []
+      staff: [], staffVisits: [], staffDutyLogs: [], staffLocationPings: [], staffRideLogs: [], staffActivityLogs: [], staffChangeRequests: [], staffSettlements: [], staffCallLogs: [], staffAttendance: {}, staffAttendanceManual: {}, dismissedAlerts: [], officeConfig: { lat: null, lng: null, placeName: '', radiusM: 250, requireOfficeCode: true, requireOfficeSelfie: false, codeSeed: 'RBA26', fatherPhone: '', autoNightLogout: true, nightLogoutHour: 19, strictShiftWindow: true, shiftStartHour: 10, shiftEndHour: 18, shiftGraceMin: 15 }, dailyShiftOverrides: {}, staffAccessRequests: [], creditApprovals: [], fixedOverheadCfg: { rent: 0, electricity: 0, misc: 0 }, upiQrDataUrl: '', routeConfig: {}, beatSequence: {}, gstFilingStatus: {}, revokedStaffIds: [], deletedRoutes: [], lastLocalBackupDate: '', backupFreezeEnabled: false, autoArchive90: true, staffPayroll: [], paymentSchedules: [], deletedIds: [], trash: [], auditLogs: []
     };
   }
 
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '74.3.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '75.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -3164,7 +3164,7 @@ VX.db = (function() {
     if (!state.ui) state.ui = cleanState().ui;
     if (!state.cloud) state.cloud = cleanState().cloud;
     const f = firm();
-    ['parties','items','invoices','payments','expenses','cashEntries','banks','bankTxns','cheques','loans','loanTxns','fixedAssets','taxEntries','itemBatches','itemSerials','favoriteReports','schemes','stockTransfers','editLogs','archivedFYs','businessTimeline','undoStack','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','savedTransporters','staff','staffVisits','staffDutyLogs','staffLocationPings','staffRideLogs','staffActivityLogs','staffChangeRequests','staffAccessRequests','staffSettlements','staffCallLogs','staffPayroll','paymentSchedules','deletedIds','trash','auditLogs','routes','godowns','expenseCategories'].forEach(k => { if (!Array.isArray(f[k])) f[k] = []; });
+    ['parties','items','invoices','payments','expenses','cashEntries','banks','bankTxns','cheques','loans','loanTxns','fixedAssets','taxEntries','itemBatches','itemSerials','favoriteReports','schemes','stockTransfers','editLogs','archivedFYs','businessTimeline','undoStack','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','savedTransporters','staff','staffVisits','staffDutyLogs','staffLocationPings','staffRideLogs','staffActivityLogs','staffChangeRequests','staffAccessRequests','creditApprovals','staffSettlements','staffCallLogs','staffPayroll','paymentSchedules','deletedIds','trash','auditLogs','routes','godowns','expenseCategories'].forEach(k => { if (!Array.isArray(f[k])) f[k] = []; });
     if (!f.partyRates) f.partyRates = {};
     if (!f.partyRateHistory || typeof f.partyRateHistory !== 'object') f.partyRateHistory = {};
     f.deletedIds = f.deletedIds || [];
@@ -3817,7 +3817,7 @@ VX.cloud = (function() {
   function _saveRetryMediaIds(s) {
     try { localStorage.setItem('RBA_RETRY_MEDIA_' + key(), JSON.stringify(Array.from(s).slice(-400))); } catch (e) {}
   }
-  const DELTA_COLS = ['staff','invoices','payments','expenses','parties','items','staffVisits','staffDutyLogs','staffActivityLogs','staffRideLogs','staffChangeRequests','staffAccessRequests','staffSettlements','staffCallLogs','paymentSchedules','staffLocationPings','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','editLogs','businessTimeline','undoStack','schemes','stockTransfers'];
+  const DELTA_COLS = ['staff','invoices','payments','expenses','parties','items','staffVisits','staffDutyLogs','staffActivityLogs','staffRideLogs','staffChangeRequests','staffAccessRequests','creditApprovals','staffSettlements','staffCallLogs','paymentSchedules','staffLocationPings','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','editLogs','businessTimeline','undoStack','schemes','stockTransfers'];
 
   function _cursorKey() { return 'RBA_SCUR_' + key(); }
   function loadCursors() {
@@ -3891,7 +3891,7 @@ VX.cloud = (function() {
       if (v.startsWith(MEDIA_PREFIX)) prot.add(v.slice(MEDIA_PREFIX.length));
       else if (isRawMediaStr(v)) prot.add(mediaIdOf(v));
     };
-    // ZERO-OVERFLOW STORAGE GUARANTEE (v74.3.0):
+    // ZERO-OVERFLOW STORAGE GUARANTEE (v75.0.0):
     // 1) SHOP ALBUM PHOTOS (latest 3 unique crisp photos per shop) = PERMANENTLY PROTECTED!
     (fm.parties || []).forEach(p => {
       if (!p) return;
@@ -4123,7 +4123,7 @@ VX.cloud = (function() {
           if (realSrc && realSrc.startsWith('data:')) img.src = realSrc;
         }).catch(() => {});
       });
-      // v74.3.0: ALSO hydrate every <audio> and download <a> referencing vxmedia:// so Owner ALWAYS gets instant speaker playback!
+      // v75.0.0: ALSO hydrate every <audio> and download <a> referencing vxmedia:// so Owner ALWAYS gets instant speaker playback!
       const auds = scope.querySelectorAll('audio[src^="vxmedia://"], audio[data-vxmedia^="vxmedia://"]');
       auds.forEach((aud) => {
         const ref = aud.getAttribute('data-vxmedia') || aud.getAttribute('src') || '';
@@ -4183,7 +4183,7 @@ VX.cloud = (function() {
       rec.id || '', rec._updatedAt || 0, rec.seq || 0, rec.grandTotal || rec.amount || 0,
       rec.balanceDue || 0, rec.orderStatus || '', rec.returnStatus || '', rec.status || '',
       rec.checkOutTs || 0, rec.startKm || '', rec.endKm || '', rec.startFrozen ? 1 : 0, rec.endFrozen ? 1 : 0,
-      rec.name || rec.partyName || '', rec.phone || '', rec.route || '',
+      rec.name || rec.partyName || '', rec.phone || '', rec.route || '', rec.creditLimit || 0, rec.manualGrade || '', rec.approvedAmt || 0, rec.used ? 1 : 0,
       (rec.voiceNotes && rec.voiceNotes.length) || 0, rec.voiceUpdatedAt || ((rec.voiceNotes && rec.voiceNotes[0]) ? rec.voiceNotes[0].id : ''), (rec.photoAlbum && rec.photoAlbum.length) || 0,
       rec.shopPhoto ? rec.shopPhoto.length : 0, rec.shopPhotoAt || 0, rec.reopenGrant ? ((rec.reopenGrant.updatedAt || 0) + ':' + (rec.reopenGrant.active ? 1 : 0) + ':' + (rec.reopenGrant.deferredToNextVisit ? 1 : 0) + ':' + Object.keys(rec.reopenGrant.completed || {}).filter(k => rec.reopenGrant.completed[k]).join(',')) : '', rec.dutyGrant ? ((rec.dutyGrant.updatedAt || 0) + ':' + (rec.dutyGrant.active ? 1 : 0) + ':' + Object.keys(rec.dutyGrant.completed || {}).filter(k => rec.dutyGrant.completed[k]).join(',')) : '', (rec.feedbacks && rec.feedbacks.length) || 0, rec.feedbackText || '', rec.startPhoto ? rec.startPhoto.length : 0, rec.startPhotoAt || 0, rec.startPhotoDeletedAt || 0, rec.endPhoto ? rec.endPhoto.length : 0, rec.endPhotoAt || 0, rec.endPhotoDeletedAt || 0,
       rec.routesUpdatedAt || 0, rec.verifiedAt || 0, rec.ownerActAt || 0, rec.ownerCorrectedAt || 0, rec.handoverStatus || '', rec.handoverUpdatedAt || 0, rec.collectedById || '', rec.tempAccessUntil || 0, rec.tempAccessUpdatedAt || 0, rec.perms ? JSON.stringify(rec.perms) : '', rec.active === false ? 0 : 1, rec.pin || '', rec.approvedHrs || '', rec.startTime || '', rec.endTime || '', rec.endTs || 0, rec.remoteNavAt || 0, rec.customPlace || '', Array.isArray(rec.routesVisited) ? rec.routesVisited.join(',') : ''
@@ -4618,7 +4618,7 @@ VX.cloud = (function() {
   }
   function ready() { const c = VX.db.state.cloud || {}; return Boolean(c.enabled && base() && c.syncKey); }
 
-  const PURGE_ARRAYS = ['staff','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','staffVisits','staffDutyLogs','staffActivityLogs','staffLocationPings','staffRideLogs','staffChangeRequests','staffAccessRequests','staffSettlements','staffCallLogs','paymentSchedules','cashEntries','taxEntries','bankTxns','loanTxns','itemBatches','itemSerials','schemes','stockTransfers'];
+  const PURGE_ARRAYS = ['staff','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','staffVisits','staffDutyLogs','staffActivityLogs','staffLocationPings','staffRideLogs','staffChangeRequests','staffAccessRequests','creditApprovals','staffSettlements','staffCallLogs','paymentSchedules','cashEntries','taxEntries','bankTxns','loanTxns','itemBatches','itemSerials','schemes','stockTransfers'];
 
   function applyTombstonesToFirm(fm, delSet, delRouteSet) {
     if (!fm) return false;
@@ -4671,6 +4671,11 @@ VX.cloud = (function() {
       }
       return baseWin;
     }
+    if (arrKey === 'creditApprovals') {
+      if (locRec.used && !remRec.used) return locRec;
+      if (remRec.used && !locRec.used) return remRec;
+      return Number(remRec._updatedAt || remRec.grantedAt || 0) >= Number(locRec._updatedAt || locRec.grantedAt || 0) ? remRec : locRec;
+    }
     if (arrKey === 'staffChangeRequests' || arrKey === 'staffAccessRequests') {
       const remDone = remRec.status && remRec.status !== 'Pending';
       const locDone = locRec.status && locRec.status !== 'Pending';
@@ -4688,7 +4693,7 @@ VX.cloud = (function() {
       if (!out.endGps && remRec.endGps) out.endGps = remRec.endGps;
       if ((out.startKm === '' || out.startKm == null) && remRec.startKm !== '' && remRec.startKm != null) out.startKm = remRec.startKm;
       if ((out.endKm === '' || out.endKm == null) && remRec.endKm !== '' && remRec.endKm != null) out.endKm = remRec.endKm;
-      // v74.3.0: Merge Step-by-Step Battery Audit Trail cleanly!
+      // v75.0.0: Merge Step-by-Step Battery Audit Trail cleanly!
       if (out.startBatPct == null && remRec.startBatPct != null) { out.startBatPct = remRec.startBatPct; out.startBatChg = Boolean(remRec.startBatChg); }
       if (out.loginBatPct == null && remRec.loginBatPct != null) out.loginBatPct = remRec.loginBatPct;
       if (remRec.endBatPct != null && (out.endBatPct == null || Number(remRec.endTs || 0) >= Number(locRec.endTs || 0))) { out.endBatPct = remRec.endBatPct; out.endBatChg = Boolean(remRec.endBatChg); }
@@ -4951,7 +4956,7 @@ VX.cloud = (function() {
       });
       return Array.from(map.values());
     };
-    ['staff','staffVisits','staffDutyLogs','staffLocationPings','staffRideLogs','staffActivityLogs','staffChangeRequests','staffAccessRequests','staffSettlements','staffCallLogs','paymentSchedules','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','taxEntries','banks','bankTxns','cheques','loans','loanTxns','fixedAssets','cashEntries','itemBatches','itemSerials','schemes','stockTransfers','editLogs','businessTimeline','undoStack','trash','archivedFYs','staffPayroll','savedTransporters'].forEach(k => {
+    ['staff','staffVisits','staffDutyLogs','staffLocationPings','staffRideLogs','staffActivityLogs','staffChangeRequests','staffAccessRequests','creditApprovals','staffSettlements','staffCallLogs','paymentSchedules','invoices','payments','expenses','parties','items','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','taxEntries','banks','bankTxns','cheques','loans','loanTxns','fixedAssets','cashEntries','itemBatches','itemSerials','schemes','stockTransfers','editLogs','businessTimeline','undoStack','trash','archivedFYs','staffPayroll','savedTransporters'].forEach(k => {
       locF[k] = mergeArr(k);
     });
     if (Array.isArray(remF.godowns) && remF.godowns.length) locF.godowns = Array.from(new Set((locF.godowns || []).concat(remF.godowns)));
@@ -4986,6 +4991,7 @@ VX.cloud = (function() {
         });
       }
       if (remF.officeConfig) locF.officeConfig = Object.assign({}, remF.officeConfig);
+      if (remF.fixedOverheadCfg) locF.fixedOverheadCfg = Object.assign({}, remF.fixedOverheadCfg);
       if (Array.isArray(remF.favoriteReports) && !isStaffDev) locF.favoriteReports = remF.favoriteReports.slice();
       if (remF._ownerRev) locF._ownerRev = remF._ownerRev;
     }
@@ -5345,7 +5351,7 @@ VX.cloud = (function() {
     loadCursors();
     if (VX.db && VX.db.firm) seedPushedRecordSigs(VX.db.firm());
     if (!autoPullTimer) {
-      // v74.3.0 ZERO-DRAIN RADIO POLICY: Staff 3 min, Owner 1.5 min (foreground-only; instant pull on app open/resume + instant push on action!)
+      // v75.0.0 ZERO-DRAIN RADIO POLICY: Staff 3 min, Owner 1.5 min (foreground-only; instant pull on app open/resume + instant push on action!)
       const pollMs = (VX.staff && VX.staff.isStaffMode()) ? 180000 : 90000;
       autoPullTimer = setInterval(() => { if (ready() && navigator.onLine && document.visibilityState === 'visible') pull(true); }, pollMs);
     }
@@ -5581,6 +5587,7 @@ VX.cloud = (function() {
           todayDate: td,
           todayDuty: leanDuty,
           activeReopens,
+          creditApprovals: (f.creditApprovals || []).filter(a => a && !a.used && Number(a.validUntil || 0) > nowTs && (a.staffId === 'ALL' || a.staffId === st.id)).slice(0, 15),
           remoteMsg: remoteMsg || ''
         };
         return fetch(base() + '/rba11/' + key() + '/livePerm/' + encodeURIComponent(st.id) + '.json', {
@@ -5712,6 +5719,17 @@ VX.cloud = (function() {
         });
       }
 
+      if (Array.isArray(pkg.creditApprovals) && pkg.creditApprovals.length) {
+        f.creditApprovals = Array.isArray(f.creditApprovals) ? f.creditApprovals : [];
+        pkg.creditApprovals.forEach(ca => {
+          if (!ca || !ca.id) return;
+          const ix = f.creditApprovals.findIndex(x => x && x.id === ca.id);
+          if (ix < 0) f.creditApprovals.unshift(ca);
+          else if (!f.creditApprovals[ix].used) f.creditApprovals[ix] = ca;
+        });
+        uiChanged = true;
+      }
+
       _lastLivePermAppliedAt = pkgAt;
       try { localStorage.setItem(lsKey, String(pkgAt)); } catch (e) {}
       VX.db.saveLocal();
@@ -5795,7 +5813,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=74.3.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=75.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -5837,7 +5855,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v74.3.0';
+  const VERSION = 'v75.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -6079,6 +6097,9 @@ VX.gst = (function() {
         (c.posMismatch ? '<div class="ewb-alert-box" style="background:var(--amber-soft);border-color:#f59e0b;color:#92400e;"><span><b>Bill-To-Ship-To (Sec 10(1)(b)):</b> Buyer GSTIN (' + VX.u.stateCodeFrom(draft.buyerGstin) + ') व Place of Supply (' + c.buyerCode + ') अलग हैं — IGST/CGST जांच लें।</span></div>' : '') +
         (c.ewayRequired && editingKind === 'gst_inv' ? '<div class="ewb-alert-box" style="background:var(--amber-soft);border-color:#f59e0b;color:#92400e;"><span><b>🚚 E-Way Bill अनिवार्य (Rule 138):</b> कुल बिल ₹50,000+ है — सेव कर NIC JSON बनाएँ ' + VX.help.btn('ewb_hub', 'hb-law') + '</span></div>' : '') +
 
+        (editingKind === 'gst_pur'
+          ? '<button type="button" class="btn btn-blue btn-block" style="margin-bottom:10px;min-height:44px;font-weight:900;" onclick="VX.intel.openPurchaseOcrModal(\'gst\')">📸 GST खरीद बिल फ़ोटो OCR ऑटो-फ़ीड (ऑटो स्कैन)</button>'
+          : '') +
         '<div class="vy-card">' +
           '<div style="display:grid;grid-template-columns:1.15fr 1fr 0.9fr;gap:8px;">' +
             '<div class="vy-field"><label>Doc No (Max 16) ' + VX.help.btn('gst_docno', 'hb-law') + '</label><input class="vy-input vy-input-sm" maxlength="16" value="' + VX.u.esc(draft.docNo) + '" onchange="VX.gst.setF(\'docNo\',this.value)"></div>' +
@@ -6749,7 +6770,22 @@ VX.gst = (function() {
       const tLbl = kind === 'gst_cn' ? 'GST Credit Note' : (kind === 'gst_dn' ? 'GST Debit Note' : 'TAX INVOICE');
       VX.u.wa(inv.buyerPhone || '', '*' + f.name + '*\nGSTIN: ' + (f.gstin || '-') + '\n' + tLbl + ' #' + inv.docNo + ' (' + VX.u.fmtDateDash(inv.date) + ')\nBuyer: ' + inv.buyerName + '\nTaxable: ' + VX.u.inr(inv.totalTaxable) + '\nGST: ' + VX.u.inr(inv.totalTax) + '\n*Grand Total: ' + VX.u.inr(inv.grandTotal) + '*' + (inv.ewbNo ? '\nE-Way Bill: ' + inv.ewbNo : ''));
     },
-    delItem: (i) => { draft.items.splice(i, 1); VX.app.render(); }
+    delItem: (i) => { draft.items.splice(i, 1); VX.app.render(); },
+    injectOcrPurchase: (data) => {
+      if (!data) return;
+      if (!draft || editingKind !== 'gst_pur') openNew('gst_pur');
+      if (data.supplierName) draft.buyerName = data.supplierName;
+      if (data.billNo) draft.docNo = data.billNo.slice(0, 16);
+      if (data.date) draft.date = data.date;
+      if (data.gstin) draft.buyerGstin = data.gstin.toUpperCase().slice(0, 15);
+      (data.rows || []).forEach(r => {
+        draft.items.push({
+          itemId: r.itemId || '', name: r.name, hsn: r.hsn || '3401', uqc: 'PCS', unit: r.unit || 'Pcs',
+          qty: r.qty || 1, freeQty: r.freeQty || 0, rate: r.rate || 0, discPct: 0,
+          gstRate: r.gstPct || 18, cessRate: 0, batchNo: r.batchNo || '', expDate: r.expDate || ''
+        });
+      });
+    }
   };
 })();
 
@@ -6923,7 +6959,7 @@ VX.ops = (function() {
     return '<div class="sup-wrap">' +
       '<div class="sup-hdr">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-          '<div class="sup-crest"><img src="./icon-192.png?v=74.3.0" alt=""></div>' +
+          '<div class="sup-crest"><img src="./icon-192.png?v=75.0.0" alt=""></div>' +
           '<div style="min-width:0;"><div style="font-size:1.12rem;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + VX.u.esc(f.name) + '</div><div style="font-size:0.74rem;opacity:0.90;display:flex;align-items:center;gap:5px;"><span class="vx-live-dot" style="width:7px!important;height:7px!important;"></span> डिस्ट्रीब्यूटर पोर्टल • ' + VX.u.fmtDateDash(td) + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:5px;flex-shrink:0;align-items:center;">' +
@@ -6996,7 +7032,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=74.3.0', badge: './icon-192.png?v=74.3.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=75.0.0', badge: './icon-192.png?v=75.0.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -7131,7 +7167,7 @@ VX.ops = (function() {
     try {
       const f = VX.db && VX.db.firm && VX.db.firm();
       if (f) {
-        ['parties','items','invoices','payments','expenses','cashEntries','banks','cheques','loans','fixedAssets','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','staff','staffVisits','staffDutyLogs','staffLocationPings','staffRideLogs','staffActivityLogs','staffChangeRequests','staffAccessRequests','staffSettlements','staffCallLogs','staffPayroll','paymentSchedules','trash'].forEach(k => { f[k] = []; });
+        ['parties','items','invoices','payments','expenses','cashEntries','banks','cheques','loans','fixedAssets','gstInvoices','gstPurchases','gstCreditNotes','gstDebitNotes','staff','staffVisits','staffDutyLogs','staffLocationPings','staffRideLogs','staffActivityLogs','staffChangeRequests','staffAccessRequests','creditApprovals','staffSettlements','staffCallLogs','staffPayroll','paymentSchedules','trash'].forEach(k => { f[k] = []; });
       }
       if (VX.staff && VX.staff.forceLockSession) VX.staff.forceLockSession();
     } catch (e) {}
@@ -8343,7 +8379,7 @@ VX.staff = (function() {
             '<div style="text-align:right;flex-shrink:0;">' + batPillHTML(p.pct, p.chg, '') + diffStr + '</div>' +
           '</div>';
         }).join('')
-      : '<div class="text-muted" style="text-align:center;padding:22px;">इस दिन का बैटरी रिकॉर्ड उपलब्ध नहीं है (नए वर्ज़न v74.3.0 से हर स्टेप की बैटरी स्वतः दर्ज होगी)।</div>';
+      : '<div class="text-muted" style="text-align:center;padding:22px;">इस दिन का बैटरी रिकॉर्ड उपलब्ध नहीं है (नए वर्ज़न v75.0.0 से हर स्टेप की बैटरी स्वतः दर्ज होगी)।</div>';
     VX.u.modal('🔋 बैटरी यात्रा ऑडिट — ' + st.name + ' (' + VX.u.fmtDateDash(dt) + ')', hdr + rows, '<button type="button" class="btn btn-blue btn-sm btn-block" onclick="VX.u.closeModal()">बंद करें</button>', true);
   }
   try {
@@ -8789,7 +8825,7 @@ VX.staff = (function() {
     if (!f) return [];
     const out = [];
     (f.staffAccessRequests || []).forEach(r => {
-      if (r && r.status === 'Pending') out.push({ kind: 'access', id: r.id, ts: r.requestedAt || 0, rec: r });
+      if (r && r.status === 'Pending') out.push({ kind: r._reqKind === 'credit' ? 'credit' : 'access', id: r.id, ts: r.requestedAt || 0, rec: r });
     });
     (f.staffChangeRequests || []).forEach(r => {
       if (r && r.status === 'Pending') out.push({ kind: 'change', id: r.id, ts: r.createdAt || 0, rec: r });
@@ -8867,6 +8903,26 @@ VX.staff = (function() {
             '<button type="button" class="btn btn-red vx-rq-btn-no" onclick="VX.staff.actOwnerRequestOverlay(\'access\',\'' + r.id + '\',\'' + r.staffId + '\',\'reject\')">❌ अनुमति अस्वीकार करें</button>' +
           '</div>' +
         '</div>';
+    } else if (cur.kind === 'credit') {
+      host.innerHTML =
+        '<div class="vx-rq-card">' +
+          '<div class="vx-rq-top-pill"><span class="vx-live-dot"></span><span>' + badgeTxt + '</span></div>' +
+          '<div class="vx-rq-icon">📞</div>' +
+          '<h2 class="vx-rq-title">उधार सीमा अप्रूवल अनुरोध</h2>' +
+          '<div class="vx-rq-sub">सेल्समैन ने पेमेंट-बिहेवियर सीमा से अधिक उधार की अनुमति माँगी है</div>' +
+          '<div class="vx-rq-info-box">' +
+            '<div class="vx-rq-row"><span>सेल्समैन</span><strong>👤 ' + VX.u.esc(r.staffName || 'सेल्समैन') + '</strong></div>' +
+            '<div class="vx-rq-row"><span>दुकान व ग्रेड</span><strong>🏪 ' + VX.u.esc(r.partyName || '') + ' (ग्रेड ' + VX.u.esc(r.partyGrade || '-') + ')</strong></div>' +
+            '<div class="vx-rq-row"><span>मौजूदा बकाया</span><strong class="text-red">' + VX.u.inr(r.curBal || 0) + '</strong></div>' +
+            '<div class="vx-rq-row"><span>ऑटो उधार लिमिट</span><strong>' + VX.u.inr(r.autoLimit || 0) + '</strong></div>' +
+            '<div class="vx-rq-row"><span>नया माँगा गया उधार</span><strong class="text-blue">' + VX.u.inr(r.reqAmt || 0) + ' (' + VX.u.esc(r.docType || 'Sale') + ')</strong></div>' +
+            '<div class="vx-rq-reason-box"><div class="vx-rq-rlbl">कारण</div><div class="vx-rq-rval">' + VX.u.esc(r.reason || 'फ़ोन वार्ता के बाद अनुरोध') + '</div></div>' +
+          '</div>' +
+          '<div class="vx-rq-actions">' +
+            '<button type="button" class="btn btn-green vx-rq-btn-yes" onclick="VX.staff.actOwnerRequestOverlay(\'credit\',\'' + r.id + '\',\'' + r.staffId + '\',\'approve\')">✅ इस बिल के लिए उधार अप्रूवल दें (' + VX.u.inr(r.reqAmt || 0) + ')</button>' +
+            '<button type="button" class="btn btn-red vx-rq-btn-no" onclick="VX.staff.actOwnerRequestOverlay(\'credit\',\'' + r.id + '\',\'' + r.staffId + '\',\'reject\')">❌ अस्वीकार करें (केवल नकद दें)</button>' +
+          '</div>' +
+        '</div>';
     } else {
       host.innerHTML =
         '<div class="vx-rq-card">' +
@@ -8900,6 +8956,18 @@ VX.staff = (function() {
         grantTempLoginMinutes(staffId, mins, reqId, reopen);
       } else {
         revokeTempLogin(staffId, reqId);
+      }
+    } else if (kind === 'credit') {
+      const f = VX.db.firm();
+      const cr = (f.staffAccessRequests || []).find(x => x && x.id === reqId);
+      if (decision === 'approve' && cr && VX.intel) {
+        VX.intel.grantCreditApprovalDirect(cr.partyId, cr.staffId, cr.reqAmt, cr.id);
+      } else if (cr) {
+        cr.status = 'Rejected'; cr.resolvedAt = Date.now();
+        if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffAccessRequests', cr.id);
+        VX.db.save(false);
+        if (VX.cloud && VX.cloud.ready()) { VX.cloud.resolveLiveRequest(cr.id, 'Rejected', {}); VX.cloud.pushStaffLivePerm(cr.staffId, '❌ सर ने ' + cr.partyName + ' का उधार अप्रूवल अस्वीकार किया — केवल नकद दें।'); VX.cloud.push(true); }
+        VX.u.toast('❌ उधार अनुरोध अस्वीकार किया गया।', 'warn');
       }
     } else {
       ownerActChangeReq(reqId, decision);
@@ -9652,7 +9720,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=74.3.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=75.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:10px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें ' + VX.help.btn('st_req_after7') + '</div>' +
@@ -10087,10 +10155,17 @@ VX.staff = (function() {
       const k = 'al_out_' + sm.duty.id;
       if (!dis.has(k)) items.push({ key: k, actId: '', t: '🏢 ऑफिस से दूर से Start Duty', d: 'दूरी: ' + (sm.duty.officeDistM || 0) + ' मीटर' });
     }
-    if (sm.duty && VX.ops.getExpectedStdKm(sm.duty.routesVisited || []) > 0) {
-      const sk = VX.ops.getExpectedStdKm(sm.duty.routesVisited || []);
+    if (sm.duty && VX.intel) {
+      const kmInt = VX.intel.computeBeatKmAvg(sm.duty.routesVisited || [], VX.u.pos(sm.duty.roundedKm), sm.duty.id);
       const k = 'al_km_' + sm.duty.id;
-      if (VX.u.pos(sm.duty.roundedKm) - sk >= 2 && !dis.has(k)) items.push({ key: k, actId: '', t: '🏍️ मानक दूरी से अधिक KM क्लेम', d: 'मानक: ' + sk + ' km • क्लेम: ' + sm.duty.roundedKm + ' km' });
+      if (kmInt.isExcess && !dis.has(k)) {
+        items.push({ key: k, actId: '', t: '🏍️ बीट औसत KM से +' + kmInt.excessKm + ' km अधिक!', d: kmInt.refLabel + ': ' + kmInt.refKm + ' km • आज क्लेम: ' + sm.duty.roundedKm + ' km' });
+      }
+      const drifts = VX.intel.analyzeOffBeatDrifts(st.id, dt);
+      drifts.forEach((dr, di) => {
+        const dk = 'al_offbeat_' + st.id + '_' + dt + '_' + di;
+        if (!dis.has(dk)) items.push({ key: dk, actId: '', t: '🚧 बीट से बाहर गए (' + dr.distKm + ' km दूर)', d: '⏰ ' + dr.time + ' • 📍 ' + dr.placeName + ' (चुनी बीट: ' + dr.beats + ')' });
+      });
     }
     (sm.idleGaps || []).forEach(g => {
       const k = 'al_gap_' + st.id + '_' + dt + '_' + g.fromTime + '_' + g.toTime;
@@ -10595,7 +10670,7 @@ VX.staff = (function() {
     if (skIn && skIn.value.trim() !== '') { log.startKm = VX.u.r2(VX.u.pos(skIn.value.replace(/[^0-9.]/g, ''))); recalcDutyLog(log); }
     if (log.startKm === '' || log.startKm == null || VX.u.pos(log.startKm) <= 0) { VX.u.toast('कृपया पहले सुबह की सही Start KM रीडिंग (0 से अधिक) भरें!', 'err'); if (skIn) skIn.focus(); return; }
     if (!(log.startPhoto || log.startPhotoUploaded)) { VX.u.toast('📸 कृपया पहले सुबह के बाइक मीटर की फोटो अपलोड करें!', 'err'); return; }
-    // v74.3.0: 1-क्लिक डायरेक्ट फ़्रीज़ (बिना अनावश्यक पॉपअप)
+    // v75.0.0: 1-क्लिक डायरेक्ट फ़्रीज़ (बिना अनावश्यक पॉपअप)
     log.startFrozen = true;
     log.startFrozenAt = Date.now();
     log.startFrozenTime = VX.u.nowTimeStr();
@@ -10630,7 +10705,7 @@ VX.staff = (function() {
       ? ('\n⚠️ ध्यान दें: आज की बीट की ' + bStats.remainingShops.length + ' / ' + bStats.beatTotal + ' दुकानें अभी विजिट बाकी हैं।')
       : '';
     if (log.roundedKm > 350 && !confirm('आज की दूरी ' + log.roundedKm + ' किमी बहुत अधिक है — क्या रीडिंग सही है?')) return;
-    // v74.3.0: 1-क्लिक डायरेक्ट फ़्रीज़ (बिना अनावश्यक पॉपअप)
+    // v75.0.0: 1-क्लिक डायरेक्ट फ़्रीज़ (बिना अनावश्यक पॉपअप)
     const nowTs = Date.now(), nowStr = VX.u.nowTimeStr();
     if (!log.endTime) { log.endTime = nowStr; log.endTs = nowTs; if (log.startTs) log.dutyDurMs = Math.max(0, log.endTs - log.startTs); }
     const hrsNowF = getDutyDurationMs(log, log.date) / 3600000;
@@ -10644,7 +10719,9 @@ VX.staff = (function() {
     }
     stopDutyGeoTracker(); log.status = 'Frozen'; log.frozenAt = nowTs; log._updatedAt = nowTs;
     if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffDutyLogs', log.id);
-    logActivity('FREEZE', '🔒 शाम End Meter व ड्यूटी FREEZE (' + nowStr + ')', log.rawKm + ' km → ' + log.roundedKm + ' km (' + VX.u.inr(log.amount) + ') • दुकानें: ' + bStats.doneCount + '/' + (bStats.beatTotal || bStats.doneCount), 0, st, { refKind: 'duty', refId: log.id });
+    const kmAvgChk = VX.intel ? VX.intel.computeBeatKmAvg(log.routesVisited || [], VX.u.pos(log.roundedKm), log.id) : null;
+    const kmWarnTxt = (kmAvgChk && kmAvgChk.isExcess) ? (' • 🚨 ' + kmAvgChk.refLabel + ' ' + kmAvgChk.refKm + ' km से +' + kmAvgChk.excessKm + ' km फालतू!') : '';
+    logActivity('FREEZE', '🔒 शाम End Meter व ड्यूटी FREEZE (' + nowStr + ')', log.rawKm + ' km → ' + log.roundedKm + ' km (' + VX.u.inr(log.amount) + ')' + kmWarnTxt + ' • दुकानें: ' + bStats.doneCount + '/' + (bStats.beatTotal || bStats.doneCount), 0, st, { refKind: 'duty', refId: log.id });
     VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true);
     VX.u.toast('🔒 शाम का End Freeze (' + nowStr + ') सर को भेज दिया गया!', 'ok');
     VX.app.render();
@@ -10731,7 +10808,16 @@ VX.staff = (function() {
       (log.outsideOfficeFlag ? '<div class="ewb-alert-box" style="margin-bottom:8px;"><span>⚠️ ऑफिस से ' + (log.officeDistM || 0) + 'm दूर से ड्यूटी शुरू की गई थी!</span></div>' : '') +
       (log.officeSelfie ? '<div style="margin-bottom:8px;display:flex;align-items:center;gap:10px;padding:7px 9px;background:var(--surface-2);border-radius:10px;"><img src="' + log.officeSelfie + '" style="width:56px;height:56px;object-fit:cover;border-radius:8px;cursor:zoom-in;" onclick="VX.staff.openPhoto(this.src,\'Office Start Selfie\',\'' + VX.u.jsStr(sPlace) + '\',\'' + VX.u.fmtDateDash(log.date) + ' • ' + VX.u.jsStr(log.startTime || '') + '\',\'\',\'\',\'\')"><div style="font-size:0.82rem;"><b>🤳 सुबह ऑफिस काउंटर सेल्फी</b><div class="text-muted">ज़ूम करके जाँचने हेतु फोटो पर टैप करें</div></div></div>' : '') +
       '<div style="font-size:0.84rem;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><span><b>जगहें:</b> ' + VX.u.esc(((log.routesVisited || []).concat(log.customPlace ? [log.customPlace] : [])).join(', ') || '-') + '</span><button type="button" class="btn btn-outline btn-xs" style="color:#6d28d9;border-color:#a78bfa;padding:2px 8px;min-height:26px;font-weight:900;" onclick="VX.u.closeModal();VX.reopen.openOwnerDutyGrantModal(\'' + log.id + '\',\'beats\')">🔓 बीट सुधारवाएँ</button></div>' +
-      (function(){ const stdKm = VX.ops.getExpectedStdKm(log.routesVisited || []); const diff = VX.u.pos(log.roundedKm) - stdKm; return (stdKm > 0 && diff >= 2) ? '<div class="ewb-alert-box" style="margin-bottom:8px;"><span>🚨 <b>मानक दूरी अलर्ट (+' + diff + ' km अधिक!):</b> इस रूट की मानक दूरी <b>' + stdKm + ' km</b> है, जबकि क्लेम <b>' + log.roundedKm + ' km</b> का है! ' + VX.help.btn('route_std_closed') + '</span></div>' : (stdKm > 0 ? '<div style="font-size:0.78rem;color:var(--green);font-weight:750;margin-bottom:8px;">✅ मानक दूरी जाँच OK (मानक: ' + stdKm + ' km • क्लेम: ' + log.roundedKm + ' km)</div>' : ''); })() +
+      (function(){
+        const ki = VX.intel ? VX.intel.computeBeatKmAvg(log.routesVisited || [], VX.u.pos(log.roundedKm), log.id) : { refKm: VX.ops.getExpectedStdKm(log.routesVisited || []), avgKm: 0, histCount: 0, stdKm: VX.ops.getExpectedStdKm(log.routesVisited || []), excessKm: 0, isExcess: false, refLabel: 'मानक दूरी' };
+        if (ki.isExcess) {
+          return '<div class="ewb-alert-box" style="margin-bottom:8px;"><span>🚨 <b>बीट KM औसत अलर्ट (+' + ki.excessKm + ' km फालतू!):</b> ' + VX.u.esc(ki.refLabel) + ' <b>' + ki.refKm + ' km</b> है' + (ki.histCount ? (' (रेंज ' + ki.minKm + '–' + ki.maxKm + ' km)') : '') + ', जबकि आज क्लेम <b>' + log.roundedKm + ' km</b> का है!</span><button type="button" class="btn btn-outline btn-xs" onclick="VX.intel.openBeatKmIntelligenceModal()">📊 औसत</button></div>';
+        }
+        if (ki.refKm > 0) {
+          return '<div style="font-size:0.78rem;color:var(--green);font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><span>✅ ' + VX.u.esc(ki.refLabel) + ': <b>' + ki.refKm + ' km</b> • आज क्लेम: <b>' + log.roundedKm + ' km</b> (सीमा में ✓)</span><button type="button" class="btn btn-outline btn-xs" style="min-height:24px;" onclick="VX.intel.openBeatKmIntelligenceModal()">📊 बीट औसत</button></div>';
+        }
+        return '';
+      })() +
       '<div class="odo-grid">' +
         '<div class="odo-box">' +
           (log.startPhoto ? '<img class="odo-thumb" src="' + log.startPhoto + '" onclick="VX.staff.openPhoto(this.getAttribute(\'data-vxmedia\')||this.src,\'Start Meter (' + log.startKm + ' km)\',\'' + VX.u.jsStr(sPlace) + '\',\'Date: ' + VX.u.fmtDateDash(log.date) + ' • ' + VX.u.jsStr(log.startTime || '') + '\',\'meter\',\'' + log.id + '\',\'start\')"><button class="btn btn-outline btn-xs btn-block" style="color:var(--red);margin-bottom:4px;" onclick="VX.staff.deleteMeterPhoto(\'' + log.id + '\',\'start\')">🗑️ Delete</button>' : '<div class="text-muted" style="padding:14px 0 8px;font-size:0.78rem;">❌ Start फ़ोटो नहीं</div>') +
@@ -10750,7 +10836,7 @@ VX.staff = (function() {
           '<div>सेल्समैन दावा: <b>' + log.roundedKm + ' km</b> (' + VX.u.inr(log.amount) + ')</div>' +
           '<div>रूट मानक दूरी: <b>' + (stdKm > 0 ? (stdKm + ' km') : 'सेट नहीं') + '</b></div>' +
         '</div>' +
-        (stdKm > 0 && log.roundedKm > stdKm ? '<button type="button" class="btn btn-outline btn-xs btn-block" style="margin-top:7px;border-color:var(--blue);color:var(--blue);" onclick="const kEl=document.getElementById(\'ov-km\');if(kEl){kEl.value=' + stdKm + ';kEl.oninput();}">✂️ मानक दूरी (' + stdKm + ' km) लागू करें (नुकसान बचाएँ)</button>' : '') +
+        (function(){ const ki2 = VX.intel ? VX.intel.computeBeatKmAvg(log.routesVisited || [], VX.u.pos(log.roundedKm), log.id) : { refKm: stdKm, refLabel: 'मानक दूरी' }; const applyV = Math.round(ki2.refKm || stdKm || 0); return (applyV > 0 && log.roundedKm > applyV) ? '<button type="button" class="btn btn-outline btn-xs btn-block" style="margin-top:7px;border-color:var(--blue);color:var(--blue);" onclick="const kEl=document.getElementById(\'ov-km\');if(kEl){kEl.value=' + applyV + ';kEl.oninput();}">✂️ ' + VX.u.esc(ki2.refLabel || 'बीट औसत') + ' (' + applyV + ' km) लागू करें (नुकसान बचाएँ)</button>' : ''; })() +
       '</div>'; })() +
       '<div style="padding:11px 13px;background:var(--green-soft);border:1.6px solid var(--green-border);border-radius:11px;font-size:0.9rem;margin-bottom:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><div id="ov-form" style="font-size:0.78rem;color:var(--text-muted);font-weight:750;">शाम (' + (log.endKm !== '' ? log.endKm : '0') + ') − सुबह (' + (log.startKm !== '' ? log.startKm : '0') + ')</div><div style="font-weight:900;margin-top:2px;">अंतर: <b id="ov-raw">' + log.rawKm + '</b> km → राउंड: <b id="ov-rnd">' + log.roundedKm + '</b> km</div></div><strong id="ov-amt" class="text-green" style="font-size:1.22rem;">' + VX.u.inr(VX.u.r2(initKm * rate)) + '</strong></div></div>' +
       ((log.extraTrips && log.extraTrips.length) ? '<div style="margin-bottom:10px;"><div style="font-weight:800;font-size:0.84rem;margin-bottom:4px;">➕ शाम की अतिरिक्त विजिट (' + log.extraTrips.length + '):</div>' + log.extraTrips.map(tr => '<div class="extra-trip-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><b>' + VX.u.esc(tr.place) + '</b> (' + tr.time + ')<div class="text-muted" style="font-size:0.76rem;">' + (tr.roundedKm > 0 ? (tr.roundedKm + ' km = ' + VX.u.inr(tr.amount)) : 'No extra KM') + '</div></div><button class="btn ' + (tr.verified ? 'btn-green' : 'btn-outline') + ' btn-xs" onclick="VX.staff.ownerVerifyExtraTrip(\'' + log.id + '\',\'' + tr.id + '\')">' + (tr.verified ? '✅ OK' : 'Verify') + '</button></div>').join('') + '</div>' : '') +
@@ -11751,7 +11837,7 @@ VX.staff = (function() {
     VX.u.closeModal(); VX.u.toast('📅 पेमेंट वादा सेव व सिंक हो गया ✓', 'ok'); VX.app.render();
   }
 
-  // ==================== v74.3.0 FULL VOICE NOTE STUDIO (LIVE MIC + SPEAKER PREVIEW + DICTATE/NOTE + INSTANT CLOUD SYNC) ====================
+  // ==================== v75.0.0 FULL VOICE NOTE STUDIO (LIVE MIC + SPEAKER PREVIEW + DICTATE/NOTE + INSTANT CLOUD SYNC) ====================
   let vnDraftDataUrl = '', vnDraftDur = 0, vnDraftVid = '', vnFromReopen = false, vnDictRec = null, vnDictOn = false, vnStream = null;
 
   function fmtMMSS(sec) {
@@ -12835,6 +12921,17 @@ VX.staff = (function() {
         );
       }
 
+      if (VX.intel && VX.intel.analyzeOffBeatDrifts) {
+        const obDrifts = VX.intel.analyzeOffBeatDrifts(sid, dt);
+        obDrifts.forEach(dr => {
+          const drIco = L.divIcon({
+            className: 'vxm-pin-wrap',
+            html: '<div class="vxm-drop vxm-red"><span>🚧</span><span class="vxm-drop-lbl">बीट से बाहर (' + dr.distKm + 'km)</span><span class="vxm-drop-tip"></span></div>',
+            iconSize: [165, 36], iconAnchor: [82, 36]
+          });
+          L.marker([dr.lat, dr.lng], { icon: drIco, zIndexOffset: 940 }).addTo(liveMapLayerGrp).bindPopup('<b>🚧 ऑफ़-बीट डेविएशन अलर्ट</b><br>📍 ' + VX.u.esc(dr.placeName) + '<br>📏 चुनी बीट से <b>' + dr.distKm + ' km बाहर</b><br>⏰ ' + VX.u.esc(dr.time));
+        });
+      }
       try {
         const b = liveMapLayerGrp.getBounds();
         if (b && b.isValid()) {
@@ -12921,8 +13018,12 @@ VX.staff = (function() {
 
     setTimeout(() => mountInteractiveLiveMap(st.id, mapDate), 80);
 
+    const obDriftsNow = (VX.intel && VX.intel.analyzeOffBeatDrifts) ? VX.intel.analyzeOffBeatDrifts(st.id, mapDate) : [];
+    const obDriftBanner = obDriftsNow.length
+      ? '<div class="ewb-alert-box" style="margin-bottom:10px;"><span>🚧 <b>ऑफ़-बीट डेविएशन अलर्ट (' + obDriftsNow.length + ' बार):</b> ' + VX.u.esc(st.name) + ' चुनी गई बीट से <b>' + obDriftsNow[0].distKm + ' km बाहर</b> (' + VX.u.esc(obDriftsNow[0].placeName) + ' • ' + VX.u.esc(obDriftsNow[0].time) + ') गए थे!</span></div>'
+      : '';
     return '<div class="staff-pill-bar">' + staffList.map(x => '<button class="staff-sel-pill ' + (x.id === st.id ? 'active' : '') + '" onclick="VX.staff.setMapFilter(\'' + x.id + '\',null)">👤 ' + VX.u.esc(x.name) + '</button>').join('') + '</div>' +
-    liveCardHtml +
+    liveCardHtml + obDriftBanner +
     tagBanner +
     '<div id="vx-map-card-wrap" class="vy-card ' + (mapFullScreen ? 'vxm-fullscreen' : '') + '" style="padding:11px 12px;">' +
       '<div class="vy-card-head" style="margin-bottom:8px;"><h3 class="vy-card-title">🛰️ ' + VX.u.esc(st.name) + ' — सटीक HD मैप (' + taggedCnt + '/' + shops.length + ')</h3><button id="vx-map-fs-btn" type="button" class="btn btn-outline btn-xs" onclick="VX.staff.toggleMapFullscreen()">' + (mapFullScreen ? '✕ छोटा करें' : '⛶ फुल-स्क्रीन') + '</button></div>' +
@@ -15387,6 +15488,7 @@ VX.staff = (function() {
 
     return VX.app.renderSubHeader(pObj.name, hdrSub, '') +
       '<main class="vy-content s2-checkin-page" style="padding-bottom:108px;">' +
+        (VX.intel ? VX.intel.renderDGradeBanner(pObj.id) : '') +
         '<div class="s2-top-warn vx-fg-rise">दुकान में जाने से पहले 3 सरल कदम पूरे करें</div>' +
         '<div class="v64-ci-steps">' +
           '<span class="v64-cis ' + (pendingVisitPhoto ? 'ok' : 'now') + '">' + (pendingVisitPhoto ? '✓' : '1') + ' फ़ोटो</span>' +
@@ -15550,6 +15652,7 @@ VX.staff = (function() {
         ? '<div class="s1-prev-strip sf-momentum-pill">' + VX.sico('check', 16) + '<span><b>' + VX.u.esc(sm.lastClosedVis.partyName) + '</b> पूर्ण (' + fmtSecHindi(sm.lastClosedVis.durationSec || (sm.lastClosedVis.durationMin * 60)) + ') — अब अगली दुकान पर बढ़ें</span></div>'
         : '') +
 
+      (VX.intel ? VX.intel.renderBeatDormantCard(bStats.beats || [], isVis) : '') +
       '<div class="s1-list-card sf-queue-card vx-fg-rise">' +
         '<div class="s1-list-hdr">' +
           '<div class="sf-qh-left">' +
@@ -15584,10 +15687,11 @@ VX.staff = (function() {
       const mob = validMob10(p.phone);
       const bal = canBal ? VX.db.getPartyBalance(p.id) : 0;
       const isPriority = (!done && idx === 0 && beatShopFilter === 'rem');
-      return '<div class="s1-shop-row sf-shop-item ' + (done ? 's1-done' : (isPriority ? 's1-next-hi' : '')) + '" onclick="VX.staff.enterShopFlow(\'' + p.id + '\')">' +
+      const _trS1 = VX.intel ? VX.intel.computeShopTrust(p.id) : null;
+      return '<div class="s1-shop-row sf-shop-item ' + (done ? 's1-done' : (isPriority ? 's1-next-hi' : '')) + (_trS1 && _trS1.isDGrade ? ' v75-dgrade-frame' : '') + '" onclick="VX.staff.enterShopFlow(\'' + p.id + '\')">' +
         '<div class="s1-sr-num">' + (done ? VX.sico('check', 15) : (idx + 1)) + '</div>' +
         '<div style="min-width:0;flex:1;">' +
-          '<div class="s1-sr-name">' + VX.u.esc(p.name) + '</div>' +
+          '<div class="s1-sr-name" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;"><span>' + VX.u.esc(p.name) + '</span>' + (VX.intel ? VX.intel.renderGradePill(p.id, true) : '') + (_trS1 && _trS1.isDormant && !done ? '<span class="v75-dorm-pill">🎯 ' + _trS1.daysSinceLastOrder + 'd बंद</span>' : '') + '</div>' +
           '<div class="s1-sr-meta">' +
             (VX.beatSeq ? VX.beatSeq.seqBadgeHTML(p) : '') +
             '<span class="sf-sm-chip">' + VX.sico('pin', 11) + ' ' + VX.u.esc(p.route || 'General') + '</span>' +
@@ -15697,7 +15801,8 @@ VX.staff = (function() {
         '</div>' +
       '</div>' +
 
-      '<div class="sif-body">' +
+      '<div class="sif-body' + (pObj && VX.intel && VX.intel.computeShopTrust(pObj.id).isDGrade ? ' v75-dgrade-frame' : '') + '">' +
+        (pObj && VX.intel ? VX.intel.renderDGradeBanner(pObj.id) : '') +
         '<div class="s3-done-panel-big sf-done-card ' + (doneRows.length ? 'has-work' : 'empty-work') + '">' +
           '<div class="s3-dpb-hdr">' +
             '<span class="sf-dpb-t">' + VX.sico('check', 18) + ' अभी इस दुकान में हो चुका काम</span>' +
@@ -16755,6 +16860,21 @@ VX.report = (function() {
             '<span>→</span><span class="cmd-story-step" style="cursor:pointer;" onclick="VX.report.openDeep(\'' + st.id + '\',\'bike\')">🏍️ ' + sm.totalKm + ' km</span>' +
             '<span>→</span><span class="cmd-story-step" style="cursor:pointer;" onclick="VX.staff.setStatsFilter(\'' + st.id + '\',null);VX.app.goStaffTab(\'stats\')">🌇 ' + (sm.duty && sm.duty.endTime ? sm.duty.endTime : (sm.duty && sm.duty.startTime ? 'चालू' : '-')) + '</span>' +
           '</div>' +
+          (function(){
+            if (!VX.intel) return '';
+            let h = '';
+            if (sm.duty && sm.totalKm > 0) {
+              const kiC = VX.intel.computeBeatKmAvg(sm.duty.routesVisited || bs.beats || [], sm.totalKm, sm.duty.id);
+              if (kiC.isExcess) {
+                h += '<div class="ewb-alert-box" style="margin:7px 0;cursor:pointer;" onclick="VX.staff.ownerVerifyDutyModal(\'' + sm.duty.id + '\')"><span>🚨 <b>बीट KM औसत अलर्ट (+' + kiC.excessKm + ' km फालतू!):</b> ' + VX.u.esc(kiC.refLabel) + ' <b>' + kiC.refKm + ' km</b>, आज <b>' + sm.totalKm + ' km</b> — जाँचें ›</span></div>';
+              }
+            }
+            const obC = VX.intel.analyzeOffBeatDrifts(st.id, repDate);
+            if (obC.length) {
+              h += '<div class="ewb-alert-box" style="margin:7px 0;cursor:pointer;" onclick="VX.staff.setMapFilter(\'' + st.id + '\',\'' + repDate + '\');VX.app.goStaffTab(\'map\')"><span>🚧 <b>बीट से बाहर गए (' + obC.length + ' बार):</b> ' + VX.u.esc(obC[0].placeName) + ' (' + obC[0].distKm + ' km बाहर • ' + VX.u.esc(obC[0].time) + ') — मैप देखें ›</span></div>';
+            }
+            return h;
+          })() +
           (VX.staff.renderBatteryAuditBar ? VX.staff.renderBatteryAuditBar(st, repDate) : '') +
           (VX.staff.renderClearDayStoryPanel ? VX.staff.renderClearDayStoryPanel(st, repDate, true) : '') +
         '</div>' +
@@ -21851,7 +21971,7 @@ VX.reopen = (function() {
     if (actV && ((g.targetPartyId && actV.partyId === g.targetPartyId) || (actV.partyName || '').trim().toLowerCase() === (v.partyName || '').trim().toLowerCase())) return false;
     // If deferred on the SAME day the visit happened (salesman already visited/left that beat today), keep hidden for rest of today.
     if (g.deferredDate === td && String(v.date || '').slice(0, 10) === td) return true;
-    // STRICT BEAT-TRIGGERED VISIBILITY (v74.3.0): NOT day-based — appears ONLY when salesman selects that exact target beat in morning duty!
+    // STRICT BEAT-TRIGGERED VISIBILITY (v75.0.0): NOT day-based — appears ONLY when salesman selects that exact target beat in morning duty!
     const duty = (VX.staff && VX.staff.getTodayDutyLog) ? VX.staff.getTodayDutyLog(staffId, false) : null;
     const selRoutes = (duty && Array.isArray(duty.routesVisited) ? duty.routesVisited : []).map(x => String(x).trim().toLowerCase());
     const custPl = String((duty && duty.customPlace) || '').trim().toLowerCase();
@@ -23047,7 +23167,7 @@ VX.reopen = (function() {
 })();
 
 
-/* ==================== 9C. ANIMATED FORMAL LATE-ARRIVAL SIDE POPUP (`VX.latePopup` — v74.3.0) ==================== */
+/* ==================== 9C. ANIMATED FORMAL LATE-ARRIVAL SIDE POPUP (`VX.latePopup` — v75.0.0) ==================== */
 VX.latePopup = (function() {
   function fmtTimeMin(totalMin) {
     const h24 = Math.floor(totalMin / 60) % 24, m = totalMin % 60;
@@ -23129,7 +23249,7 @@ VX.latePopup = (function() {
   return { checkAndShow, close };
 })();
 
-/* ==================== 9D. AUTOMATED REAL-TIME WORK & PHOTO QUALITY AUDIT ENGINE (`VX.autoAudit` — v74.3.0) ==================== */
+/* ==================== 9D. AUTOMATED REAL-TIME WORK & PHOTO QUALITY AUDIT ENGINE (`VX.autoAudit` — v75.0.0) ==================== */
 VX.autoAudit = (function() {
   function analyzeImageQuality(dataUrl) {
     return new Promise((resolve) => {
@@ -23230,7 +23350,7 @@ VX.autoAudit = (function() {
   return { analyzeImageQuality, quickCheckSnappedPhoto, auditShopVisit, auditMeterPhoto };
 })();
 
-/* ==================== 9E. GEMINI-GRADE SMART HINDI VOICE-TO-TEXT & SHOPKEEPER FEEDBACK (`VX.smartText` + `VX.feedback` — v74.3.0) ==================== */
+/* ==================== 9E. GEMINI-GRADE SMART HINDI VOICE-TO-TEXT & SHOPKEEPER FEEDBACK (`VX.smartText` + `VX.feedback` — v75.0.0) ==================== */
 VX.smartText = (function() {
   const Q_WORDS_RE = /(?:^|[\s,।—])(क्या|कब|क्यों|कहां|कहाँ|कैसे|कैसा|कैसी|कितना|कितने|कितनी|कौन|किसका|किसकी|किसको|किसने|किधर|कौनसा|कौनसी)(?=$|[\s,?।—])/u;
   const Q_END_RE = /(क्या|ना|न|बताओ|बताइए|दोगे|लोगे|करोगे|आएगा|आएंगे|मिलेगा|चलेगा|होगा क्या|है क्या|हैं क्या|था क्या)$/u;
@@ -23288,20 +23408,23 @@ VX.smartText = (function() {
     const baseClean = formatHindiSmart(rawText);
     const apiKey = getGeminiKey();
     if (!apiKey || !navigator.onLine) return { text: baseClean, ai: false };
-    try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + encodeURIComponent(apiKey), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: 'नीचे एक सेल्समैन द्वारा दुकानदार का बोलकर नोट किया गया हिंदी/हिंग्लिश फ़ीडबैक है। इसका अर्थ बदले बिना इसे साफ़, स्पष्ट व औपचारिक देवनागरी हिंदी में लिखो और सही जगह पूर्ण विराम (।), प्रश्नवाचक चिह्न (?), कॉमा (,) और डैश (—) लगाओ। केवल सुधारा हुआ फ़ीडबैक ही उत्तर में दो:\n\n' + rawText }] }]
-        })
-      });
-      if (r.ok) {
-        const j = await r.json();
-        const out = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text;
-        if (out && out.trim()) return { text: out.trim(), ai: true };
-      }
-    } catch (e) {}
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.5-flash-lite', 'gemini-1.5-flash'];
+    for (let mi = 0; mi < models.length; mi++) {
+      try {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[mi] + ':generateContent?key=' + encodeURIComponent(apiKey), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: 'नीचे एक सेल्समैन द्वारा दुकानदार का बोलकर नोट किया गया हिंदी/हिंग्लिश फ़ीडबैक है। इसका अर्थ बदले बिना इसे साफ़, स्पष्ट व औपचारिक देवनागरी हिंदी में लिखो और सही जगह पूर्ण विराम (।), प्रश्नवाचक चिह्न (?), कॉमा (,) और डैश (—) लगाओ। केवल सुधारा हुआ फ़ीडबैक ही उत्तर में दो:\n\n' + rawText }] }]
+          })
+        });
+        if (r.ok) {
+          const j = await r.json();
+          const out = j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text;
+          if (out && out.trim()) return { text: out.trim(), ai: true };
+        }
+      } catch (e) {}
+    }
     return { text: baseClean, ai: false };
   }
 
@@ -23656,8 +23779,12 @@ VX.summaryImg = (function() {
     const extraVerKm = ((duty && duty.extraTrips) || []).reduce((s, t) => s + VX.u.pos(t.verified ? (t.verifiedKm != null ? t.verifiedKm : t.roundedKm) : t.roundedKm), 0);
     const totalKm = baseVerKm + extraVerKm;
     const petrolTA = duty && duty.verifiedAmount != null ? VX.u.r2(duty.verifiedAmount + extraVerKm * rateKm) : VX.u.r2(totalKm * rateKm);
-    const stdKm = (VX.ops && VX.ops.getExpectedStdKm) ? VX.ops.getExpectedStdKm((duty && duty.routesVisited) || (bs && bs.beats) || []) : 0;
-    const overKm = (stdKm > 0 && totalKm - stdKm >= 2) ? VX.u.r2(totalKm - stdKm) : 0;
+    const beatRoutesList = (duty && duty.routesVisited && duty.routesVisited.length) ? duty.routesVisited : ((bs && bs.beats) || []);
+    const kmIntel = (VX.intel && VX.intel.computeBeatKmAvg) ? VX.intel.computeBeatKmAvg(beatRoutesList, totalKm, duty ? duty.id : '') : { stdKm: 0, refKm: 0, avgKm: 0, histCount: 0, excessKm: 0, refLabel: '' };
+    const stdKm = kmIntel.refKm || ((VX.ops && VX.ops.getExpectedStdKm) ? VX.ops.getExpectedStdKm(beatRoutesList) : 0);
+    const overKm = kmIntel.excessKm || ((stdKm > 0 && totalKm - stdKm > 2) ? VX.u.r2(totalKm - stdKm) : 0);
+    const kmRefLbl = kmIntel.refLabel || 'बीट औसत';
+    const offBeatDrifts = (VX.intel && VX.intel.analyzeOffBeatDrifts) ? VX.intel.analyzeOffBeatDrifts(st.id, dt) : [];
 
     const dayOrdersAll = (f.invoices || []).filter(i => i && i.date === dt && i.type === 'Order' && (i.salesmanId === st.id || (!i.salesmanId && i.salesmanName === st.name)));
     const dayOrdersConverted = dayOrdersAll.filter(o => o.orderStatus === 'Supplied');
@@ -23754,7 +23881,7 @@ VX.summaryImg = (function() {
 
     return {
       f, st, dt, sm, duty, bs, dDet, effHrs, dayFraction, perDaySalary, workDays,
-      todaySalary, todayComm, totalKm, stdKm, overKm, petrolTA, rateKm,
+      todaySalary, todayComm, totalKm, stdKm, overKm, kmRefLbl, offBeatDrifts, petrolTA, rateKm,
       totalEarningToday: VX.u.r2(todaySalary + petrolTA + todayComm),
       dayOrdersAll, dayOrdersConverted, dayOrdersPending, dayOrdersVal, dayOrdersConvVal, ordConvPct,
       daySalesOnly, daySalesVal, totalBizVal, totalRecovery,
@@ -24071,7 +24198,7 @@ VX.summaryImg = (function() {
     const ekTxt = (m.duty && m.duty.endKm !== '' && m.duty.endKm != null) ? m.duty.endKm : '0';
 
     drawKpiCard(PAD, y, tw4, hFinStrip, T.kpiGreenAcc, T.kpiGreenBg, T.kpiGreenBd, 'दैनिक वेतन एवं कुल देय', VX.u.inr(m.todaySalary), 'कुल कमाई: ' + VX.u.inr(m.totalEarningToday), m.todayComm > 0 ? ('कमीशन सहित: ' + VX.u.inr(m.todayComm)) : ('अंश: ' + m.dayFraction + ' • ' + VX.u.inr(m.perDaySalary) + '/दिन'));
-    drawKpiCard(PAD + (tw4 + gap4), y, tw4, hFinStrip, m.overKm > 0 ? T.kpiRoseAcc : T.kpiTealAcc, m.overKm > 0 ? T.kpiRoseBg : T.kpiTealBg, m.overKm > 0 ? T.kpiRoseBd : T.kpiTealBd, 'वाहन दूरी व पेट्रोल भत्ता', m.totalKm + ' km', 'पेट्रोल भत्ता: ' + VX.u.inr(m.petrolTA) + ' (₹' + m.rateKm + '/km)', m.overKm > 0 ? ('मानक से +' + m.overKm + ' km अधिक ⚠️') : ('रीडिंग: ' + skTxt + ' → ' + ekTxt + ' km ✓'));
+    drawKpiCard(PAD + (tw4 + gap4), y, tw4, hFinStrip, m.overKm > 0 ? T.kpiRoseAcc : T.kpiTealAcc, m.overKm > 0 ? T.kpiRoseBg : T.kpiTealBg, m.overKm > 0 ? T.kpiRoseBd : T.kpiTealBd, 'वाहन दूरी व पेट्रोल भत्ता', m.totalKm + ' km', 'पेट्रोल भत्ता: ' + VX.u.inr(m.petrolTA) + ' (₹' + m.rateKm + '/km)', m.overKm > 0 ? ((m.kmRefLbl || 'औसत') + ' ' + m.stdKm + ' से +' + m.overKm + ' km अधिक ⚠️') : (m.stdKm > 0 ? ((m.kmRefLbl || 'औसत') + ' ' + m.stdKm + ' km सीमा में ✓') : ('रीडिंग: ' + skTxt + ' → ' + ekTxt + ' km ✓')));
     drawKpiCard(PAD + (tw4 + gap4) * 2, y, tw4, hFinStrip, T.kpiGreenAcc, T.kpiGreenBg, T.kpiGreenBd, 'कुल वसूली (उगाही)', VX.u.inr(m.totalRecovery), 'नकद: ' + VX.u.inr(m.sm.totalCashIn) + ' • गल्ला ✓', 'UPI / बैंक: ' + VX.u.inr(m.sm.totalUpiIn));
     drawKpiCard(PAD + (tw4 + gap4) * 3, y, tw4, hFinStrip, T.kpiBlueAcc, T.kpiBlueBg, T.kpiBlueBd, 'बिक्री एवं ऑर्डर रूपांतरण', VX.u.inr(m.totalBizVal), 'ऑर्डर→सेल: ' + m.dayOrdersConverted.length + '/' + m.dayOrdersAll.length + ' (' + m.ordConvPct + '%)', 'प्रत्यक्ष सेल बिल: ' + m.daySalesOnly.length + ' (' + VX.u.inr(m.daySalesVal) + ')');
 
@@ -24093,8 +24220,8 @@ VX.summaryImg = (function() {
       { ok: !(m.dDet && m.dDet.lateStartMin > 10), t: '⏰ प्रातः समय-निष्ठा', v: (m.dDet && m.dDet.lateStartMin > 0) ? (m.dDet.lateStartMin + ' मि. विलंब दर्ज') : 'निर्धारित समय पर प्रारंभ ✓' },
       { ok: m.longGapsCnt === 0, t: '☕ दीर्घ अंतराल ऑडिट (≥25 मि.)', v: m.longGapsCnt > 0 ? (m.longGapsCnt + ' बार असामान्य अंतराल ⚠️') : 'कोई असामान्य अंतराल नहीं ✓' },
       { ok: m.awayCnt === 0, t: '📱 ऐप निरंतरता व ब्रेक', v: m.awayCnt > 0 ? (m.awayCnt + ' बार ऑफ़लाइन/ब्रेक (' + fmtMinH(m.awayTotalMin) + ')') : 'संपूर्ण कार्य-अवधि सक्रिय ✓' },
-      { ok: m.overKm === 0, t: '🏍️ मानक दूरी मिलान', v: m.overKm > 0 ? ('मानक से +' + m.overKm + ' km अतिरिक्त ⚠️') : (m.stdKm > 0 ? ('मानक ' + m.stdKm + ' km सीमा में ✓') : (m.totalKm + ' km सत्यापित ✓')) },
-      { ok: m.dayOrdersPending.length === 0, t: '📦 ऑर्डर से सेल रूपांतरण', v: m.dayOrdersAll.length ? (m.dayOrdersConverted.length + ' स्वीकृत • ' + m.dayOrdersPending.length + ' लंबित') : (m.daySalesOnly.length + ' प्रत्यक्ष बिल निष्पादित') },
+      { ok: m.overKm === 0, t: '🏍️ बीट औसत KM जाँच', v: m.overKm > 0 ? ('औसत ' + m.stdKm + ' km से +' + m.overKm + ' km अधिक ⚠️') : (m.stdKm > 0 ? ('औसत ' + m.stdKm + ' km सीमा में ✓') : (m.totalKm + ' km सत्यापित ✓')) },
+      { ok: (m.offBeatDrifts || []).length === 0, t: '🚧 बीट सीमा / रूट अनुशासन', v: (m.offBeatDrifts || []).length > 0 ? ('बीट से ' + m.offBeatDrifts[0].distKm + ' km बाहर (' + m.offBeatDrifts.length + ' बार) ⚠️') : 'संपूर्ण समय चुनी बीट में ✓' },
       { ok: m.forgotCheckoutCnt === 0, t: '📸 फ़ोटो व चेक-आउट अनुपालन', v: m.forgotCheckoutCnt > 0 ? (m.forgotCheckoutCnt + ' दुकानों में चेक-आउट अपूर्ण ⚠️') : (m.photoCnt + ' सत्यापित फ़ोटो व GPS ✓') }
     ];
     const acW = (CW - 84) / 3, acH = 70;
@@ -24329,7 +24456,9 @@ VX.summaryImg = (function() {
     lastFilename = 'Executive_Summary_' + (st.name || 'Staff').replace(/[^a-zA-Z0-9]/g, '_') + '_' + dt + '.png';
     lastStaffName = st.name || 'Staff';
     lastStaffPhone = st.phone || '';
-    lastCaption = '📊 *' + (f.name || 'My Business') + ' — सत्यापित दैनिक प्रदर्शन रिपोर्ट*\n👤 प्रतिनिधि: *' + st.name + '* | प्रदर्शन: *' + m.effScore + '% (ग्रेड ' + m.grade.code + ')*\n📅 दिनांक: ' + VX.u.fmtDateDash(dt) + '\n🏪 कवरेज: ' + m.steps.length + '/' + Math.max(m.beatTotal, m.steps.length) + ' | छूटी दुकानें: ' + m.missedShops.length + ' (बकाया: ' + VX.u.inr(m.missedTotalDue) + ')\n📦 ऑर्डर→सेल: ' + m.dayOrdersConverted.length + '/' + m.dayOrdersAll.length + ' | 💵 वसूली: ' + VX.u.inr(m.totalRecovery) + '\n🏍️ दूरी: ' + m.totalKm + ' km (TA: ' + VX.u.inr(m.petrolTA) + ') | 💰 दैनिक वेतन: ' + VX.u.inr(m.todaySalary);
+    const extraKmCap = m.overKm > 0 ? (' [⚠️ औसत ' + m.stdKm + ' km से +' + m.overKm + ' km फालतू]') : '';
+    const obCap = (m.offBeatDrifts && m.offBeatDrifts.length) ? ('\n🚧 बीट से बाहर: ' + m.offBeatDrifts.length + ' बार (' + m.offBeatDrifts[0].distKm + ' km दूर — ' + m.offBeatDrifts[0].placeName + ')') : '';
+    lastCaption = '📊 *' + (f.name || 'My Business') + ' — सत्यापित दैनिक प्रदर्शन रिपोर्ट*\n👤 प्रतिनिधि: *' + st.name + '* | प्रदर्शन: *' + m.effScore + '% (ग्रेड ' + m.grade.code + ')*\n📅 दिनांक: ' + VX.u.fmtDateDash(dt) + '\n🏪 कवरेज: ' + m.steps.length + '/' + Math.max(m.beatTotal, m.steps.length) + ' | छूटी दुकानें: ' + m.missedShops.length + ' (बकाया: ' + VX.u.inr(m.missedTotalDue) + ')\n📦 ऑर्डर→सेल: ' + m.dayOrdersConverted.length + '/' + m.dayOrdersAll.length + ' | 💵 वसूली: ' + VX.u.inr(m.totalRecovery) + '\n🏍️ दूरी: ' + m.totalKm + ' km' + extraKmCap + ' (TA: ' + VX.u.inr(m.petrolTA) + ') | 💰 दैनिक वेतन: ' + VX.u.inr(m.todaySalary) + obCap;
 
     VX.u.closeModal();
     openImageResultModal();
@@ -24385,9 +24514,9 @@ VX.summaryImg = (function() {
   };
 })();
 
-/* ==================== 11. ZERO-LOOP SAFE GITHUB AUTO-UPDATER (`VX.updater` — v74.3.0) ==================== */
+/* ==================== 11. ZERO-LOOP SAFE GITHUB AUTO-UPDATER (`VX.updater` — v75.0.0) ==================== */
 VX.updater = (function() {
-  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '74.3.0';
+  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '75.0.0';
   let pendingNewVer = '', checking = false, started = false;
 
   function isStrictlyNewer(rem, cur) {
@@ -24489,6 +24618,1329 @@ VX.updater = (function() {
 
   return { start, checkForGithubUpdate, applyPendingSilentlyIfIdle };
 })();
+
+
+/* ==================== 12. ULTRA-INTELLIGENT BUSINESS AUTOMATION ENGINE (`VX.intel` — v75.0.0) ====================
+   1. Shop Trust Score (A+ to D) + D-Grade Red Alert & Cash-Only Lock
+   2. Payment-Behavior Dynamic Credit Limit + Phone-Call Approval Gate
+   3. Last 5 Rates & Schemes Expressive History Card (in Order/Sale Item Picker)
+   4. Missed Regular Item & Peer Cross-Sell Radar (Pre-Save Popup)
+   5. Dormant Shop Wake-Up Radar (25-30+ Days Inactive)
+   6. Off-Beat Route Drift Flag (3.5 km Outside Selected Beat)
+   7. Purchase Bill Photo OCR Auto-Feed (Gemini Vision Multi-Model + Offline Parser)
+   8. 1-Second Customer X-Ray Quick Phone Lookup
+   9. Daily Expense vs Profit Break-Even Meter (OWNER ONLY)
+   10. Morning 8 AM & Night 8:30 PM Sir's 1-Minute Dashboard Brief (OWNER ONLY)
+   11. Intelligent Beat-Wise Historical KM Average Engine (+2 km Anomaly Alert)
+   ================================================================================================================= */
+VX.intel = (function() {
+  let _briefExpandedManual = null;
+  let _crossSellBypassKey = '';
+  let _ocrTargetKind = 'kachcha';
+  let _ocrParsed = null;
+  let _ocrImgPreview = '';
+  let _xrayQ = '';
+
+  function daysBetweenISO(d1, d2) {
+    if (!d1 || !d2) return 9999;
+    const t1 = new Date(String(d1).slice(0, 10) + 'T00:00:00').getTime();
+    const t2 = new Date(String(d2).slice(0, 10) + 'T00:00:00').getTime();
+    if (!isFinite(t1) || !isFinite(t2)) return 9999;
+    return Math.round((t2 - t1) / 86400000);
+  }
+  function round500(n) {
+    const v = Math.max(0, Number(n) || 0);
+    return Math.round(v / 500) * 500;
+  }
+  function resetCrossSellBypass() { _crossSellBypassKey = ''; }
+
+  // ==================== 1 & 2. SHOP TRUST SCORE (A+ TO D) + DYNAMIC PAYMENT-BEHAVIOR CREDIT LIMIT ====================
+  function computeShopTrust(partyId) {
+    const f = VX.db && VX.db.firm ? VX.db.firm() : null;
+    const p = (f && partyId) ? (f.parties || []).find(x => x && x.id === partyId) : null;
+    const td = VX.u.todayISO();
+    const defOut = {
+      partyId: partyId || '', partyName: '', score: 68, grade: 'B', label: 'नया / सामान्य ग्राहक', isDGrade: false,
+      cls: 'v75-g-b', balance: 0, autoLimit: 3000, effectiveLimit: 3000, manualLimit: 0,
+      recoveryPct: 100, returnPct: 0, oldestDueDays: 0, brokenPromises: 0, keptPromises: 0, totalPromises: 0,
+      salesCount90: 0, totalSales: 0, totalPaid: 0, totalPaid90: 0, avgMonthlyRecovery: 0,
+      lastSaleDate: '', daysSinceLastOrder: null, isDormant: false, factors: []
+    };
+    if (!f || !p) return defOut;
+
+    const bal = VX.db.getPartyBalance(p.id);
+    const pNameLow = String(p.name || '').trim().toLowerCase();
+    const invs = (f.invoices || []).filter(i => i && (i.partyId === p.id || (pNameLow && String(i.partyName || '').trim().toLowerCase() === pNameLow)));
+    const sales = invs.filter(i => i.type === 'Sale' || (i.type === 'Order' && i.orderStatus === 'Supplied'));
+    const allOrdsAndSales = invs.filter(i => i.type === 'Sale' || i.type === 'Order');
+    const rets = invs.filter(i => i.type === 'Sale Return' && i.returnStatus !== 'Rejected');
+    const pays = (f.payments || []).filter(x => x && x.type === 'In' && (x.partyId === p.id || (pNameLow && String(x.partyName || '').trim().toLowerCase() === pNameLow)));
+
+    const totalSales = VX.u.r2(sales.reduce((s, i) => s + VX.u.pos(i.grandTotal), 0));
+    const paidAtSale = VX.u.r2(sales.reduce((s, i) => s + VX.u.pos(i.paidTotal), 0));
+    const totalPayIn = VX.u.r2(pays.reduce((s, x) => s + VX.u.pos(x.amount), 0));
+    const totalPaid = VX.u.r2(paidAtSale + totalPayIn);
+    const totalReturns = VX.u.r2(rets.reduce((s, i) => s + VX.u.pos(i.grandTotal), 0));
+    const exposureDenom = Math.max(0, totalSales + Math.max(0, VX.u.num(p.openingBal)));
+    const recoveryPct = exposureDenom > 0 ? Math.min(100, Math.round((totalPaid / exposureDenom) * 100)) : (bal > 0.01 ? 0 : 100);
+    const returnPct = totalSales > 0 ? Math.min(100, Math.round((totalReturns / totalSales) * 100)) : 0;
+
+    const sortedOrders = allOrdsAndSales.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const lastSaleDate = sortedOrders.length ? String(sortedOrders[0].date || '').slice(0, 10) : '';
+    const daysSinceLastOrder = lastSaleDate ? Math.max(0, daysBetweenISO(lastSaleDate, td)) : null;
+    const salesCount90 = allOrdsAndSales.filter(i => daysBetweenISO(i.date, td) <= 90).length;
+    const totalPaid90 = VX.u.r2(
+      sales.filter(i => daysBetweenISO(i.date, td) <= 90).reduce((s, i) => s + VX.u.pos(i.paidTotal), 0) +
+      pays.filter(x => daysBetweenISO(x.date, td) <= 90).reduce((s, x) => s + VX.u.pos(x.amount), 0)
+    );
+
+    let oldestDueDays = 0;
+    if (bal > 0.01) {
+      let rem = bal;
+      const descSales = sales.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      for (let i = 0; i < descSales.length && rem > 0.01; i++) {
+        const dDays = Math.max(0, daysBetweenISO(descSales[i].date, td));
+        if (dDays > oldestDueDays) oldestDueDays = dDays;
+        rem = VX.u.r2(rem - VX.u.pos(descSales[i].grandTotal));
+      }
+      if (rem > 0.01 && oldestDueDays < 45) oldestDueDays = 45;
+    }
+
+    const scheds = (f.paymentSchedules || []).filter(s => s && (s.partyId === p.id || (pNameLow && String(s.partyName || '').trim().toLowerCase() === pNameLow)));
+    const visScheds = (f.staffVisits || []).filter(v => v && v.scheduleDate && (v.partyId === p.id || (pNameLow && String(v.partyName || '').trim().toLowerCase() === pNameLow)));
+    let brokenPromises = 0, keptPromises = 0;
+    const seenSch = new Set();
+    const evalSched = (dtStr, doneFlag) => {
+      const cleanDt = String(dtStr || '').slice(0, 10);
+      if (!cleanDt || seenSch.has(cleanDt)) return;
+      seenSch.add(cleanDt);
+      if (doneFlag) { keptPromises++; return; }
+      if (cleanDt < td) {
+        const paidNear = pays.some(x => String(x.date || '') >= cleanDt && daysBetweenISO(cleanDt, x.date) <= 4);
+        if (paidNear) keptPromises++;
+        else if (bal > 0.01) brokenPromises++;
+      }
+    };
+    scheds.forEach(s => evalSched(s.date || s.scheduleDate, Boolean(s.done)));
+    visScheds.forEach(v => evalSched(v.scheduleDate, false));
+    const totalPromises = brokenPromises + keptPromises;
+
+    // 5 Weighted Factors (Total = 100 pts)
+    // 1. Payment Speed & Recovery (30 pts)
+    let f1 = 22;
+    if (exposureDenom > 0 || bal > 0.01) {
+      const recPts = Math.round((recoveryPct / 100) * 18);
+      const agePts = bal <= 0.01 ? 12 : (oldestDueDays <= 10 ? 12 : (oldestDueDays <= 21 ? 9 : (oldestDueDays <= 35 ? 5 : (oldestDueDays <= 55 ? 2 : 0))));
+      f1 = Math.min(30, recPts + agePts);
+    }
+    // 2. Promise / Schedule Discipline (20 pts)
+    let f2 = 16;
+    if (brokenPromises > 0) f2 = Math.max(0, 16 - (brokenPromises * 7) + Math.min(4, keptPromises * 2));
+    else if (keptPromises > 0) f2 = Math.min(20, 17 + keptPromises);
+    // 3. Sales Volume & Frequency (20 pts)
+    let f3 = salesCount90 >= 8 ? 20 : (salesCount90 >= 4 ? 17 : (salesCount90 >= 2 ? 14 : (salesCount90 === 1 ? 11 : (totalSales > 0 ? 7 : 11))));
+    // 4. Payment Schedule Regularity (15 pts)
+    const payCnt90 = pays.filter(x => daysBetweenISO(x.date, td) <= 90).length + sales.filter(i => daysBetweenISO(i.date, td) <= 90 && VX.u.pos(i.paidTotal) > 0).length;
+    let f4 = bal <= 0.01 ? 15 : (payCnt90 >= 4 ? 15 : (payCnt90 >= 2 ? 12 : (payCnt90 === 1 ? 8 : (oldestDueDays > 30 ? 2 : 7))));
+    // 5. Return Ratio (15 pts)
+    let f5 = returnPct === 0 ? 15 : (returnPct <= 5 ? 12 : (returnPct <= 12 ? 8 : (returnPct <= 22 ? 4 : 0)));
+
+    let score = Math.max(0, Math.min(100, Math.round(f1 + f2 + f3 + f4 + f5)));
+    if (bal > 1000 && oldestDueDays >= 60 && recoveryPct < 35) score = Math.min(score, 32);
+    if (brokenPromises >= 3 && bal > 500) score = Math.min(score, 34);
+
+    let grade = score >= 85 ? 'A+' : (score >= 70 ? 'A' : (score >= 55 ? 'B' : (score >= 40 ? 'C' : 'D')));
+    if (p.manualGrade && ['A+','A','B','C','D'].includes(p.manualGrade)) grade = p.manualGrade;
+
+    const metaMap = {
+      'A+': { label: 'उत्कृष्ट विश्वसनीय', cls: 'v75-g-ap' },
+      'A':  { label: 'विश्वसनीय दुकान', cls: 'v75-g-a' },
+      'B':  { label: 'सामान्य ग्राहक', cls: 'v75-g-b' },
+      'C':  { label: 'सावधानी आवश्यक', cls: 'v75-g-c' },
+      'D':  { label: 'केवल नकद दें (उच्च जोखिम)', cls: 'v75-g-d' }
+    };
+    const isDGrade = (grade === 'D');
+
+    const avgMonthlyRecovery = VX.u.r2(totalPaid90 / 3);
+    const avgSinglePay = pays.length ? VX.u.r2(totalPayIn / pays.length) : (totalPaid90 > 0 ? VX.u.r2(totalPaid90 / Math.max(1, payCnt90)) : 0);
+    let autoLimit = 3000;
+    if (isDGrade) {
+      autoLimit = 0;
+    } else if (totalPaid === 0 && totalSales === 0 && bal <= 0.01) {
+      autoLimit = 3000;
+    } else if (grade === 'C') {
+      autoLimit = Math.max(1500, Math.min(8000, round500(Math.max(avgMonthlyRecovery * 0.55, avgSinglePay * 1.1))));
+    } else if (grade === 'B') {
+      autoLimit = Math.max(4000, round500(Math.max(avgMonthlyRecovery * 1.05, avgSinglePay * 1.8, 4000)));
+    } else if (grade === 'A') {
+      autoLimit = Math.max(8000, round500(Math.max(avgMonthlyRecovery * 1.5, avgSinglePay * 2.5, 8000)));
+    } else {
+      autoLimit = Math.max(12000, round500(Math.max(avgMonthlyRecovery * 2.0, avgSinglePay * 3.2, 12000)));
+    }
+    const manualLimit = VX.u.pos(p.creditLimit || 0);
+    const effectiveLimit = manualLimit > 0 ? manualLimit : autoLimit;
+    const isDormant = Boolean(p.type !== 'Supplier' && daysSinceLastOrder != null && daysSinceLastOrder >= 25);
+
+    return {
+      partyId: p.id, partyName: p.name, score, grade, label: metaMap[grade].label, cls: metaMap[grade].cls,
+      isDGrade, balance: bal, autoLimit, manualLimit, effectiveLimit,
+      recoveryPct, returnPct, oldestDueDays, brokenPromises, keptPromises, totalPromises,
+      salesCount90, totalSales, totalPaid, totalPaid90, avgMonthlyRecovery,
+      lastSaleDate, daysSinceLastOrder, isDormant,
+      factors: [
+        { k: 'भुगतान रफ़्तार व वसूली', pts: f1, max: 30, note: recoveryPct + '% वसूली' + (bal > 0.01 ? (' • ' + oldestDueDays + ' दिन बकाया') : ' • खाता साफ़') },
+        { k: 'वादा निभाना (Schedule)', pts: f2, max: 20, note: brokenPromises > 0 ? (brokenPromises + ' वादा टूटा ⚠️') : (keptPromises > 0 ? (keptPromises + ' वादे पूरे ✓') : 'कोई वादा नहीं टूटा') },
+        { k: 'नियमित माल की बिक्री', pts: f3, max: 20, note: salesCount90 + ' बिल/ऑर्डर (90 दिन)' },
+        { k: 'पेमेंट नियमितता', pts: f4, max: 15, note: payCnt90 + ' पेमेंट (90 दिन) • ' + VX.u.inr(totalPaid90) },
+        { k: 'माल वापसी अनुपात', pts: f5, max: 15, note: returnPct > 0 ? (returnPct + '% वापसी') : '0% वापसी ✓' }
+      ]
+    };
+  }
+
+  function renderGradePill(partyId, clickable) {
+    if (!partyId) return '';
+    const tr = computeShopTrust(partyId);
+    const clk = clickable !== false ? (' onclick="event.stopPropagation();VX.intel.openShopTrustModal(\'' + partyId + '\')"') : '';
+    return '<span class="v75-grade-pill ' + tr.cls + '"' + clk + ' title="विश्वास स्कोर ' + tr.score + '/100 • ' + VX.u.esc(tr.label) + '">★ ' + tr.grade + ' (' + tr.score + ')</span>';
+  }
+
+  function renderDGradeBanner(partyId) {
+    if (!partyId) return '';
+    const tr = computeShopTrust(partyId);
+    if (!tr.isDGrade) return '';
+    return '<div class="v75-dgrade-alert" onclick="VX.intel.openShopTrustModal(\'' + partyId + '\')">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+        '<div><strong>🚨 D-ग्रेड दुकान (स्कोर ' + tr.score + '/100) — केवल नकद दें!</strong>' +
+        '<div style="font-size:0.75rem;margin-top:2px;opacity:0.95;">उधार माल बंद है • बकाया: <b>' + VX.u.inr(Math.max(0, tr.balance)) + '</b>' + (tr.brokenPromises ? (' • ' + tr.brokenPromises + ' वादा टूटा') : '') + ' • उधार के लिए सर को फ़ोन कर अप्रूवल लें।</div></div>' +
+        '<span class="v75-grade-pill v75-g-d" style="flex-shrink:0;">D</span>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function openShopTrustModal(partyId) {
+    const f = VX.db.firm(), p = (f.parties || []).find(x => x && x.id === partyId);
+    if (!p) return;
+    const tr = computeShopTrust(partyId);
+    const isOwner = !(VX.staff && VX.staff.isStaffMode());
+    const actAppr = getActiveCreditApproval(partyId, VX.staff && VX.staff.isStaffMode() ? VX.staff.getSession().staffId : '');
+
+    const barsHtml = tr.factors.map(fc => {
+      const pct = Math.round((fc.pts / fc.max) * 100);
+      const col = pct >= 75 ? '#059669' : (pct >= 50 ? '#0b74de' : (pct >= 30 ? '#d97706' : '#dc2626'));
+      return '<div style="margin-bottom:8px;">' +
+        '<div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;margin-bottom:3px;"><span>' + VX.u.esc(fc.k) + '</span><span><b>' + fc.pts + '</b>/' + fc.max + '</span></div>' +
+        '<div style="height:7px;border-radius:99px;background:var(--surface-3);overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + col + ';border-radius:99px;"></div></div>' +
+        '<div class="text-muted" style="font-size:0.70rem;margin-top:2px;">' + VX.u.esc(fc.note) + '</div>' +
+      '</div>';
+    }).join('');
+
+    VX.u.modal('⭐ दुकान विश्वास स्कोर व उधार सीमा — ' + p.name,
+      '<div class="v75-trust-hero ' + tr.cls + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+          '<div>' +
+            '<div style="font-size:0.75rem;font-weight:850;opacity:0.86;">स्वचालित पेमेंट बिहेवियर अध्ययन</div>' +
+            '<div style="font-size:1.35rem;font-weight:950;margin-top:2px;">ग्रेड ' + tr.grade + ' • ' + tr.score + ' / 100</div>' +
+            '<div style="font-size:0.82rem;font-weight:850;margin-top:2px;">' + VX.u.esc(tr.label) + '</div>' +
+          '</div>' +
+          '<div class="v75-grade-big ' + tr.cls + '">' + tr.grade + '</div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">' +
+          '<div style="background:rgba(255,255,255,0.88);color:#0f172a;padding:7px 9px;border-radius:10px;"><div style="font-size:0.68rem;color:#475569;font-weight:800;">वर्तमान बकाया</div><div class="num" style="font-size:1.0rem;font-weight:950;">' + VX.u.inr(Math.max(0, tr.balance)) + '</div></div>' +
+          '<div style="background:rgba(255,255,255,0.88);color:#0f172a;padding:7px 9px;border-radius:10px;"><div style="font-size:0.68rem;color:#475569;font-weight:800;">' + (tr.manualLimit > 0 ? 'सर द्वारा तय लिमिट' : 'ऑटो पेमेंट-बिहेवियर लिमिट') + '</div><div class="num" style="font-size:1.0rem;font-weight:950;color:' + (tr.effectiveLimit <= 0 ? '#dc2626' : '#059669') + ';">' + (tr.effectiveLimit <= 0 ? '₹0 (केवल नकद)' : VX.u.inr(tr.effectiveLimit)) + '</div></div>' +
+        '</div>' +
+      '</div>' +
+      (actAppr ? '<div style="padding:8px 10px;border-radius:10px;background:var(--green-soft);border:1.3px solid var(--green-border);color:var(--green);font-size:0.78rem;font-weight:850;margin-bottom:9px;">🔓 सर की विशेष उधार अनुमति सक्रिय: ' + VX.u.inr(actAppr.approvedAmt) + ' तक ✓</div>' : '') +
+      '<div style="padding:10px 11px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:10px;">' +
+        '<div style="font-weight:900;font-size:0.82rem;margin-bottom:8px;">📊 5-सूत्रीय स्कोर विश्लेषण</div>' +
+        barsHtml +
+      '</div>' +
+      (isOwner
+        ? '<div style="padding:10px 11px;border-radius:12px;background:var(--blue-soft);border:1.3px solid var(--blue-border);">' +
+            '<div style="font-weight:900;font-size:0.82rem;color:var(--blue-deep);margin-bottom:7px;">👑 सर का नियंत्रण (क्रेडिट लिमिट व फ़ोन अप्रूवल)</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px;">' +
+              '<div class="vy-field" style="margin-bottom:0;"><label>मैन्युअल लिमिट (0 = ऑटो)</label><input id="v75-mlim" type="number" min="0" class="vy-input vy-input-sm" value="' + (p.creditLimit || 0) + '"></div>' +
+              '<div class="vy-field" style="margin-bottom:0;"><label>मैन्युअल ग्रेड (ऑटो रखें)</label><select id="v75-mgrd" class="vy-input vy-input-sm"><option value="">🤖 ऑटो (' + tr.grade + ')</option>' + ['A+','A','B','C','D'].map(g => '<option value="' + g + '" ' + (p.manualGrade === g ? 'selected' : '') + '>ग्रेड ' + g + '</option>').join('') + '</select></div>' +
+            '</div>' +
+            '<div class="vx-grid-2">' +
+              '<button type="button" class="btn btn-blue btn-xs" onclick="VX.intel.saveOwnerTrustConfig(\'' + p.id + '\')">💾 लिमिट/ग्रेड सेव</button>' +
+              '<button type="button" class="btn btn-green btn-xs" onclick="VX.intel.openQuickCreditGrantModal(\'' + p.id + '\')">📞 1-बिल उधार अप्रूवल दें</button>' +
+            '</div>' +
+          '</div>'
+        : ''),
+      '<button type="button" class="btn btn-outline btn-sm btn-block" onclick="VX.u.closeModal()">बंद करें</button>',
+      true
+    );
+  }
+
+  function saveOwnerTrustConfig(partyId) {
+    const f = VX.db.firm(), p = (f.parties || []).find(x => x && x.id === partyId);
+    if (!p) return;
+    p.creditLimit = VX.u.pos(VX.u.val('v75-mlim'));
+    p.manualGrade = VX.u.val('v75-mgrd') || '';
+    p.ownerCorrectedAt = Date.now();
+    p._updatedAt = Date.now();
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('parties', p.id);
+    VX.db.save(false);
+    if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true);
+    VX.u.closeModal();
+    VX.u.toast('✅ दुकान की क्रेडिट लिमिट व ग्रेड सेटिंग सेव हो गई ✓', 'ok');
+    if (VX.app) VX.app.render();
+  }
+
+  function openQuickCreditGrantModal(partyId) {
+    const f = VX.db.firm(), p = (f.parties || []).find(x => x && x.id === partyId);
+    if (!p) return;
+    const stList = (f.staff || []).filter(s => s && s.active !== false);
+    VX.u.modal('📞 1-बिल विशेष उधार अप्रूवल — ' + p.name,
+      '<div style="font-size:0.80rem;padding:9px 10px;border-radius:11px;background:var(--green-soft);color:var(--green);font-weight:800;margin-bottom:10px;">यदि सेल्समैन ने आपको फ़ोन किया है, तो यहाँ राशि भरकर 1-बिल (90 मिनट) की विशेष उधार अनुमति तुरंत उसके फ़ोन पर भेजें।</div>' +
+      (stList.length ? '<div class="vy-field"><label>किस सेल्समैन के लिए?</label><select id="v75-cg-st" class="vy-input vy-input-sm"><option value="ALL">कोई भी सेल्समैन</option>' + stList.map(s => '<option value="' + s.id + '">' + VX.u.esc(s.name) + '</option>').join('') + '</select></div>' : '<input type="hidden" id="v75-cg-st" value="ALL">') +
+      '<div class="vy-field"><label>अधिकतम स्वीकृत उधार राशि (₹) *</label><input id="v75-cg-amt" type="number" min="100" step="100" class="vy-input" value="10000"></div>' +
+      '<div class="vy-field"><label>सर की टिप्पणी</label><input id="v75-cg-nt" class="vy-input vy-input-sm" placeholder="जैसे: फ़ोन पर बात हो गई — 7 दिन में पेमेंट देंगे"></div>',
+      '<button type="button" class="btn btn-green btn-block" onclick="VX.intel.grantCreditApprovalDirect(\'' + p.id + '\')">✅ तुरंत उधार अप्रूवल भेजें</button>',
+      true
+    );
+  }
+
+  function grantCreditApprovalDirect(partyId, explicitStaffId, explicitAmt, reqId) {
+    const f = VX.db.firm(), p = (f.parties || []).find(x => x && x.id === partyId);
+    if (!p) return;
+    const sid = explicitStaffId || VX.u.val('v75-cg-st') || 'ALL';
+    const amt = VX.u.pos(explicitAmt != null ? explicitAmt : VX.u.val('v75-cg-amt'));
+    if (amt <= 0) { VX.u.toast('सही स्वीकृत राशि भरें!', 'err'); return; }
+    const note = VX.u.val('v75-cg-nt').trim() || 'फ़ोन वार्ता के बाद सर द्वारा स्वीकृत';
+    const nowTs = Date.now(), untilTs = nowTs + (90 * 60000);
+    f.creditApprovals = Array.isArray(f.creditApprovals) ? f.creditApprovals : [];
+    const rec = {
+      id: VX.u.uid('capp'), partyId: p.id, partyName: p.name, staffId: sid,
+      approvedAmt: amt, note, grantedAt: nowTs, validUntil: untilTs, used: false, status: 'Approved', _updatedAt: nowTs
+    };
+    f.creditApprovals.unshift(rec);
+    if (f.creditApprovals.length > 80) f.creditApprovals.length = 80;
+    if (reqId) {
+      (f.staffAccessRequests || []).forEach(r => {
+        if (r && r.id === reqId) { r.status = 'Approved'; r.resolvedAt = nowTs; r.approvedAmt = amt; }
+      });
+    }
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('creditApprovals', rec.id);
+    if (VX.diary) VX.diary.logBizEvent('CREDIT_APPR', '🔓 ' + p.name + ' हेतु ' + VX.u.inr(amt) + ' उधार अप्रूवल', note, '', '', '');
+    VX.db.save(false);
+    if (VX.cloud && VX.cloud.ready()) {
+      if (reqId) VX.cloud.resolveLiveRequest(reqId, 'Approved', { approvedAmt: amt, validUntil: untilTs });
+      VX.cloud.pushStaffLivePerm(sid === 'ALL' ? '' : sid, '✅ सर ने ' + p.name + ' के लिए ' + VX.u.inr(amt) + ' तक का उधार अप्रूवल दे दिया है — अब बिल सेव करें ✓');
+      VX.cloud.push(true, true);
+    }
+    VX.u.closeModal();
+    VX.u.toast('✅ ' + p.name + ' का उधार अप्रूवल (' + VX.u.inr(amt) + ') तुरंत सेल्समैन के फ़ोन पर भेज दिया गया ✓', 'ok');
+    if (VX.app) VX.app.render();
+  }
+
+  function getActiveCreditApproval(partyId, staffId) {
+    const f = VX.db && VX.db.firm ? VX.db.firm() : null;
+    if (!f || !partyId) return null;
+    const now = Date.now();
+    return (f.creditApprovals || []).find(a =>
+      a && !a.used && a.status === 'Approved' && a.partyId === partyId &&
+      Number(a.validUntil || 0) > now &&
+      (!staffId || a.staffId === 'ALL' || a.staffId === staffId)
+    ) || null;
+  }
+
+  function consumeCreditApproval(apprId) {
+    const f = VX.db && VX.db.firm ? VX.db.firm() : null;
+    if (!f || !apprId) return;
+    const a = (f.creditApprovals || []).find(x => x && x.id === apprId);
+    if (a) { a.used = true; a.usedAt = Date.now(); a._updatedAt = Date.now(); if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('creditApprovals', a.id); }
+  }
+
+  let _calledSirForCreditAt = 0;
+  function callSirForCredit(partyId) {
+    const f = VX.db.firm();
+    const sirPh = VX.u.validMob10((f.officeConfig && f.officeConfig.ownerPhone) || f.phone || f.phone2 || '');
+    _calledSirForCreditAt = Date.now();
+    const btnReq = document.getElementById('v75-cr-reqbtn');
+    if (btnReq) { btnReq.disabled = false; btnReq.style.opacity = '1'; }
+    if (sirPh) {
+      if (VX.staff && VX.staff.trackCall) VX.staff.trackCall('सर (Owner — उधार अप्रूवल)', sirPh, partyId || '');
+      else window.open('tel:' + sirPh, '_self');
+    } else {
+      VX.u.toast('📞 कृपया सर को फ़ोन करें (प्रोफ़ाइल में सर का नंबर सेव नहीं है) — अब नीचे से रिक्वेस्ट भेज सकते हैं।', 'warn');
+    }
+  }
+
+  async function sendCreditApprovalRequest(partyId, reqAmt, docType) {
+    const f = VX.db.firm(), p = (f.parties || []).find(x => x && x.id === partyId);
+    const sess = VX.staff && VX.staff.getSession ? VX.staff.getSession() : {};
+    if (!p || !sess.staffId) return;
+    const tr = computeShopTrust(partyId);
+    const note = (document.getElementById('v75-cr-note') || {}).value || 'फ़ोन पर बात हुई — इस बिल की उधार अनुमति चाहिए';
+    const req = {
+      id: VX.u.uid('creq'), _reqKind: 'credit',
+      staffId: sess.staffId, staffName: sess.staffName || 'Salesman',
+      partyId: p.id, partyName: p.name, partyGrade: tr.grade, partyScore: tr.score,
+      curBal: tr.balance, autoLimit: tr.effectiveLimit, reqAmt: VX.u.r2(reqAmt),
+      docType: docType || 'Sale', reason: note.trim(),
+      date: VX.u.todayISO(), time: VX.u.nowTimeStr(), requestedAt: Date.now(), status: 'Pending'
+    };
+    f.staffAccessRequests = f.staffAccessRequests || [];
+    f.staffAccessRequests.unshift(req);
+    if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('staffAccessRequests', req.id);
+    VX.db.save(false);
+    let sent = false;
+    if (VX.cloud && VX.cloud.ready()) {
+      sent = await VX.cloud.pushLiveRequest(req, 'credit');
+      VX.cloud.push(true);
+    }
+    VX.u.toast(sent ? '📩 उधार अप्रूवल रिक्वेस्ट सर के फ़ोन पर पहुँच गई! सर अप्रूव करते ही सेव कर पाएँगे।' : '📩 रिक्वेस्ट सेव हुई (इंटरनेट चालू रखें)।', sent ? 'ok' : 'warn');
+  }
+
+  async function checkCreditApprovalNow() {
+    if (VX.cloud && VX.cloud.pullStaffLivePerm) await VX.cloud.pullStaffLivePerm(true);
+    VX.u.closeModal();
+    VX.u.toast('🔄 सर का अप्रूवल जाँच लिया गया — अब फिर से Save दबाएँ!', 'ok');
+  }
+
+  function checkSalesmanCreditGate(partyId, newCreditAmt, grandTotal, docType) {
+    if (!VX.staff || !VX.staff.isStaffMode()) return { ok: true };
+    if (VX.staff.getSession && VX.staff.getSession().previewing) return { ok: true };
+    if (!partyId || !['Sale', 'Order'].includes(docType)) return { ok: true };
+    if (newCreditAmt <= 0.01) return { ok: true };
+
+    const tr = computeShopTrust(partyId);
+    const projected = VX.u.r2(Math.max(0, tr.balance) + newCreditAmt);
+    const blockedByD = tr.isDGrade;
+    const blockedByLim = projected > (tr.effectiveLimit + 0.01);
+    if (!blockedByD && !blockedByLim) return { ok: true };
+
+    const sid = VX.staff.getSession().staffId;
+    const appr = getActiveCreditApproval(partyId, sid);
+    if (appr && appr.approvedAmt >= (newCreditAmt - 0.01)) {
+      return { ok: true, usedApprovalId: appr.id };
+    }
+
+    const f = VX.db.firm();
+    const sirPh = VX.u.validMob10((f.officeConfig && f.officeConfig.ownerPhone) || f.phone || f.phone2 || '');
+    const calledRecently = (Date.now() - _calledSirForCreditAt) < 900000;
+    const excess = Math.max(0, VX.u.r2(projected - tr.effectiveLimit));
+
+    VX.u.modal('🔒 उधार सीमा लॉक — सर को फ़ोन कर अप्रूवल लें',
+      '<div style="padding:11px 12px;border-radius:14px;background:var(--red-soft);border:1.8px solid var(--red);color:var(--red);margin-bottom:10px;line-height:1.45;">' +
+        '<div style="font-weight:950;font-size:0.95rem;">' + (blockedByD ? '🚨 D-ग्रेड दुकान — उधार माल पूर्णतः बंद है!' : '⛔ पेमेंट बिहेवियर उधार सीमा पार हो रही है!') + '</div>' +
+        '<div style="font-size:0.80rem;margin-top:4px;color:var(--text);">इस दुकान के पेमेंट व्यवहार के अनुसार अधिक उधार माल नहीं दिया जा सकता। उधार देने के लिए <b>पहले सर को फ़ोन करें</b> — सर की अनुमति के बाद ही बिल सेव होगा।</div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px;font-size:0.80rem;">' +
+        '<div class="vy-sub-box"><span>दुकान ग्रेड</span><br><strong class="' + (tr.isDGrade ? 'text-red' : 'text-blue') + '">★ ' + tr.grade + ' (' + tr.score + '/100)</strong></div>' +
+        '<div class="vy-sub-box"><span>उधार लिमिट</span><br><strong class="num text-green">' + (tr.effectiveLimit <= 0 ? '₹0 (केवल नकद)' : VX.u.inr(tr.effectiveLimit)) + '</strong></div>' +
+        '<div class="vy-sub-box"><span>मौजूदा बकाया</span><br><strong class="num">' + VX.u.inr(Math.max(0, tr.balance)) + '</strong></div>' +
+        '<div class="vy-sub-box"><span>नया कुल बकाया</span><br><strong class="num text-red">' + VX.u.inr(projected) + (excess > 0 ? (' (+' + VX.u.inr(excess) + ')') : '') + '</strong></div>' +
+      '</div>' +
+      '<button type="button" class="btn btn-green btn-block" style="min-height:48px;font-size:0.96rem;margin-bottom:8px;" onclick="VX.intel.callSirForCredit(\'' + partyId + '\')">📞 कदम 1: सर को फ़ोन करें' + (sirPh ? (' (' + sirPh + ')') : '') + '</button>' +
+      '<div class="vy-field" style="margin-bottom:8px;"><label>सर के लिए कारण (वैकल्पिक)</label><input id="v75-cr-note" class="vy-input vy-input-sm" placeholder="जैसे: दुकानदार 5 दिन में पूरा पैसा देंगे..."></div>' +
+      '<button id="v75-cr-reqbtn" type="button" class="btn btn-blue btn-block" style="margin-bottom:8px;' + (calledRecently ? '' : 'opacity:0.55;') + '" ' + (calledRecently ? '' : 'disabled') + ' onclick="VX.intel.sendCreditApprovalRequest(\'' + partyId + '\',' + newCreditAmt + ',\'' + VX.u.jsStr(docType) + '\')">📩 कदम 2: फ़ोन बात हो गई — सर को अप्रूवल रिक्वेस्ट भेजें</button>' +
+      '<div class="vx-grid-2">' +
+        '<button type="button" class="btn btn-outline btn-xs" onclick="VX.intel.checkCreditApprovalNow()">🔄 अप्रूवल जाँचें</button>' +
+        '<button type="button" class="btn btn-outline btn-xs" style="border-color:var(--green);color:var(--green);" onclick="VX.u.closeModal();VX.app.tfMode(\'Cash\')">💵 नकद (Cash) बदलें</button>' +
+      '</div>',
+      '<button type="button" class="btn btn-outline btn-sm btn-block" onclick="VX.u.closeModal()">बंद करें</button>',
+      true
+    );
+    return { ok: false };
+  }
+
+  // ==================== 3. LAST 5 RATES & SCHEMES EXPRESSIVE HISTORY CARD ====================
+  function getLast5ItemRates(partyId, itemId) {
+    const f = VX.db && VX.db.firm ? VX.db.firm() : null;
+    if (!f || !itemId) return { shopRows: [], beatRef: null };
+    const p = partyId ? (f.parties || []).find(x => x && x.id === partyId) : null;
+    const pNameLow = p ? String(p.name || '').trim().toLowerCase() : '';
+    const shopRows = [];
+    const beatRefList = [];
+    const sortedInvs = (f.invoices || [])
+      .filter(i => i && (i.type === 'Sale' || i.type === 'Order') && Array.isArray(i.items) && i.items.length)
+      .slice()
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (Number(b.seq || 0) - Number(a.seq || 0)));
+
+    for (let i = 0; i < sortedInvs.length; i++) {
+      const inv = sortedInvs[i];
+      const matchItem = inv.items.find(li => li && li.itemId === itemId);
+      if (!matchItem) continue;
+      const isSameShop = Boolean(partyId && (inv.partyId === partyId || (pNameLow && String(inv.partyName || '').trim().toLowerCase() === pNameLow)));
+      const dType = matchItem.discType || (VX.u.pos(matchItem.discPct) > 0 && !VX.u.pos(matchItem.discRs) ? 'pct' : 'rs');
+      const dVal = dType === 'rs' ? VX.u.pos(matchItem.discRs) : VX.u.pos(matchItem.discPct);
+      const netRt = matchItem.netRate != null ? VX.u.r2(matchItem.netRate) : (dType === 'rs' ? Math.max(0, VX.u.r2(VX.u.pos(matchItem.rate) - dVal)) : VX.u.r2(VX.u.pos(matchItem.rate) * (1 - Math.min(100, dVal) / 100)));
+      const row = {
+        date: inv.date || '', docNo: inv.docNo || '', type: inv.type,
+        qty: VX.u.pos(matchItem.qty), freeQty: VX.u.pos(matchItem.freeQty),
+        unit: matchItem.unit || 'Pcs', rate: VX.u.pos(matchItem.rate),
+        discType: dType, discVal: dVal, netRate: netRt, partyName: inv.partyName || ''
+      };
+      if (isSameShop) {
+        shopRows.push(row);
+        if (shopRows.length >= 5) break;
+      } else if (p && beatRefList.length < 3 && String(inv.route || '').trim().toLowerCase() === String(p.route || '').trim().toLowerCase()) {
+        beatRefList.push(row);
+      }
+    }
+    if (!shopRows.length && partyId && f.partyRateHistory && f.partyRateHistory[partyId + '__' + itemId]) {
+      const h = f.partyRateHistory[partyId + '__' + itemId];
+      if (h && h.baseRate > 0) {
+        shopRows.push({
+          date: h.date || '', docNo: '', type: 'Sale', qty: 1, freeQty: 0, unit: 'Pcs',
+          rate: VX.u.pos(h.baseRate), discType: h.discType || 'rs', discVal: VX.u.pos(h.discVal),
+          netRate: VX.u.pos(h.netRate || h.baseRate), partyName: p ? p.name : ''
+        });
+      }
+    }
+    return { shopRows, beatRef: beatRefList[0] || null };
+  }
+
+  function applyHistRateToModal(rate, freeQty, discType, discVal, netRate) {
+    const rEl = document.getElementById('iq-rate');
+    const fEl = document.getElementById('iq-free');
+    const dEl = document.getElementById('iq-disc');
+    const canDisc = !VX.staff || VX.staff.hasPerm('canGiveDiscount');
+    if (fEl) fEl.value = freeQty || 0;
+    if (canDisc) {
+      if (rEl) rEl.value = rate;
+      if (VX.app && VX.app.setItemDiscMode) VX.app.setItemDiscMode(discType || 'rs');
+      if (dEl) dEl.value = discVal || 0;
+    } else {
+      if (rEl) rEl.value = (netRate != null && netRate > 0) ? netRate : rate;
+    }
+    if (VX.app && VX.app.recalcItemModal) VX.app.recalcItemModal(false);
+    VX.u.toast('✅ पिछला रेट (' + VX.u.inr((netRate != null && netRate > 0) ? netRate : rate) + (freeQty ? (' + ' + freeQty + ' Free') : '') + ') लागू हो गया ✓', 'ok');
+  }
+
+  function renderLast5RatesCard(partyId, itemId) {
+    if (!itemId) return '';
+    const { shopRows, beatRef } = getLast5ItemRates(partyId, itemId);
+    if (!shopRows.length) {
+      return '<div class="v75-hist5-card empty">' +
+        '<div style="font-size:0.78rem;font-weight:900;color:var(--blue-deep);">🆕 इस दुकान को यह आइटम पहली बार जा रहा है</div>' +
+        (beatRef ? ('<div style="font-size:0.73rem;color:var(--text-muted);margin-top:3px;">💡 इसी बीट की अन्य दुकान (' + VX.u.esc(beatRef.partyName) + ') को <b>' + VX.u.inr(beatRef.netRate) + '</b>' + (beatRef.freeQty ? (' (+' + beatRef.freeQty + ' Free)') : '') + ' पर गया था।</div>') : '') +
+      '</div>';
+    }
+    return '<div class="v75-hist5-card">' +
+      '<div class="v75-h5-hdr"><span>📊 इस दुकान को पिछली ' + shopRows.length + ' बार का रेट व स्कीम इतिहास</span><span class="v75-h5-sub">टैप कर लागू करें</span></div>' +
+      shopRows.map((h, idx) => {
+        const schTxt = h.freeQty > 0 ? ('<span class="v75-sch-pill">🎁 +' + h.freeQty + ' Free</span>') : '<span class="v75-sch-none">बिना फ़्री स्कीम</span>';
+        const discTxt = h.discVal > 0 ? (' • छूट ' + (h.discType === 'rs' ? VX.u.inr(h.discVal) : (h.discVal + '%'))) : '';
+        return '<div class="v75-h5-row' + (idx === 0 ? ' latest' : '') + '" onclick="VX.intel.applyHistRateToModal(' + h.rate + ',' + h.freeQty + ',\'' + h.discType + '\',' + h.discVal + ',' + h.netRate + ')">' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="font-size:0.74rem;font-weight:900;">' + (idx === 0 ? '🔥 पिछली बार' : ('#' + (idx + 1))) + (h.date ? (' • ' + VX.u.fmtDateDash(h.date)) : '') + ' <span class="text-muted">(' + h.qty + ' ' + VX.u.esc(h.unit) + ')</span></div>' +
+            '<div style="margin-top:2px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:0.72rem;">' + schTxt + '<span class="text-muted">' + VX.u.esc(discTxt) + '</span></div>' +
+          '</div>' +
+          '<div style="text-align:right;flex-shrink:0;">' +
+            '<div class="num text-blue" style="font-size:0.88rem;font-weight:950;">' + VX.u.inr(h.netRate) + '</div>' +
+            (h.netRate !== h.rate ? ('<div class="text-muted" style="font-size:0.66rem;text-decoration:line-through;">' + VX.u.inr(h.rate) + '</div>') : '<div style="font-size:0.66rem;color:var(--blue);font-weight:800;">लागू ›</div>') +
+          '</div>' +
+        '</div>';
+      }).join('') +
+    '</div>';
+  }
+
+  // ==================== 4. MISSED REGULAR ITEM & PEER CROSS-SELL RADAR ====================
+  function getCrossSellSuggestions(partyId, cartItems) {
+    const f = VX.db && VX.db.firm ? VX.db.firm() : null;
+    if (!f || !partyId) return { regularMissed: [], beatTrending: [] };
+    const p = (f.parties || []).find(x => x && x.id === partyId);
+    if (!p) return { regularMissed: [], beatTrending: [] };
+    const inCart = new Set((cartItems || []).map(x => x && x.itemId).filter(Boolean));
+    const td = VX.u.todayISO();
+
+    const shopInvs = (f.invoices || []).filter(i => i && (i.type === 'Sale' || i.type === 'Order') && i.partyId === partyId && Array.isArray(i.items));
+    const itemFreq = {};
+    shopInvs.forEach(inv => {
+      const seenInv = new Set();
+      inv.items.forEach(li => {
+        if (!li || !li.itemId || seenInv.has(li.itemId)) return;
+        seenInv.add(li.itemId);
+        if (!itemFreq[li.itemId]) itemFreq[li.itemId] = { itemId: li.itemId, name: li.name, count: 0, lastDate: '', lastRate: li.rate || 0 };
+        itemFreq[li.itemId].count++;
+        if (String(inv.date || '') >= itemFreq[li.itemId].lastDate) {
+          itemFreq[li.itemId].lastDate = String(inv.date || '');
+          itemFreq[li.itemId].lastRate = li.netRate != null ? li.netRate : (li.rate || 0);
+        }
+      });
+    });
+    const minFreq = shopInvs.length >= 2 ? 2 : 1;
+    const regularMissed = Object.values(itemFreq)
+      .filter(x => x.count >= minFreq && !inCart.has(x.itemId) && (f.items || []).some(it => it && it.id === x.itemId))
+      .sort((a, b) => b.count - a.count || b.lastDate.localeCompare(a.lastDate))
+      .slice(0, 4);
+
+    const rtLow = String(p.route || 'General').trim().toLowerCase();
+    const peerItemShops = {};
+    (f.invoices || []).forEach(inv => {
+      if (!inv || (inv.type !== 'Sale' && inv.type !== 'Order') || inv.partyId === partyId) return;
+      if (daysBetweenISO(inv.date, td) > 45) return;
+      const ip = inv.partyId ? (f.parties || []).find(x => x && x.id === inv.partyId) : null;
+      const iRt = String((ip && ip.route) || inv.route || 'General').trim().toLowerCase();
+      if (iRt !== rtLow) return;
+      (inv.items || []).forEach(li => {
+        if (!li || !li.itemId || inCart.has(li.itemId) || itemFreq[li.itemId]) return;
+        peerItemShops[li.itemId] = peerItemShops[li.itemId] || { itemId: li.itemId, name: li.name, shops: new Set() };
+        peerItemShops[li.itemId].shops.add(inv.partyId || inv.partyName);
+      });
+    });
+    const beatTrending = Object.values(peerItemShops)
+      .filter(x => x.shops.size >= 3 && (f.items || []).some(it => it && it.id === x.itemId))
+      .map(x => ({ itemId: x.itemId, name: x.name, peerCount: x.shops.size }))
+      .sort((a, b) => b.peerCount - a.peerCount)
+      .slice(0, 3);
+
+    return { regularMissed, beatTrending };
+  }
+
+  function checkCrossSellBeforeSave(partyId, cartItems, saveMode, docNo) {
+    const key = partyId + '_' + (docNo || '') + '_' + (cartItems || []).map(x => x.itemId).sort().join(',');
+    if (_crossSellBypassKey === key) return false;
+    const { regularMissed, beatTrending } = getCrossSellSuggestions(partyId, cartItems);
+    if (!regularMissed.length && !beatTrending.length) return false;
+    _crossSellBypassKey = key;
+
+    const regHtml = regularMissed.length
+      ? '<div style="margin-bottom:10px;"><div style="font-size:0.78rem;font-weight:950;color:#b45309;margin-bottom:6px;">🔥 यह दुकान हर बार ये आइटम लेती है — आज छूट गए!</div>' +
+        regularMissed.map(r =>
+          '<div class="v75-xsell-row">' +
+            '<div style="min-width:0;flex:1;"><div style="font-weight:900;font-size:0.86rem;">' + VX.u.esc(r.name) + '</div><div class="text-muted" style="font-size:0.72rem;">' + r.count + ' बार लिया • पिछला रेट: ' + VX.u.inr(r.lastRate) + '</div></div>' +
+            '<button type="button" class="btn btn-green btn-xs" onclick="VX.intel.pickCrossSellItem(\'' + r.itemId + '\')">+ जोड़ें</button>' +
+          '</div>'
+        ).join('') + '</div>'
+      : '';
+
+    const peerHtml = beatTrending.length
+      ? '<div><div style="font-size:0.78rem;font-weight:950;color:var(--blue-deep);margin-bottom:6px;">🚀 इसी बीट की अन्य दुकानें ये नए आइटम खूब ले रही हैं — पूछें!</div>' +
+        beatTrending.map(b =>
+          '<div class="v75-xsell-row peer">' +
+            '<div style="min-width:0;flex:1;"><div style="font-weight:900;font-size:0.86rem;">' + VX.u.esc(b.name) + '</div><div class="text-muted" style="font-size:0.72rem;">बगल की ' + b.peerCount + ' दुकानें ले रही हैं</div></div>' +
+            '<button type="button" class="btn btn-blue btn-xs" onclick="VX.intel.pickCrossSellItem(\'' + b.itemId + '\')">+ जोड़ें</button>' +
+          '</div>'
+        ).join('') + '</div>'
+      : '';
+
+    VX.u.modal('💡 छूटे हुए रेगुलर आइटम — पूछना न भूलें!',
+      '<div style="font-size:0.78rem;padding:8px 10px;border-radius:11px;background:var(--amber-soft);color:#92400e;font-weight:800;margin-bottom:10px;">बिल सेव करने से पहले 2 सेकंड जाँच लें — अक्सर 1 बार याद दिलाने से अतिरिक्त कार्टन बिक जाता है!</div>' +
+      regHtml + peerHtml,
+      '<button type="button" class="btn btn-blue btn-block" onclick="VX.u.closeModal();VX.app.saveTxnForm(\'' + VX.u.jsStr(saveMode || 'save') + '\')">✅ नहीं चाहिए — अभी बिल सेव करें ›</button>',
+      true
+    );
+    return true;
+  }
+
+  function pickCrossSellItem(itemId) {
+    _crossSellBypassKey = '';
+    VX.u.closeModal();
+    if (VX.app && VX.app.openNewItemInPicker) VX.app.openNewItemInPicker(itemId);
+    else if (VX.app && VX.app.selectItemInPicker) VX.app.selectItemInPicker(itemId);
+  }
+
+  // ==================== 5. DORMANT SHOP WAKE-UP RADAR (25+ DAYS INACTIVE) ====================
+  function getDormantShops(routeFilterList, minDays) {
+    const f = VX.db && VX.db.firm ? VX.db.firm() : null;
+    if (!f) return [];
+    const td = VX.u.todayISO(), cut = minDays || 25;
+    const rtSet = (Array.isArray(routeFilterList) && routeFilterList.length)
+      ? new Set(routeFilterList.map(r => String(r).trim().toLowerCase()))
+      : null;
+
+    const lastDateByParty = {};
+    (f.invoices || []).forEach(i => {
+      if (!i || (i.type !== 'Sale' && i.type !== 'Order') || !i.partyId) return;
+      const dt = String(i.date || '').slice(0, 10);
+      if (!lastDateByParty[i.partyId] || dt > lastDateByParty[i.partyId]) lastDateByParty[i.partyId] = dt;
+    });
+
+    const out = [];
+    (f.parties || []).forEach(p => {
+      if (!p || p.type === 'Supplier') return;
+      const rLow = String(p.route || 'General').trim().toLowerCase();
+      if (rtSet && !rtSet.has(rLow)) return;
+      const lastDt = lastDateByParty[p.id] || '';
+      if (!lastDt) return;
+      const gap = daysBetweenISO(lastDt, td);
+      if (gap >= cut) {
+        out.push({ party: p, lastDate: lastDt, daysSilent: gap, bal: VX.db.getPartyBalance(p.id) });
+      }
+    });
+    return out.sort((a, b) => b.daysSilent - a.daysSilent);
+  }
+
+  function renderBeatDormantCard(beats, isVisFn) {
+    if (!Array.isArray(beats) || !beats.length) return '';
+    const dorm = getDormantShops(beats, 25).filter(x => !isVisFn || !isVisFn(x.party));
+    if (!dorm.length) return '';
+    return '<div class="v75-dorm-card vx-fg-rise">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px;">' +
+        '<div style="font-weight:950;font-size:0.86rem;color:#9f1239;">🎯 सोई हुई दुकानें — आज वापस जोड़ें (' + dorm.length + ')</div>' +
+        '<span class="v75-dorm-pill">25+ दिन से ऑर्डर बंद</span>' +
+      '</div>' +
+      dorm.slice(0, 4).map(d =>
+        '<div class="v75-dorm-row" onclick="VX.staff.enterShopFlow(\'' + d.party.id + '\')">' +
+          '<div style="min-width:0;flex:1;"><div style="font-weight:900;font-size:0.84rem;">🏪 ' + VX.u.esc(d.party.name) + '</div><div style="font-size:0.71rem;color:#9f1239;font-weight:800;">💤 ' + d.daysSilent + ' दिन से माल नहीं लिया (आख़िरी: ' + VX.u.fmtDateDash(d.lastDate) + ')</div></div>' +
+          '<span class="btn btn-red btn-xs" style="min-height:28px;">विज़िट करें ›</span>' +
+        '</div>'
+      ).join('') +
+    '</div>';
+  }
+
+  function openDormantModal(routeOpt) {
+    const list = getDormantShops(routeOpt ? [routeOpt] : null, 25);
+    VX.u.modal('💤 सोई हुई दुकानें (25+ दिन से ऑर्डर बंद — ' + list.length + ')',
+      '<div style="font-size:0.78rem;padding:8px 10px;border-radius:11px;background:var(--red-soft);color:var(--red);font-weight:800;margin-bottom:10px;">ये दुकानें पहले आपसे माल लेती थीं पर 25+ दिन से कोई ऑर्डर नहीं आया (संभवतः दूसरे सप्लायर से ले रही हैं)। टैप करके तुरंत फ़ोन या खाता खोलें।</div>' +
+      (list.length
+        ? list.slice(0, 40).map(d =>
+            '<div class="drill-row" onclick="VX.u.closeModal();VX.app.openParty(\'' + d.party.id + '\')">' +
+              '<div style="min-width:0;flex:1;">' +
+                '<div style="font-weight:900;font-size:0.86rem;">' + VX.u.esc(d.party.name) + ' ' + renderGradePill(d.party.id, false) + '</div>' +
+                '<div class="text-muted" style="font-size:0.73rem;">🛣️ ' + VX.u.esc(d.party.route || 'General') + ' • 💤 <b class="text-red">' + d.daysSilent + ' दिन से बंद</b> (आख़िरी: ' + VX.u.fmtDateDash(d.lastDate) + ')</div>' +
+              '</div>' +
+              '<div style="text-align:right;flex-shrink:0;">' +
+                '<div class="num" style="font-weight:900;font-size:0.84rem;">' + VX.u.inr(Math.max(0, d.bal)) + '</div>' +
+                (d.party.phone ? '<button type="button" class="btn btn-green btn-xs" style="min-height:24px;margin-top:3px;" onclick="event.stopPropagation();VX.staff.trackCall(\'' + VX.u.jsStr(d.party.name) + '\',\'' + VX.u.jsStr(d.party.phone) + '\',\'' + d.party.id + '\')">📞 कॉल</button>' : '') +
+              '</div>' +
+            '</div>'
+          ).join('')
+        : '<div class="text-green" style="text-align:center;padding:24px;font-weight:900;">✅ सभी सक्रिय दुकानें नियमित ऑर्डर दे रही हैं!</div>'),
+      '<button type="button" class="btn btn-outline btn-sm btn-block" onclick="VX.u.closeModal()">बंद करें</button>',
+      true
+    );
+  }
+
+  // ==================== 6. OFF-BEAT ROUTE DRIFT DETECTOR (3.5 KM OUTSIDE SELECTED BEAT) ====================
+  function havM(lat1, lng1, lat2, lng2) {
+    const R = 6371000, rad = Math.PI / 180;
+    const dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLng / 2) ** 2;
+    return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
+  function analyzeOffBeatDrifts(staffId, dt) {
+    const f = VX.db && VX.db.firm ? VX.db.firm() : null;
+    if (!f || !staffId || !dt) return [];
+    const duty = (f.staffDutyLogs || []).find(d => d && d.staffId === staffId && d.date === dt);
+    const beats = (duty && Array.isArray(duty.routesVisited) && duty.routesVisited.length) ? duty.routesVisited : [];
+    if (!beats.length) return [];
+    const beatSet = new Set(beats.map(b => String(b).trim().toLowerCase()));
+
+    const anchors = [];
+    (f.parties || []).forEach(p => {
+      if (p && p.shopLat != null && p.shopLng != null && beatSet.has(String(p.route || 'General').trim().toLowerCase())) {
+        anchors.push({ lat: Number(p.shopLat), lng: Number(p.shopLng) });
+      }
+    });
+    if (anchors.length < 1) return [];
+    const offCfg = f.officeConfig || {};
+    const hasOffice = (offCfg.lat != null && offCfg.lng != null);
+    if (hasOffice) anchors.push({ lat: Number(offCfg.lat), lng: Number(offCfg.lng) });
+
+    let cLat = 0, cLng = 0;
+    anchors.forEach(a => { cLat += a.lat; cLng += a.lng; });
+    cLat /= anchors.length; cLng /= anchors.length;
+
+    const drifts = [];
+    const pings = (f.staffLocationPings || []).filter(p => p && p.staffId === staffId && p.date === dt && p.lat != null && p.lng != null && (!p.acc || Number(p.acc) <= 250));
+    const checkPt = (lat, lng, time, place, ts) => {
+      let minDist = 999999;
+      for (let i = 0; i < anchors.length; i++) {
+        const d = havM(lat, lng, anchors[i].lat, anchors[i].lng);
+        if (d < minDist) minDist = d;
+      }
+      if (minDist <= 3500) return;
+      if (hasOffice) {
+        const dOffBeat = havM(offCfg.lat, offCfg.lng, cLat, cLng);
+        const dOffPt = havM(offCfg.lat, offCfg.lng, lat, lng);
+        const dPtBeat = havM(lat, lng, cLat, cLng);
+        if (dOffBeat > 2000 && (dOffPt + dPtBeat) <= (dOffBeat + 3000)) return;
+      }
+      const last = drifts[drifts.length - 1];
+      if (last && Math.abs((ts || 0) - (last.ts || 0)) < 600000 && havM(lat, lng, last.lat, last.lng) < 800) return;
+      drifts.push({
+        lat, lng, time: time || '', ts: ts || 0,
+        placeName: place || VX.geo.nearestLocalPlace(lat, lng) || 'अज्ञात क्षेत्र',
+        distKm: Number((minDist / 1000).toFixed(1)),
+        beats: beats.join(', ')
+      });
+    };
+    pings.forEach(p => checkPt(Number(p.lat), Number(p.lng), p.time, p.placeName || p.placeLabel, p.ts));
+    return drifts;
+  }
+
+  // ==================== 7. PURCHASE BILL PHOTO OCR AUTO-FEED (GEMINI VISION + OFFLINE PARSER) ====================
+  function openPurchaseOcrModal(targetKind) {
+    if (VX.staff && VX.staff.isStaffMode()) { VX.u.toast('🔒 खरीद बिल OCR केवल सर (Owner) के लिए है।', 'err'); return; }
+    _ocrTargetKind = (targetKind === 'gst') ? 'gst' : 'kachcha';
+    _ocrParsed = null; _ocrImgPreview = '';
+    const hasKey = Boolean(VX.smartText && VX.smartText.getGeminiKey && VX.smartText.getGeminiKey());
+    VX.u.modal('📸 खरीद बिल फ़ोटो OCR ऑटो-फ़ीड',
+      '<div style="font-size:0.78rem;padding:9px 11px;border-radius:12px;background:var(--blue-soft);border:1.3px solid var(--blue-border);margin-bottom:10px;line-height:1.45;">' +
+        'सप्लायर के कागज़ी खरीद बिल की <b>फ़ोटो खींचें या गैलरी से चुनें</b> — आइटम नाम, बैच नंबर, मात्रा, फ़्री, रेट और GST अपने आप पढ़कर ' + (_ocrTargetKind === 'gst' ? '<b>पक्के GST खरीद बिल</b>' : '<b>खरीद बिल</b>') + ' में भर जाएँगे!' +
+      '</div>' +
+      '<div style="padding:9px 11px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:10px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;"><strong style="font-size:0.78rem;">🔑 Gemini Vision API Key (' + (hasKey ? '<span class="text-green">सेव है ✓</span>' : '<span class="text-red">सेट करें</span>') + ')</strong></div>' +
+        '<div style="display:flex;gap:6px;"><input id="v75-ocr-key" type="password" class="vy-input vy-input-sm" placeholder="AIzaSy... (मुफ़्त Google AI Studio Key)" value="' + VX.u.esc((VX.smartText && VX.smartText.getGeminiKey()) || '') + '"><button type="button" class="btn btn-outline btn-xs" onclick="VX.smartText.saveGeminiKey(document.getElementById(\'v75-ocr-key\').value);VX.u.toast(\'🔑 Gemini Key सेव हो गई ✓\',\'ok\');">सेव</button></div>' +
+      '</div>' +
+      '<div class="vx-grid-2" style="margin-bottom:10px;">' +
+        '<label class="btn btn-green btn-sm" style="margin:0;cursor:pointer;">📸 कैमरा से बिल खींचें<input type="file" accept="image/*" capture="environment" style="display:none;" onchange="VX.intel.processOcrImageFile(this.files[0]);this.value=\'\';"></label>' +
+        '<label class="btn btn-blue btn-sm" style="margin:0;cursor:pointer;">🖼️ गैलरी से चुनें<input type="file" accept="image/*" style="display:none;" onchange="VX.intel.processOcrImageFile(this.files[0]);this.value=\'\';"></label>' +
+      '</div>' +
+      '<details style="margin-bottom:10px;padding:8px 10px;border-radius:11px;background:var(--surface-2);border:1px solid var(--border);">' +
+        '<summary style="cursor:pointer;font-size:0.78rem;font-weight:850;color:var(--blue-deep);">📋 या बिल का टेक्स्ट पेस्ट करें (100% ऑफ़लाइन पार्सर)</summary>' +
+        '<textarea id="v75-ocr-raw" rows="4" class="vy-input vy-input-sm" style="margin-top:7px;" placeholder="हर लाइन पर: आइटम नाम | मात्रा | रेट | बैच&#10;जैसे: Dawat Soap 100g | 20 | 380 | B2401"></textarea>' +
+        '<button type="button" class="btn btn-blue btn-xs btn-block" style="margin-top:6px;" onclick="VX.intel.parseOfflineBillText()">⚡ टेक्स्ट से आइटम निकालें</button>' +
+      '</details>' +
+      '<div id="v75-ocr-status"></div>' +
+      '<div id="v75-ocr-result"></div>',
+      '<button type="button" class="btn btn-outline btn-sm btn-block" onclick="VX.u.closeModal()">बंद करें</button>'
+    );
+  }
+
+  function resizeImageForOcr(file) {
+    return new Promise((res, rej) => {
+      const rd = new FileReader();
+      rd.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1500, sc = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const c = document.createElement('canvas');
+          c.width = Math.round((img.width || 1000) * sc);
+          c.height = Math.round((img.height || 1000) * sc);
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          const out = c.toDataURL('image/jpeg', 0.84);
+          c.width = 1; c.height = 1;
+          res(out);
+        };
+        img.onerror = () => res(rd.result);
+        img.src = rd.result;
+      };
+      rd.onerror = rej;
+      rd.readAsDataURL(file);
+    });
+  }
+
+  async function processOcrImageFile(file) {
+    if (!file) return;
+    const stEl = document.getElementById('v75-ocr-status');
+    const keyInput = document.getElementById('v75-ocr-key');
+    if (keyInput && keyInput.value.trim() && VX.smartText && VX.smartText.saveGeminiKey) {
+      VX.smartText.saveGeminiKey(keyInput.value.trim());
+    }
+    const apiKey = (VX.smartText && VX.smartText.getGeminiKey) ? VX.smartText.getGeminiKey() : '';
+    if (!apiKey) {
+      VX.u.toast('कृपया पहले ऊपर अपनी मुफ़्त Gemini API Key भरकर सेव करें (या नीचे ऑफ़लाइन टेक्स्ट पार्सर उपयोग करें)।', 'err');
+      return;
+    }
+    if (stEl) stEl.innerHTML = '<div style="padding:10px;border-radius:11px;background:var(--amber-soft);color:#92400e;font-weight:850;text-align:center;">⏳ AI खरीद बिल की हर लाइन, रेट व बैच नंबर पढ़ रहा है...</div>';
+    try {
+      const dataUrl = await resizeImageForOcr(file);
+      _ocrImgPreview = dataUrl;
+      const b64 = dataUrl.split(',')[1] || '';
+      const prompt = 'Extract this Indian supplier purchase bill into STRICT JSON ONLY (no markdown, no backticks): ' +
+        '{"supplierName":"","billNo":"","date":"YYYY-MM-DD","gstin":"","items":[{"name":"","hsn":"","batchNo":"","expDate":"","qty":1,"freeQty":0,"rate":0,"gstPct":0}]}. ' +
+        'Use exact numbers for qty, freeQty, rate, gstPct. If a field is not visible leave empty string or 0.';
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.5-flash-lite', 'gemini-1.5-flash'];
+      let txt = '', lastErr = '';
+      for (let m = 0; m < models.length; m++) {
+        try {
+          const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + models[m] + ':generateContent?key=' + encodeURIComponent(apiKey), {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data: b64 } }] }],
+              generationConfig: { temperature: 0.1 }
+            })
+          });
+          if (r.ok) {
+            const j = await r.json();
+            txt = (j && j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0] && j.candidates[0].content.parts[0].text) || '';
+            if (txt) break;
+          } else {
+            lastErr = 'HTTP ' + r.status;
+          }
+        } catch (eM) { lastErr = eM.message || 'Network'; }
+      }
+      if (!txt) throw new Error('AI से उत्तर नहीं मिला (' + (lastErr || 'API Key या नेटवर्क जाँचें') + ')।');
+      const mJson = txt.match(/\{[\s\S]*\}/);
+      if (!mJson) throw new Error('बिल डेटा JSON में नहीं निकल सका।');
+      const parsed = JSON.parse(mJson[0]);
+      if (!Array.isArray(parsed.items) || !parsed.items.length) throw new Error('फ़ोटो में कोई आइटम लाइन स्पष्ट नहीं मिली — साफ़ रोशनी में दोबारा खींचें।');
+      _ocrParsed = parsed;
+      if (stEl) stEl.innerHTML = '<div style="padding:8px 10px;border-radius:10px;background:var(--green-soft);color:var(--green);font-weight:900;margin-bottom:8px;">✅ बिल से ' + parsed.items.length + ' आइटम सफलतापूर्वक पढ़े गए! नीचे जाँचकर 1 क्लिक में भरें।</div>';
+      renderOcrReview();
+    } catch (e) {
+      if (stEl) stEl.innerHTML = '<div style="padding:9px 10px;border-radius:10px;background:var(--red-soft);color:var(--red);font-weight:800;">❌ OCR त्रुटि: ' + VX.u.esc(e.message || 'असफल') + '</div>';
+    }
+  }
+
+  function parseOfflineBillText() {
+    const raw = ((document.getElementById('v75-ocr-raw') || {}).value || '').trim();
+    if (!raw) { VX.u.toast('कृपया पहले बिल की लाइनें पेस्ट करें!', 'err'); return; }
+    const lines = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const items = [];
+    lines.forEach(ln => {
+      const parts = ln.split(/[\t|,]+|\s{2,}/).map(x => x.trim()).filter(Boolean);
+      if (parts.length >= 3) {
+        const name = parts[0];
+        const qty = VX.u.pos(parts[1]) || 1;
+        const rate = VX.u.pos(parts[2]) || 0;
+        const batchNo = parts[3] || '';
+        const gstPct = parts[4] ? VX.u.pos(parts[4]) : 0;
+        if (name && rate > 0) items.push({ name, hsn: '', batchNo, expDate: '', qty, freeQty: 0, rate, gstPct });
+      } else {
+        const m = ln.match(/^(.+?)\s+(\d+(?:\.\d+)?)\s*(?:pcs|box|ctn|nos|kg)?\s*[x@*]?\s*(\d+(?:\.\d+)?)(?:\s+([A-Z0-9\-\/]+))?$/i);
+        if (m) items.push({ name: m[1].trim(), hsn: '', batchNo: m[4] || '', expDate: '', qty: VX.u.pos(m[2]) || 1, freeQty: 0, rate: VX.u.pos(m[3]) || 0, gstPct: 0 });
+      }
+    });
+    if (!items.length) { VX.u.toast('कोई मान्य लाइन नहीं मिली — प्रारूप: नाम | मात्रा | रेट | बैच', 'err'); return; }
+    _ocrParsed = { supplierName: '', billNo: '', date: VX.u.todayISO(), gstin: '', items };
+    renderOcrReview();
+  }
+
+  function matchInventoryItem(rawName) {
+    const f = VX.db.firm();
+    const s = String(rawName || '').trim().toLowerCase();
+    if (!s) return null;
+    const exact = (f.items || []).find(it => (it.name || '').trim().toLowerCase() === s);
+    if (exact) return exact;
+    const words = s.split(/\s+/).filter(w => w.length >= 3);
+    let best = null, bestScore = 0;
+    (f.items || []).forEach(it => {
+      const nm = (it.name || '').toLowerCase();
+      if (nm.includes(s) || s.includes(nm)) { best = it; bestScore = 99; return; }
+      let sc = 0;
+      words.forEach(w => { if (nm.includes(w)) sc++; });
+      if (sc > bestScore && sc >= Math.min(2, words.length)) { bestScore = sc; best = it; }
+    });
+    return best;
+  }
+
+  function renderOcrReview() {
+    const box = document.getElementById('v75-ocr-result');
+    if (!box || !_ocrParsed) return;
+    const p = _ocrParsed;
+    box.innerHTML =
+      '<div style="padding:10px;border-radius:12px;background:var(--surface);border:1.5px solid var(--green);margin-top:8px;">' +
+        '<div style="font-weight:900;font-size:0.84rem;margin-bottom:7px;">📋 पहचाने गए बिल का मिलान (' + p.items.length + ' आइटम)</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">' +
+          '<input id="v75-oc-sup" class="vy-input vy-input-sm" placeholder="सप्लायर नाम" value="' + VX.u.esc(p.supplierName || '') + '">' +
+          '<input id="v75-oc-bno" class="vy-input vy-input-sm" placeholder="बिल नंबर" value="' + VX.u.esc(p.billNo || '') + '">' +
+        '</div>' +
+        p.items.map((it, idx) => {
+          const matched = matchInventoryItem(it.name);
+          return '<div style="padding:7px 8px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:6px;font-size:0.78rem;">' +
+            '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">' +
+              '<b>' + (idx + 1) + '. ' + VX.u.esc(it.name) + '</b>' +
+              '<span style="font-size:0.68rem;font-weight:850;color:' + (matched ? 'var(--green)' : 'var(--blue)') + ';">' + (matched ? ('✓ स्टॉक मैच: ' + VX.u.esc(matched.name.slice(0, 18))) : '🆕 नया आइटम') + '</span>' +
+            '</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:5px;margin-top:5px;">' +
+              '<input id="v75-oi-q-' + idx + '" type="number" step="any" class="vy-input vy-input-sm" value="' + (VX.u.pos(it.qty) || 1) + '" placeholder="Qty">' +
+              '<input id="v75-oi-r-' + idx + '" type="number" step="any" class="vy-input vy-input-sm" value="' + VX.u.pos(it.rate) + '" placeholder="Rate">' +
+              '<input id="v75-oi-b-' + idx + '" class="vy-input vy-input-sm" value="' + VX.u.esc(it.batchNo || '') + '" placeholder="Batch">' +
+              '<input id="v75-oi-g-' + idx + '" type="number" step="any" class="vy-input vy-input-sm" value="' + VX.u.pos(it.gstPct) + '" placeholder="GST%">' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+        '<button type="button" class="btn btn-green btn-block" style="margin-top:8px;min-height:44px;" onclick="VX.intel.applyOcrToPurchase()">✅ सभी ' + p.items.length + ' आइटम खरीद बिल में भरें</button>' +
+      '</div>';
+  }
+
+  function applyOcrToPurchase() {
+    if (!_ocrParsed || !Array.isArray(_ocrParsed.items)) return;
+    const f = VX.db.firm();
+    const supName = (VX.u.val('v75-oc-sup') || _ocrParsed.supplierName || '').trim();
+    const billNo = (VX.u.val('v75-oc-bno') || _ocrParsed.billNo || '').trim();
+    const billDate = (_ocrParsed.date && /^\d{4}-\d{2}-\d{2}$/.test(_ocrParsed.date)) ? _ocrParsed.date : VX.u.todayISO();
+
+    const rows = [];
+    _ocrParsed.items.forEach((it, idx) => {
+      const qty = VX.u.pos(VX.u.val('v75-oi-q-' + idx)) || VX.u.pos(it.qty) || 1;
+      const rate = VX.u.pos(VX.u.val('v75-oi-r-' + idx)) || VX.u.pos(it.rate) || 0;
+      const batchNo = (VX.u.val('v75-oi-b-' + idx) || it.batchNo || '').trim();
+      const gstPct = VX.u.pos(VX.u.val('v75-oi-g-' + idx)) || VX.u.pos(it.gstPct) || 0;
+      const freeQty = VX.u.pos(it.freeQty || 0);
+      let invItem = matchInventoryItem(it.name);
+      if (!invItem) {
+        invItem = {
+          id: VX.u.uid('it'), name: String(it.name || 'Item').trim(), code: '', hsn: String(it.hsn || '').trim(),
+          category: 'General', unit: 'Pcs', secUnit: 'Pcs', convRate: 1,
+          mrp: rate, salePrice: VX.u.r2(rate * 1.12), wholesalePrice: VX.u.r2(rate * 1.08),
+          purchasePrice: rate, taxRate: gstPct, stock: 0, stockValue: 0, minStock: 5, godown: 'Main Godown', stockLogs: []
+        };
+        f.items.push(invItem);
+        if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('items', invItem.id);
+      }
+      const taxable = VX.u.r2(qty * rate);
+      const taxAmt = VX.u.r2(taxable * gstPct / 100);
+      rows.push({
+        itemId: invItem.id, name: invItem.name, hsn: invItem.hsn || it.hsn || '', unit: invItem.unit || 'Pcs',
+        qty, freeQty, rate, netRate: rate, purchasePrice: rate, discType: 'rs', discRs: 0, discPct: 0,
+        taxRate: gstPct, taxable, taxAmt, total: VX.u.r2(taxable + taxAmt),
+        batchNo, expDate: it.expDate || ''
+      });
+    });
+
+    VX.u.closeModal();
+    if (_ocrTargetKind === 'gst' && VX.gst && VX.gst.injectOcrPurchase) {
+      VX.gst.injectOcrPurchase({ supplierName: supName, billNo, date: billDate, gstin: _ocrParsed.gstin || '', rows });
+    } else if (VX.app && VX.app.injectOcrPurchase) {
+      VX.app.injectOcrPurchase({ supplierName: supName, billNo, date: billDate, rows });
+    }
+    VX.u.toast('🎉 OCR ऑटो-फ़ीड सफल — ' + rows.length + ' आइटम खरीद बिल में भर दिए गए ✓', 'ok');
+    if (VX.app) VX.app.render();
+  }
+
+  // ==================== 8. 1-SECOND CUSTOMER X-RAY QUICK PHONE LOOKUP ====================
+  function buildXRayResultsHTML(q) {
+    const f = VX.db.firm(), s = String(q || '').trim().toLowerCase();
+    const digits = s.replace(/\D/g, '');
+    if (s.length < 2 && digits.length < 2) {
+      const topDue = (f.parties || []).filter(p => p && p.type !== 'Supplier')
+        .map(p => ({ p, bal: VX.db.getPartyBalance(p.id) }))
+        .filter(x => x.bal > 0.01)
+        .sort((a, b) => b.bal - a.bal).slice(0, 5);
+      return '<div class="text-muted" style="font-size:0.76rem;font-weight:800;margin-bottom:7px;">⚡ नाम या मोबाइल के 3 अक्षर लिखें (नीचे टॉप 5 बकाया दुकानें):</div>' +
+        topDue.map(x => renderSingleXRayCard(x.p)).join('');
+    }
+    const matches = (f.parties || []).filter(p =>
+      p && ((p.name || '').toLowerCase().includes(s) || (p.route || '').toLowerCase().includes(s) || (digits.length >= 2 && String(p.phone || '').replace(/\D/g, '').includes(digits)))
+    ).slice(0, 8);
+    if (!matches.length) return '<div class="text-muted" style="text-align:center;padding:20px;">कोई मिलती-जुलती दुकान नहीं मिली।</div>';
+    return matches.map(p => renderSingleXRayCard(p)).join('');
+  }
+
+  function renderSingleXRayCard(p) {
+    const f = VX.db.firm();
+    const tr = computeShopTrust(p.id);
+    const invs = (f.invoices || []).filter(i => i && (i.type === 'Sale' || i.type === 'Order') && i.partyId === p.id).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const pays = (f.payments || []).filter(x => x && x.type === 'In' && x.partyId === p.id).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    const visits = (f.staffVisits || []).filter(v => v && v.partyId === p.id).sort((a, b) => (b.checkInTs || 0) - (a.checkInTs || 0));
+    const sched = (f.paymentSchedules || []).filter(s => s && !s.done && s.partyId === p.id).sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))[0]
+      || visits.find(v => v.scheduleDate);
+    const lastBill = invs[0] || null, lastPay = pays[0] || null, lastVis = visits[0] || null;
+    const schDt = sched ? (sched.date || sched.scheduleDate || '') : '';
+    const schAmt = sched ? (sched.amount || sched.scheduleAmt || 0) : 0;
+
+    return '<div class="v75-xray-card' + (tr.isDGrade ? ' v75-dgrade-frame' : '') + '">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:7px;">' +
+        '<div style="min-width:0;flex:1;">' +
+          '<div style="font-weight:950;font-size:0.96rem;">🏪 ' + VX.u.esc(p.name) + ' ' + renderGradePill(p.id, true) + '</div>' +
+          '<div class="text-muted" style="font-size:0.74rem;margin-top:2px;">🛣️ ' + VX.u.esc(p.route || 'General') + (p.phone ? (' • 📞 ' + VX.u.esc(p.phone)) : '') + (tr.isDormant ? (' • <b class="text-red">💤 ' + tr.daysSinceLastOrder + ' दिन से बंद</b>') : '') + '</div>' +
+        '</div>' +
+        '<div style="text-align:right;flex-shrink:0;">' +
+          '<div style="font-size:0.66rem;color:var(--text-muted);font-weight:800;">कुल बकाया</div>' +
+          '<div class="num ' + (tr.balance > 0.01 ? 'text-red' : 'text-green') + '" style="font-size:1.08rem;font-weight:950;">' + VX.u.inr(Math.abs(tr.balance)) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="v75-xr-grid">' +
+        '<div><span>🧾 पिछला बिल</span><b>' + (lastBill ? (VX.u.fmtDateDash(lastBill.date) + ' • ' + VX.u.inr(lastBill.grandTotal)) : 'कोई नहीं') + '</b></div>' +
+        '<div><span>💰 पिछला पेमेंट</span><b class="text-green">' + (lastPay ? (VX.u.fmtDateDash(lastPay.date) + ' • ' + VX.u.inr(lastPay.amount)) : 'दर्ज नहीं') + '</b></div>' +
+        '<div><span>🚶 आख़िरी विज़िट</span><b>' + (lastVis ? (VX.u.fmtDateDash(lastVis.date) + ' (' + VX.u.esc(lastVis.staffName || '') + ')') : 'कोई नहीं') + '</b></div>' +
+        '<div><span>📅 वादा तारीख़</span><b class="' + (schDt && schDt < VX.u.todayISO() ? 'text-red' : 'text-blue') + '">' + (schDt ? (VX.u.fmtDateDash(schDt) + (schAmt ? (' • ' + VX.u.inr(schAmt)) : '')) : 'नहीं') + '</b></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">' +
+        (p.phone ? '<button type="button" class="btn btn-green btn-xs" onclick="VX.staff.trackCall(\'' + VX.u.jsStr(p.name) + '\',\'' + VX.u.jsStr(p.phone) + '\',\'' + p.id + '\')">📞 कॉल</button>' : '') +
+        '<button type="button" class="btn btn-wa btn-xs" onclick="VX.app.sendPartyReminder(\'' + p.id + '\')">📲 WhatsApp</button>' +
+        '<button type="button" class="btn btn-blue btn-xs" onclick="VX.intel.openQuickCreditGrantModal(\'' + p.id + '\')">🔓 उधार अप्रूवल</button>' +
+        '<button type="button" class="btn btn-outline btn-xs" style="margin-left:auto;" onclick="VX.u.closeModal();VX.app.openParty(\'' + p.id + '\')">खाता खोलें ›</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function openXRay() {
+    if (VX.staff && VX.staff.isStaffMode()) { VX.u.toast('🔒 ग्राहक एक्स-रे केवल सर के लिए है।', 'err'); return; }
+    _xrayQ = '';
+    VX.u.modal('⚡ 1-सेकंड ग्राहक एक्स-रे (Quick Phone Lookup)',
+      '<div class="vy-search-box" style="margin-bottom:10px;border:1.8px solid var(--blue);">' +
+        VX.ico('search', 'svg-sm') +
+        '<input id="v75-xr-in" placeholder="दुकान का नाम, गाँव या फ़ोन के 3 अक्षर लिखें..." oninput="VX.intel.filterXRay(this.value)" autofocus>' +
+      '</div>' +
+      '<div id="v75-xr-res">' + buildXRayResultsHTML('') + '</div>',
+      '<button type="button" class="btn btn-outline btn-sm btn-block" onclick="VX.u.closeModal()">बंद करें</button>'
+    );
+    setTimeout(() => { const el = document.getElementById('v75-xr-in'); if (el) el.focus(); }, 70);
+  }
+  function filterXRay(q) {
+    _xrayQ = q || '';
+    const el = document.getElementById('v75-xr-res');
+    if (el) el.innerHTML = buildXRayResultsHTML(_xrayQ);
+  }
+
+  // ==================== 9. DAILY EXPENSE VS PROFIT BREAK-EVEN METER (OWNER ONLY!) ====================
+  function computeDailyBreakEven(dtOpt) {
+    const f = VX.db && VX.db.firm ? VX.db.firm() : null;
+    if (!f) return null;
+    const td = dtOpt || (VX.tm && VX.tm.getDate ? VX.tm.getDate() : VX.u.todayISO());
+    const monthlySalary = VX.u.r2((f.staff || []).filter(s => s && s.active !== false).reduce((s, st) => s + VX.u.pos(st.baseSalary), 0));
+    const petrol30 = VX.u.r2((f.staffDutyLogs || []).filter(d => d && daysBetweenISO(d.date, td) >= 0 && daysBetweenISO(d.date, td) <= 30).reduce((s, d) => s + VX.u.pos(d.verifiedAmount != null ? d.verifiedAmount : d.amount), 0));
+    const ov = f.fixedOverheadCfg || { rent: 0, electricity: 0, misc: 0 };
+    const monthlyOverhead = VX.u.r2(VX.u.pos(ov.rent) + VX.u.pos(ov.electricity) + VX.u.pos(ov.misc));
+    const monthlyTotalFixed = VX.u.r2(monthlySalary + petrol30 + monthlyOverhead);
+    const dailyFixedCost = VX.u.r2(monthlyTotalFixed / 26);
+
+    const todaySales = (f.invoices || []).filter(i => i && i.date === td && (i.type === 'Sale' || (i.type === 'Order' && i.orderStatus === 'Supplied')));
+    let todayRevenue = 0, todayCogs = 0;
+    todaySales.forEach(inv => {
+      todayRevenue = VX.u.r2(todayRevenue + VX.u.pos(inv.grandTotal));
+      if (Array.isArray(inv.items) && inv.items.length) {
+        inv.items.forEach(li => {
+          const itObj = li.itemId ? (f.items || []).find(x => x && x.id === li.itemId) : null;
+          const unitCost = VX.u.pos(li.lockedCostUnit || li.purchasePrice || (itObj && itObj.purchasePrice) || 0);
+          const totQty = VX.u.pos(li.qty) + VX.u.pos(li.freeQty);
+          todayCogs = VX.u.r2(todayCogs + (unitCost > 0 ? (unitCost * totQty) : (VX.u.pos(li.total) * 0.88)));
+        });
+      } else {
+        todayCogs = VX.u.r2(todayCogs + (VX.u.pos(inv.grandTotal) * 0.88));
+      }
+    });
+    const grossProfit = VX.u.r2(todayRevenue - todayCogs);
+    const todayVarExp = VX.u.r2((f.expenses || []).filter(e => e && e.date === td && !/salary|rent|किराया|वेतन/i.test(e.category || '')).reduce((s, e) => s + VX.u.pos(e.amount), 0));
+    const netProfitBeforeFixed = VX.u.r2(grossProfit - todayVarExp);
+    const netProfitAfterFixed = VX.u.r2(netProfitBeforeFixed - dailyFixedCost);
+    const pct = dailyFixedCost > 0 ? Math.min(200, Math.max(0, Math.round((netProfitBeforeFixed / dailyFixedCost) * 100))) : (netProfitBeforeFixed > 0 ? 100 : 0);
+    return {
+      td, monthlySalary, petrol30, monthlyOverhead, monthlyTotalFixed, dailyFixedCost,
+      todayRevenue, grossProfit, todayVarExp, netProfitBeforeFixed, netProfitAfterFixed,
+      pct, achieved: netProfitAfterFixed >= 0 && (dailyFixedCost > 0 || netProfitBeforeFixed > 0)
+    };
+  }
+
+  function renderDailyBreakEvenCard() {
+    if (VX.staff && VX.staff.isStaffMode()) return '';
+    const be = computeDailyBreakEven();
+    if (!be) return '';
+    const barW = Math.min(100, Math.max(0, be.pct));
+    return '<div class="vy-card v75-be-card ' + (be.achieved ? 'be-ok' : 'be-wait') + '">' +
+      '<div class="vy-card-head" style="margin-bottom:8px;">' +
+        '<h3 class="vy-card-title">⚖️ दैनिक खर्च बनाम कमाई (Break-Even Meter)</h3>' +
+        '<button type="button" class="btn btn-outline btn-xs" onclick="VX.intel.openBreakEvenConfigModal()">⚙️ फिक्स खर्च</button>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;">' +
+        '<div style="font-size:0.84rem;font-weight:900;color:' + (be.achieved ? 'var(--green)' : 'var(--red)') + ';">' +
+          (be.achieved
+            ? ('✅ आज का खर्च निकल गया! शुद्ध बचत: ' + VX.u.inr(be.netProfitAfterFixed))
+            : ('⏳ खर्च पूरा होने में बाकी: ' + VX.u.inr(Math.abs(be.netProfitAfterFixed)))) +
+        '</div>' +
+        '<strong class="num" style="font-size:0.88rem;">' + be.pct + '%</strong>' +
+      '</div>' +
+      '<div class="v75-be-track"><div class="v75-be-fill ' + (be.achieved ? 'ok' : (be.pct >= 65 ? 'mid' : 'low')) + '" style="width:' + barW + '%;"></div></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px;text-align:center;font-size:0.74rem;">' +
+        '<div class="vy-sub-box"><div class="text-muted">दैनिक फिक्स खर्च</div><strong class="num text-red">' + VX.u.inr(be.dailyFixedCost) + '</strong></div>' +
+        '<div class="vy-sub-box"><div class="text-muted">आज का शुद्ध मार्जिन</div><strong class="num text-blue">' + VX.u.inr(be.netProfitBeforeFixed) + '</strong></div>' +
+        '<div class="vy-sub-box"><div class="text-muted">' + (be.netProfitAfterFixed >= 0 ? 'शुद्ध मुनाफ़ा' : 'घाटा/शेष') + '</div><strong class="num ' + (be.netProfitAfterFixed >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(be.netProfitAfterFixed) + '</strong></div>' +
+      '</div>' +
+      '<div class="text-muted" style="font-size:0.69rem;margin-top:6px;">मासिक फिक्स (÷26 दिन): सैलरी ' + VX.u.inr(be.monthlySalary) + ' + 30d पेट्रोल ' + VX.u.inr(be.petrol30) + ' + किराया/बिजली ' + VX.u.inr(be.monthlyOverhead) + ' (केवल सर को दृश्यमान)</div>' +
+    '</div>';
+  }
+
+  function openBreakEvenConfigModal() {
+    if (VX.staff && VX.staff.isStaffMode()) return;
+    const f = VX.db.firm();
+    const ov = f.fixedOverheadCfg || { rent: 0, electricity: 0, misc: 0 };
+    VX.u.modal('⚙️ मासिक फिक्स खर्च सेटिंग (Break-Even)',
+      '<div style="font-size:0.78rem;padding:8px 10px;border-radius:10px;background:var(--blue-soft);color:var(--blue-deep);font-weight:750;margin-bottom:10px;">स्टाफ़ सैलरी व 30-दिन पेट्रोल भत्ता ऐप खुद जोड़ती है। नीचे केवल अपना मासिक किराया, बिजली व अन्य फिक्स खर्च भरें।</div>' +
+      '<div class="vy-field"><label>दुकान / गोदाम मासिक किराया (₹)</label><input id="v75-ov-rent" type="number" min="0" class="vy-input" value="' + VX.u.pos(ov.rent) + '"></div>' +
+      '<div class="vy-field"><label>मासिक बिजली / इंटरनेट / फ़ोन (₹)</label><input id="v75-ov-elec" type="number" min="0" class="vy-input" value="' + VX.u.pos(ov.electricity) + '"></div>' +
+      '<div class="vy-field"><label>अन्य मासिक फिक्स खर्च (₹)</label><input id="v75-ov-misc" type="number" min="0" class="vy-input" value="' + VX.u.pos(ov.misc) + '"></div>',
+      '<button type="button" class="btn btn-green btn-block" onclick="VX.intel.saveBreakEvenConfig()">✅ सेव करें</button>',
+      true
+    );
+  }
+
+  function saveBreakEvenConfig() {
+    const f = VX.db.firm();
+    f.fixedOverheadCfg = {
+      rent: VX.u.pos(VX.u.val('v75-ov-rent')),
+      electricity: VX.u.pos(VX.u.val('v75-ov-elec')),
+      misc: VX.u.pos(VX.u.val('v75-ov-misc'))
+    };
+    f._ownerRev = Date.now();
+    VX.db.save();
+    VX.u.closeModal();
+    VX.u.toast('✅ मासिक फिक्स खर्च अपडेट हो गया ✓', 'ok');
+    if (VX.app) VX.app.render();
+  }
+
+  // ==================== 10. MORNING 8 AM & NIGHT 8:30 PM "SIR'S 1-MINUTE DASHBOARD BRIEF" (OWNER ONLY!) ====================
+  function getLow3DayStockItems() {
+    const f = VX.db && VX.db.firm ? VX.db.firm() : null;
+    if (!f) return [];
+    const td = VX.u.todayISO(), sold30 = {};
+    (f.invoices || []).forEach(inv => {
+      if (!inv || (inv.type !== 'Sale' && !(inv.type === 'Order' && inv.orderStatus === 'Supplied'))) return;
+      if (daysBetweenISO(inv.date, td) > 30) return;
+      (inv.items || []).forEach(li => {
+        if (li && li.itemId) sold30[li.itemId] = (sold30[li.itemId] || 0) + VX.u.pos(li.qty) + VX.u.pos(li.freeQty);
+      });
+    });
+    const out = [];
+    (f.items || []).forEach(it => {
+      if (!it) return;
+      const stk = VX.u.num(it.stock);
+      const dailyVel = (sold30[it.id] || 0) / 30;
+      const daysLeft = dailyVel > 0 ? Math.floor(Math.max(0, stk) / dailyVel) : (stk <= 0 ? 0 : 999);
+      if (daysLeft <= 3 || stk <= 0) {
+        out.push({ item: it, stock: stk, dailyVel: VX.u.r2(dailyVel), daysLeft: Math.max(0, daysLeft) });
+      }
+    });
+    return out.sort((a, b) => a.daysLeft - b.daysLeft || a.stock - b.stock);
+  }
+
+  function renderOwnerBriefCard() {
+    if (VX.staff && VX.staff.isStaffMode()) return '';
+    if (VX.tm && VX.tm.isPast()) return '';
+    const f = VX.db.firm();
+    if (!f || VX.cloud.firmDataScore(f) === 0) return '';
+    const td = VX.u.todayISO(), hr = new Date().getHours();
+    const isMorning = (hr >= 6 && hr <= 11);
+    const isNight = (hr >= 20 || hr < 2);
+    const expanded = (_briefExpandedManual !== null) ? _briefExpandedManual : (isMorning || isNight);
+
+    const duePromises = (f.paymentSchedules || []).filter(s => s && !s.done && String(s.date || '').slice(0, 10) <= td);
+    const visPromises = (f.staffVisits || []).filter(v => v && v.scheduleDate && v.scheduleDate <= td && v.partyId && VX.db.getPartyBalance(v.partyId) > 0.01);
+    const promIds = new Set(duePromises.map(x => x.partyId));
+    visPromises.forEach(v => promIds.add(v.partyId));
+    const promCnt = promIds.size;
+
+    const low3 = getLow3DayStockItems();
+    const supDue = (f.parties || []).map(p => ({ p, bal: VX.db.getPartyBalance(p.id) })).filter(x => x.bal < -0.01);
+    const supTot = VX.u.r2(supDue.reduce((s, x) => s + Math.abs(x.bal), 0));
+    const dormCnt = getDormantShops(null, 25).length;
+    const be = computeDailyBreakEven();
+    const titleStr = isMorning ? '🌅 सुबह 8 AM — सर का 1-मिनट ब्रीफ़' : (isNight ? '🌙 रात 8:30 PM — सर का 1-मिनट ब्रीफ़' : '⚡ सर का 1-मिनट डैशबोर्ड ब्रीफ़');
+
+    return '<div class="v75-brief-card">' +
+      '<div class="v75-br-hdr" onclick="VX.intel.toggleBriefCard()">' +
+        '<div style="min-width:0;flex:1;">' +
+          '<div style="font-weight:950;font-size:0.88rem;color:var(--hero-ink);">' + titleStr + '</div>' +
+          '<div class="text-muted" style="font-size:0.71rem;">वादे: <b>' + promCnt + '</b> • 3-दिन स्टॉक: <b>' + low3.length + '</b> • सप्लायर: <b>' + supDue.length + '</b> • सोई दुकानें: <b>' + dormCnt + '</b></div>' +
+        '</div>' +
+        '<span class="v75-br-chev">' + (expanded ? '▲' : '▼') + '</span>' +
+      '</div>' +
+      (expanded
+        ? '<div class="v75-br-grid">' +
+            '<button type="button" class="v75-br-tile t-amber" onclick="VX.app.goStaffTab(\'visits\')"><div class="bt-l">📅 आज के पेमेंट वादे</div><div class="bt-v num">' + promCnt + ' दुकानें</div><div class="bt-s">वादा / ओवरड्यू देखें ›</div></button>' +
+            '<button type="button" class="v75-br-tile t-red" onclick="VX.intel.openLow3DayStockModal()"><div class="bt-l">📦 3 दिन में खत्म स्टॉक</div><div class="bt-v num">' + low3.length + ' आइटम</div><div class="bt-s">तुरंत ऑर्डर सूची ›</div></button>' +
+            '<button type="button" class="v75-br-tile t-blue" onclick="VX.app.openDrill(\'payable\',\'सप्लायर पेमेंट (देना बाकी)\',\'\')"><div class="bt-l">🏭 सप्लायर पेमेंट</div><div class="bt-v num">' + VX.u.inr(supTot) + '</div><div class="bt-s">' + supDue.length + ' सप्लायर बाकी ›</div></button>' +
+            '<button type="button" class="v75-br-tile t-rose" onclick="VX.intel.openDormantModal()"><div class="bt-l">🎯 सोई दुकानें (25+d)</div><div class="bt-v num">' + dormCnt + ' दुकानें</div><div class="bt-s">वापस जोड़ें रडार ›</div></button>' +
+          '</div>' +
+          (be ? '<div class="v75-br-be" onclick="VX.app.goRoot(\'dashboard\')"><span>⚖️ आज ब्रेक-ईवन: <b>' + be.pct + '%</b> (' + (be.achieved ? ('शुद्ध कमाई ' + VX.u.inr(be.netProfitAfterFixed) + ' ✅') : ('खर्च शेष ' + VX.u.inr(Math.abs(be.netProfitAfterFixed)))) + ')</span><span>डैशबोर्ड ›</span></div>' : '')
+        : '') +
+    '</div>';
+  }
+
+  function toggleBriefCard() {
+    const hr = new Date().getHours();
+    const cur = (_briefExpandedManual !== null) ? _briefExpandedManual : ((hr >= 6 && hr <= 11) || hr >= 20 || hr < 2);
+    _briefExpandedManual = !cur;
+    if (VX.app) VX.app.render();
+  }
+
+  function openLow3DayStockModal() {
+    const list = getLow3DayStockItems();
+    VX.u.modal('📦 3 दिन में खत्म होने वाला स्टॉक (' + list.length + ')',
+      list.length
+        ? list.slice(0, 35).map(x =>
+            '<div class="drill-row" onclick="VX.u.closeModal();VX.app.openItem(\'' + x.item.id + '\')">' +
+              '<div><b>' + VX.u.esc(x.item.name) + '</b><div class="text-muted" style="font-size:0.74rem;">औसत बिक्री: ' + x.dailyVel + '/दिन • <b class="text-red">' + (x.stock <= 0 ? 'स्टॉक खत्म!' : ('~' + x.daysLeft + ' दिन में खत्म')) + '</b></div></div>' +
+              '<strong class="num text-red">' + x.stock + ' ' + VX.u.esc(x.item.unit || 'Pcs') + ' ›</strong>' +
+            '</div>'
+          ).join('')
+        : '<div class="text-green" style="text-align:center;padding:24px;font-weight:900;">✅ अगले 3 दिन के लिए सभी आइटम्स का स्टॉक पर्याप्त है!</div>',
+      '<button type="button" class="btn btn-outline btn-sm btn-block" onclick="VX.u.closeModal()">बंद करें</button>',
+      true
+    );
+  }
+
+  // ==================== 11. INTELLIGENT BEAT-WISE HISTORICAL KM AVERAGE ENGINE (+2 KM ALERT) ====================
+  function normBeatKey(routesArr) {
+    if (!Array.isArray(routesArr) || !routesArr.length) return '';
+    return Array.from(new Set(routesArr.map(r => String(r || '').trim().toLowerCase()).filter(Boolean))).sort().join('+');
+  }
+
+  function computeBeatKmAvg(routesVisited, currentKm, excludeDutyId) {
+    const f = VX.db && VX.db.firm ? VX.db.firm() : null;
+    const bKey = normBeatKey(routesVisited);
+    const stdKm = (VX.ops && VX.ops.getExpectedStdKm) ? VX.ops.getExpectedStdKm(routesVisited || []) : 0;
+    const cur = VX.u.pos(currentKm);
+    if (!f || !bKey) {
+      const ex0 = (stdKm > 0 && (cur - stdKm) > 2) ? VX.u.r2(cur - stdKm) : 0;
+      return { bKey: '', histCount: 0, avgKm: 0, minKm: 0, maxKm: 0, stdKm, refKm: stdKm, refLabel: stdKm > 0 ? 'मानक दूरी' : '', excessKm: ex0, isExcess: ex0 > 0 };
+    }
+
+    const histKms = [];
+    (f.staffDutyLogs || []).forEach(d => {
+      if (!d || (excludeDutyId && d.id === excludeDutyId)) return;
+      if (normBeatKey(d.routesVisited) !== bKey) return;
+      const km = d.verifiedKm != null ? VX.u.pos(d.verifiedKm) : VX.u.pos(d.roundedKm);
+      if (km > 0 && km <= 350) histKms.push(km);
+    });
+    const histCount = histKms.length;
+    const avgKm = histCount > 0 ? VX.u.r2(histKms.reduce((s, v) => s + v, 0) / histCount) : 0;
+    const minKm = histCount > 0 ? Math.min.apply(null, histKms) : 0;
+    const maxKm = histCount > 0 ? Math.max.apply(null, histKms) : 0;
+
+    const useAvg = (histCount >= 2) || (histCount === 1 && stdKm <= 0);
+    const refKm = useAvg ? avgKm : (stdKm > 0 ? stdKm : avgKm);
+    const refLabel = useAvg ? ('बीट औसत (' + histCount + ' दिन)') : (stdKm > 0 ? 'मानक दूरी' : '');
+    const excessKm = (refKm > 0 && (cur - refKm) > 2) ? VX.u.r2(cur - refKm) : 0;
+
+    return { bKey, histCount, avgKm, minKm, maxKm, stdKm, refKm, refLabel, excessKm, isExcess: excessKm > 0 };
+  }
+
+  function openBeatKmIntelligenceModal() {
+    const f = VX.db.firm();
+    const groups = {};
+    (f.staffDutyLogs || []).forEach(d => {
+      if (!d || !Array.isArray(d.routesVisited) || !d.routesVisited.length) return;
+      const km = d.verifiedKm != null ? VX.u.pos(d.verifiedKm) : VX.u.pos(d.roundedKm);
+      if (km <= 0 || km > 350) return;
+      const k = normBeatKey(d.routesVisited);
+      if (!groups[k]) groups[k] = { label: d.routesVisited.join(' + '), kms: [], stdKm: VX.ops.getExpectedStdKm(d.routesVisited) };
+      groups[k].kms.push(km);
+    });
+    const rows = Object.values(groups).map(g => {
+      const avg = VX.u.r2(g.kms.reduce((s, v) => s + v, 0) / g.kms.length);
+      const mn = Math.min.apply(null, g.kms), mx = Math.max.apply(null, g.kms);
+      const highCnt = g.kms.filter(v => (v - avg) > 2).length;
+      return { label: g.label, cnt: g.kms.length, avg, mn, mx, stdKm: g.stdKm, highCnt };
+    }).sort((a, b) => b.cnt - a.cnt);
+
+    VX.u.modal('🏍️ बीट-वार इंटेलिजेंट KM औसत अध्ययन',
+      '<div style="font-size:0.78rem;padding:8px 10px;border-radius:11px;background:var(--blue-soft);color:var(--blue-deep);font-weight:800;margin-bottom:10px;">ऐप हर बीट पर पिछले सभी दिनों के वास्तविक किमी का औसत निकालती है — किसी भी दिन औसत से <b>+2 km से अधिक</b> आने पर Verify, अलर्ट और शाम की रिपोर्ट में तुरंत लाल चिह्न दिखता है।</div>' +
+      (rows.length
+        ? rows.map(r =>
+            '<div class="drill-row" style="cursor:default;">' +
+              '<div style="min-width:0;flex:1;">' +
+                '<div style="font-weight:900;font-size:0.86rem;">🛣️ ' + VX.u.esc(r.label) + '</div>' +
+                '<div class="text-muted" style="font-size:0.73rem;">' + r.cnt + ' ट्रिप • रेंज: ' + r.mn + '–' + r.mx + ' km' + (r.stdKm > 0 ? (' • सेट मानक: ' + r.stdKm + ' km') : '') + '</div>' +
+              '</div>' +
+              '<div style="text-align:right;flex-shrink:0;">' +
+                '<div class="num text-blue" style="font-weight:950;font-size:0.96rem;">औसत ' + r.avg + ' km</div>' +
+                (r.highCnt > 0 ? '<div style="font-size:0.68rem;color:var(--red);font-weight:850;">⚠️ ' + r.highCnt + ' बार +2km फालतू</div>' : '<div style="font-size:0.68rem;color:var(--green);font-weight:800;">नियंत्रण में ✓</div>') +
+              '</div>' +
+            '</div>'
+          ).join('')
+        : '<div class="text-muted" style="text-align:center;padding:24px;">बीट किमी का डेटा जुड़ते ही यहाँ हर बीट का औसत अपने आप दिखने लगेगा।</div>'),
+      '<button type="button" class="btn btn-outline btn-sm btn-block" onclick="VX.u.closeModal()">बंद करें</button>',
+      true
+    );
+  }
+
+  return {
+    resetCrossSellBypass, computeShopTrust, renderGradePill, renderDGradeBanner, openShopTrustModal, saveOwnerTrustConfig,
+    openQuickCreditGrantModal, grantCreditApprovalDirect, getActiveCreditApproval, consumeCreditApproval,
+    callSirForCredit, sendCreditApprovalRequest, checkCreditApprovalNow, checkSalesmanCreditGate,
+    getLast5ItemRates, applyHistRateToModal, renderLast5RatesCard,
+    getCrossSellSuggestions, checkCrossSellBeforeSave, pickCrossSellItem,
+    getDormantShops, renderBeatDormantCard, openDormantModal,
+    analyzeOffBeatDrifts,
+    openPurchaseOcrModal, processOcrImageFile, parseOfflineBillText, applyOcrToPurchase,
+    openXRay, filterXRay,
+    computeDailyBreakEven, renderDailyBreakEvenCard, openBreakEvenConfigModal, saveBreakEvenConfig,
+    renderOwnerBriefCard, toggleBriefCard, openLow3DayStockModal,
+    computeBeatKmAvg, openBeatKmIntelligenceModal
+  };
+})();
+
 
 VX.app = (function() {
   let screen = 'home', _bootRestoreY = 0;
@@ -24884,7 +26336,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=74.3.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=75.0.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode sf-silk-ribbon' + (isTestS ? ' test-sandbox-bar' : '') + '">' +
@@ -24910,6 +26362,7 @@ VX.app = (function() {
     return staffWm + staffBar + '<header class="vy-topbar">' +
       '<button class="vy-firm-btn" onclick="' + (inStaff ? "VX.app.goRoot('staff')" : "VX.app.navTo('profile')") + '"><div class="vy-shop-ring">' + shopInner + '</div><div class="vy-firm-name">' + VX.u.esc(f.name) + '</div></button>' +
       '<div class="vy-top-icons">' +
+        (!inStaff ? '<button class="vy-icon-btn v75-xr-topbtn" onclick="VX.intel.openXRay()" title="1-सेकंड ग्राहक एक्स-रे (फ़ोन/नाम खोज)">⚡</button>' : '') +
         '<button class="vy-icon-btn tm-top-cal-btn' + (VX.tm && VX.tm.isPast() ? ' active' : '') + '" onclick="VX.tm.openCalendar()" title="कैलेंडर — किसी भी तारीख़ का पूरा हिसाब देखें">' + VX.ico('cal', 'svg-sm') + '</button>' +
         '<button class="vy-icon-btn vx-anim-top-btn' + (VX.fx && VX.fx.isEnabled() ? ' on' : '') + '" onclick="VX.fx.toggle()" title="' + (VX.fx && VX.fx.isEnabled() ? 'एनीमेशन ON (बंद करने को टैप करें)' : 'एनीमेशन OFF (चालू करने को टैप करें)') + '">' + VX.sico('spark', 17) + '</button>' +
         '<button class="vy-icon-btn" onclick="VX.app.openThemePicker()" title="थीम, एनीमेशन व फ़ॉन्ट बदलें">' + VX.ico('palette', 'svg-sm') + '</button>' +
@@ -25057,7 +26510,7 @@ VX.app = (function() {
     const list = f.parties.map(p => ({ p, bal: VX.db.getPartyBalance(p.id) })).filter(x => {
       if (curSt && x.bal < -0.01) return false;
       const pRtLow = String(x.p.route || 'General').trim().toLowerCase();
-      // v74.3.0 FIX: When salesman clicks ANY route/beat chip or searches, ALWAYS show that beat's shops instead of returning empty!
+      // v75.0.0 FIX: When salesman clicks ANY route/beat chip or searches, ALWAYS show that beat's shops instead of returning empty!
       if (!browsingExplicit && actVisP && !shopPeekOutside) {
         const isCurShop = (actVisP.partyId && x.p.id === actVisP.partyId) || (x.p.name.toLowerCase() === (actVisP.partyName || '').toLowerCase());
         if (!isCurShop) return false;
@@ -25096,7 +26549,7 @@ VX.app = (function() {
     const canBal = VX.staff.hasPerm('canViewPartyBal');
     const isDropOpen = Boolean(partyListDropOpen || q);
 
-    // v74.3.0: Clean Quick-Pick Shopkeeper Dropdown + Collapsible Dropdown List right below दुकान क्रम अनुसार | रकम अनुसार!
+    // v75.0.0: Clean Quick-Pick Shopkeeper Dropdown + Collapsible Dropdown List right below दुकान क्रम अनुसार | रकम अनुसार!
     const quickSelectHtml =
       '<div class="v74-shop-drop-box">' +
         '<div class="v74-sd-row">' +
@@ -25116,10 +26569,11 @@ VX.app = (function() {
     const cardsHtml = isDropOpen ? (orderedList.slice(0, partyLimit).map(({ p, bal }) => {
       const hasGps = (p.shopLat != null && p.shopLng != null);
       const mob10 = VX.u.validMob10(p.phone);
-      return '<div class="vy-txn-card vx-fg-rise ' + VX.u.beatCardCls(p.route || 'General') + '" onclick="VX.app.openParty(\'' + p.id + '\')">' +
+      const _trP = VX.intel ? VX.intel.computeShopTrust(p.id) : null;
+      return '<div class="vy-txn-card vx-fg-rise ' + VX.u.beatCardCls(p.route || 'General') + (_trP && _trP.isDGrade ? ' v75-dgrade-frame' : '') + '" onclick="VX.app.openParty(\'' + p.id + '\')">' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">' +
           '<div style="min-width:0;flex:1;">' +
-            '<div class="vy-txn-name">' + VX.u.esc(p.name) + '</div>' +
+            '<div class="vy-txn-name" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span>' + VX.u.esc(p.name) + '</span>' + (VX.intel ? VX.intel.renderGradePill(p.id, true) : '') + (_trP && _trP.isDormant ? '<span class="v75-dorm-pill">💤 ' + _trP.daysSinceLastOrder + 'd</span>' : '') + '</div>' +
             '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:5px;">' +
               (VX.beatSeq ? VX.beatSeq.seqBadgeHTML(p) : '') +
               VX.u.beatPill(p.route || 'General') +
@@ -25356,7 +26810,8 @@ VX.app = (function() {
       '</div>';
     })() : '';
     const tmHomeTimeline = (tmPastHome && VX.tm) ? VX.tm.renderDayTimelineCard(viewDateHome, curStaffObj ? curStaffObj.id : '') : '';
-    const homePendCard = !curStaffObj ? (ownerTodayStrip + tmHomeTimeline + (!tmPastHome && VX.diary && VX.diary.renderHomePendencyCard ? VX.diary.renderHomePendencyCard() : '')) : tmHomeTimeline;
+    const ownerBriefHtml = (!curStaffObj && !tmPastHome && VX.intel) ? VX.intel.renderOwnerBriefCard() : '';
+    const homePendCard = !curStaffObj ? (ownerTodayStrip + ownerBriefHtml + tmHomeTimeline + (!tmPastHome && VX.diary && VX.diary.renderHomePendencyCard ? VX.diary.renderHomePendencyCard() : '')) : tmHomeTimeline;
     const staffHomeCompactBar = (curStaffObj && !tmPastHome) ? (function(){
       const tdIso = VX.u.todayISO(), smT = VX.staff.computeDailyStaffSummary(curStaffObj, tdIso);
       const dutyOn = Boolean(smT.duty && (smT.duty.startTime || smT.duty.startTs > 0));
@@ -25490,6 +26945,7 @@ VX.app = (function() {
         '<div class="vy-kpi-card" onclick="VX.app.openDrill(\'receivable\',\'You\\\'ll Get — Parties\',\'\')"><div class="vy-kpi-lbl"><span style="display:flex;align-items:center;gap:6px;"><span class="vy-kpi-dot get">' + VX.ico('downLeft', 'svg-sm') + '</span>You\'ll Get ' + VX.help.btn('dash_get') + '</span><span>›</span></div><div class="vy-kpi-val num">' + VX.u.inr(getAmt) + '</div></div>' +
         '<div class="vy-kpi-card" onclick="VX.app.openDrill(\'payable\',\'You\\\'ll Give — Suppliers\',\'\')"><div class="vy-kpi-lbl"><span style="display:flex;align-items:center;gap:6px;"><span class="vy-kpi-dot give">' + VX.ico('upRight', 'svg-sm') + '</span>You\'ll Give ' + VX.help.btn('dash_give') + '</span><span>›</span></div><div class="vy-kpi-val num">' + VX.u.inr(giveAmt) + '</div></div>' +
       '</div>' +
+      (VX.intel ? VX.intel.renderDailyBreakEvenCard() : '') +
 
       '<div class="vy-card">' +
         '<div class="vy-card-head"><h3 class="vy-card-title">' + (dashChartMode === 'daily' ? 'Daily Sales &amp; Expenses (7 Days)' : ('Monthly Overview (' + monName + ')')) + ' ' + VX.help.btn('dash_sales') + '</h3>' +
@@ -25688,7 +27144,7 @@ VX.app = (function() {
           '<span class="vy-mfield-lbl">' + (isSale ? 'Customer *' : 'Supplier / Party *') + ' ' + VX.help.btn('sale_customer') + '</span>' +
           '<input id="tf-cust-q" class="vy-minput" autocomplete="off" placeholder="Type name, route or phone to search..." value="' + VX.u.esc(txnDraft.partyName || '') + '" onfocus="VX.app.tfOpenCustDrop(this.value)" oninput="VX.app.tfFilterCust(this.value)" onblur="setTimeout(()=>VX.app.tfCloseCustDrop(),220)">' +
           '<div id="tf-cust-drop" class="vy-ac-drop"></div>' +
-          (selBal !== null ? (function(){ const pObj = VX.db.firm().parties.find(x => x.id === txnDraft.partyId); const proj = VX.u.r2(selBal + (txnDraft.type === 'Sale' ? c.balanceDue : 0)); const over = pObj && pObj.creditLimit > 0 && proj > pObj.creditLimit; return '<div style="display:flex;justify-content:space-between;font-size:0.75rem;margin-top:4px;padding:0 2px;"><span class="text-muted">Route: <b>' + VX.u.esc(txnDraft.route || 'General') + '</b></span><span>Party Balance: <strong class="num ' + (selBal >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(Math.abs(selBal)) + (selBal >= 0 ? ' (Get)' : ' (Give)') + '</strong></span></div>' + (over ? '<div style="margin-top:6px;padding:7px 10px;border-radius:8px;background:var(--red-soft);color:var(--red);font-size:0.76rem;font-weight:750;">⚠️ Credit Limit Alert: नया बकाया (' + VX.u.inr(proj) + ') लिमिट (' + VX.u.inr(pObj.creditLimit) + ') से अधिक हो रहा है!</div>' : ''); })() : '') +
+          (selBal !== null ? (function(){ const pObj = VX.db.firm().parties.find(x => x.id === txnDraft.partyId); const trT = (pObj && VX.intel) ? VX.intel.computeShopTrust(pObj.id) : null; const newCr = (txnDraft.type === 'Sale' || txnDraft.type === 'Order') ? (txnDraft.creditOrCash === 'Cash' ? 0 : VX.u.r2(Math.max(0, c.grandTotal - c.paidTotal))) : 0; const proj = VX.u.r2(Math.max(0, selBal) + newCr); const effLim = trT ? trT.effectiveLimit : (pObj ? VX.u.pos(pObj.creditLimit) : 0); const over = trT && (txnDraft.type === 'Sale' || txnDraft.type === 'Order') && newCr > 0.01 && (trT.isDGrade || proj > effLim); return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:0.75rem;margin-top:5px;padding:0 2px;"><span class="text-muted">Route: <b>' + VX.u.esc(txnDraft.route || 'General') + '</b> ' + (pObj && VX.intel ? VX.intel.renderGradePill(pObj.id, true) : '') + '</span><span>बकाया: <strong class="num ' + (selBal >= 0 ? 'text-green' : 'text-red') + '">' + VX.u.inr(Math.abs(selBal)) + '</strong>' + (trT && (txnDraft.type === 'Sale' || txnDraft.type === 'Order') ? (' • लिमिट: <b>' + (effLim <= 0 ? 'केवल नकद' : VX.u.inr(effLim)) + '</b>') : '') + '</span></div>' + (trT && trT.isDGrade && (txnDraft.type === 'Sale' || txnDraft.type === 'Order') ? '<div style="margin-top:6px;">' + VX.intel.renderDGradeBanner(pObj.id) + '</div>' : '') + (over && !(trT && trT.isDGrade) ? '<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--red-soft);border:1.3px solid var(--red-border);color:var(--red);font-size:0.76rem;font-weight:850;">🔒 उधार सीमा अलर्ट: नया बकाया (' + VX.u.inr(proj) + ') पेमेंट-बिहेवियर लिमिट (' + VX.u.inr(effLim) + ') से अधिक है — सेल्समैन को सर से फ़ोन अप्रूवल लगेगा!</div>' : ''); })() : '') +
         '</div>' +
 
         (function(){
@@ -25735,6 +27191,9 @@ VX.app = (function() {
             ).join('') +
           '</div>' : '') +
 
+        (txnDraft.type === 'Purchase' && !VX.staff.isStaffMode()
+          ? '<button type="button" class="btn btn-blue btn-block" style="margin-bottom:10px;min-height:44px;font-weight:900;" onclick="VX.intel.openPurchaseOcrModal(\'kachcha\')">📸 खरीद बिल फ़ोटो OCR ऑटो-फ़ीड (आइटम, रेट व बैच स्वतः भरें)</button>'
+          : '') +
         // Exact "+ Add Items (Optional)" Button (75867.jpg)
         '<button type="button" class="vy-add-items-btn" onclick="VX.app.openItemPickerModal(-1)">' +
           '<span class="vy-plus-circle">+</span><span>Add Items</span><span class="opt-txt">(Optional)</span> ' + VX.help.btn('sale_items') + '' +
@@ -25851,7 +27310,9 @@ VX.app = (function() {
 
     VX.u.modal(r.name,
       (it ? '<div style="padding:8px 11px;background:var(--surface-2);border-radius:9px;font-size:0.84rem;margin-bottom:8px;display:flex;justify-content:space-between;"><span>Available Stock: <b class="' + (it.stock > 0 ? 'text-green' : 'text-red') + '">' + it.stock + ' ' + VX.u.esc(it.unit || 'Pcs') + '</b></span><span>' + (seeC ? ('Pur: ' + VX.u.inr(it.purchasePrice)) : ('MRP: ' + VX.u.inr(it.mrp || it.salePrice))) + '</span></div><div id="iq-stkwarn" style="font-size:0.8rem;color:var(--red);font-weight:750;margin-bottom:8px;display:' + (txnDraft && txnDraft.type === 'Sale' && (VX.u.pos(r.qty) + VX.u.pos(r.freeQty)) > it.stock ? 'block' : 'none') + ';">⚠️ ध्यान दें: डाली गई मात्रा उपलब्ध स्टॉक से अधिक है!</div>' : '') +
-      (hist ? '<div class="rate-hist-banner">' + (hist.isReturnAuto ? ('↩️ सेल्स रिटर्न ऑटो दर (आखिरी बिक्री #' + VX.u.esc(hist.docNo || '') + ', ' + VX.u.fmtDateDash(hist.date) + '):') : ('💡 पिछली बार इस ग्राहक को (' + VX.u.fmtDateDash(hist.date) + '):')) + '<br>रेट <b>' + VX.u.inr(hist.baseRate) + '</b>' + (hist.discVal > 0 ? (' − <b>' + (hist.discType === 'rs' ? VX.u.inr(hist.discVal) : (hist.discVal + '%')) + ' छूट</b>') : '') + ' = नेट रेट <b>' + VX.u.inr(hist.netRate) + '</b></div>' : '') +
+      ((txnDraft && (txnDraft.type === 'Sale' || txnDraft.type === 'Order') && VX.intel)
+        ? VX.intel.renderLast5RatesCard(txnDraft.partyId, r.itemId)
+        : (hist ? '<div class="rate-hist-banner">' + (hist.isReturnAuto ? ('↩️ सेल्स रिटर्न ऑटो दर (आखिरी बिक्री #' + VX.u.esc(hist.docNo || '') + ', ' + VX.u.fmtDateDash(hist.date) + '):') : ('💡 पिछली बार इस ग्राहक को (' + VX.u.fmtDateDash(hist.date) + '):')) + '<br>रेट <b>' + VX.u.inr(hist.baseRate) + '</b>' + (hist.discVal > 0 ? (' − <b>' + (hist.discType === 'rs' ? VX.u.inr(hist.discVal) : (hist.discVal + '%')) + ' छूट</b>') : '') + ' = नेट रेट <b>' + VX.u.inr(hist.netRate) + '</b></div>' : '')) +
       (it && VX.u.pos(it.convRate) > 1 && it.secUnit ? '<div class="ent-pack-bar"><div style="font-size:0.74rem;font-weight:850;color:var(--blue);margin-bottom:5px;display:flex;justify-content:space-between;"><span>📦 Dual-Unit (1 ' + VX.u.esc(it.secUnit) + ' = ' + it.convRate + ' ' + VX.u.esc(it.unit || 'Pcs') + ')</span><span id="iq-pack-rt" class="num">1 ' + VX.u.esc(it.secUnit) + ' = ' + VX.u.inr(VX.u.r2(VX.u.pos(r.rate) * it.convRate)) + '</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><div class="vy-field" style="margin-bottom:0;"><label>' + VX.u.esc(it.secUnit) + ' (Pack)</label><input id="iq-pack" type="number" inputmode="decimal" min="0" step="any" data-conv="' + it.convRate + '" class="vy-input vy-input-sm" value="' + Math.floor(VX.u.pos(r.qty) / it.convRate) + '" oninput="VX.app.syncPackToQty()"></div><div class="vy-field" style="margin-bottom:0;"><label>+ Loose ' + VX.u.esc(it.unit || 'Pcs') + '</label><input id="iq-loose" type="number" inputmode="decimal" min="0" step="any" class="vy-input vy-input-sm" value="' + VX.u.r2(VX.u.pos(r.qty) % it.convRate) + '" oninput="VX.app.syncPackToQty()"></div></div></div>' : '') +
       '<div id="iq-scheme-banner" style="display:none;padding:7px 10px;border-radius:10px;background:var(--green-soft);border:1.2px solid var(--green-border);color:var(--green);font-size:0.78rem;font-weight:850;margin-bottom:8px;"></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
@@ -26208,6 +27669,8 @@ VX.app = (function() {
     const canEdParty = !VX.staff.isStaffMode() || VX.staff.hasPerm('canEditParty');
     return renderSubHeader(p.name, (p.route || 'General') + (p.phone ? ' • ' + p.phone : ''), '<div style="display:flex;gap:5px;align-items:center;">' + (p.phone ? '<button class="vy-icon-btn" onclick="VX.staff.trackCall(\'' + VX.u.jsStr(p.name) + '\',\'' + VX.u.jsStr(p.phone) + '\',\'' + p.id + '\')" style="color:var(--green);">' + VX.ico('phone', 'svg-sm') + '</button>' : '') + (canEdParty ? '<button class="btn btn-blue btn-xs" onclick="VX.app.openPartyModal(\'' + p.id + '\')">✏️ सुधारें</button>' : '') + '</div>') +
       '<main class="vy-content" style="padding-bottom:92px;">' +
+        (VX.intel ? VX.intel.renderDGradeBanner(p.id) : '') +
+        (VX.intel ? ('<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 11px;border-radius:12px;background:var(--surface);border:1.3px solid var(--border-strong);margin-bottom:10px;cursor:pointer;" onclick="VX.intel.openShopTrustModal(\'' + p.id + '\')"><span>⭐ दुकान विश्वास स्कोर व उधार सीमा</span>' + VX.intel.renderGradePill(p.id, false) + '</div>') : '') +
         (function(){
           const hasGps = (p.shopLat != null && p.shopLng != null);
           const mob10 = VX.u.validMob10(p.phone);
@@ -26314,6 +27777,7 @@ VX.app = (function() {
       '<div class="mn-grp-lbl">Purchase &amp; Payables</div>' +
       '<div class="mn-sub-grid">' +
         tile('🛒', 'Purchase Bill', 'माल खरीद', "VX.app.openTxnForm('Purchase')") +
+        tile('📸', 'खरीद बिल OCR', 'फ़ोटो से ऑटो बिल', "VX.intel.openPurchaseOcrModal('kachcha')", 'AI', 'mn-hi-green') +
         tile('💸', 'Payment-Out', 'सप्लायर भुगतान', "VX.app.openPaymentModal('Out')") +
         tile('↪️', 'Purchase Return', 'डेबिट नोट', "VX.app.openTxnForm('Purchase Return')") +
         tile('📋', 'Purchase Order', 'खरीद ऑर्डर', "VX.app.openTxnForm('Purchase Order')") +
@@ -26332,6 +27796,8 @@ VX.app = (function() {
         tile('📋', 'सुधार निर्देश व वापसी केंद्र', 'दिए गए / ऑटो / अगली विजिट निर्देश', "VX.reopen.openOwnerDirectivesCenter('ACTIVE')", String((VX.reopen && VX.reopen.countOwnerDirectives) ? VX.reopen.countOwnerDirectives().totalOpen : 0)) +
         tile('🏢', 'Distributor Portal', 'इंस्टॉल लिंक • 8 AM कोड', "VX.ops.openDistributorLinkModal()") +
         tile('🛣️', 'Routes &amp; Closed Days', 'मानक KM व बाज़ार बंदी', "VX.ops.openRouteConfigModal()") +
+        tile('🏍️', 'बीट KM औसत', 'औसत से +2km ऑडिट', "VX.intel.openBeatKmIntelligenceModal()") +
+        tile('💤', 'सोई दुकानें', '25+ दिन से ऑर्डर बंद', "VX.intel.openDormantModal()") +
         tile('🛡️', 'MDM / EMI Shield', 'GPS, कैमरा व नेटवर्क जाँच', "VX.mdm.openDiagnosticModal()") +
         tile('📑', '40 Business Reports', 'Party, Stock, Batch, TDS', "VX.app.navTo('reports')", '40') +
         tile('🚀', 'Enterprise FMCG Suite', 'Van Load, Godown, Tally XML', "VX.ent.openTab('dispatch')", 'PRO') +
@@ -26928,7 +28394,7 @@ VX.app = (function() {
         '<div class="vy-field"><label>Cloud Sync Status</label><select id="cl-en" class="vy-input vy-input-sm"><option value="1" ' + (cl.enabled ? 'selected' : '') + '>ON (Live Sync + 6PM Backup)</option><option value="0" ' + (!cl.enabled ? 'selected' : '') + '>OFF (Local Only)</option></select></div><div class="vy-field"><label>Firebase Database URL</label><input id="cl-url" class="vy-input vy-input-sm" placeholder="https://xxxx-default-rtdb.firebaseio.com" value="' + VX.u.esc(cl.firebaseUrl || '') + '"></div><div class="vy-field"><label>Secret Sync Code</label><input id="cl-key" class="vy-input vy-input-sm" placeholder="e.g. turtle_2026" value="' + VX.u.esc(cl.syncKey || '') + '"></div><div style="font-size:0.76rem;margin-bottom:8px;" class="text-muted">Status: <b class="' + (navigator.onLine ? 'text-green' : 'text-red') + '">' + (navigator.onLine ? 'Online' : 'Offline (Queued)') + '</b>' + (cl.lastSyncAt ? (' • Last Synced: ' + new Date(cl.lastSyncAt).toLocaleTimeString('en-IN')) : '') + '</div>' +
         '<button class="btn btn-green btn-block" style="margin-bottom:8px;min-height:46px;font-size:0.94rem;" onclick="VX.cloud.rescueMissingPhotos(false)">🛟 1-क्लिक गायब / पुरानी HD फ़ोटो वापस लाएँ (Photo Rescue)</button>' +
         '<button class="btn btn-blue btn-block" style="margin-bottom:9px;min-height:42px;font-size:0.88rem;" onclick="VX.cloud.smartRestoreFromCloud(false)">☁️ पूरा डेटा + बैकअप रिस्टोर (Master + Delta + 6PM)</button>' +
-        (function(){ const sh = (VX.cloud.getStorageHealth && VX.cloud.getStorageHealth()) || { textKB: 0, totalPhotos: 0, protectedPhotos: 0, estMB: 0, pctOfFree1GB: 0 }; return '<div style="font-size:0.76rem;margin-bottom:9px;padding:9px 11px;border-radius:10px;background:var(--green-soft);border:1.2px solid var(--green-border);color:var(--green);font-weight:800;line-height:1.5;">🛡️ <b>Zero-Overflow Space Guard (v74.3.0 — 350 MB सीलिंग गारंटी)</b><br>• मुख्य खाता टेक्स्ट: <b>~' + sh.textKB + ' KB</b> • कुल क्रिस्प फ़ोटो: <b>' + sh.totalPhotos + '</b> (सुरक्षित: <b>' + sh.protectedPhotos + '</b>)<br>• अनुमानित क्लाउड स्पेस: <b>~' + sh.estMB + ' MB / 1000 MB मुफ़्त (' + sh.pctOfFree1GB + '%)</b><br>• <b>🏪 हर दुकान की 3 ताज़ा फ़ोटो सदा सुरक्षित</b> • <b>🏍️ मीटर फ़ोटो 30 दिन</b> व <b>🎙️ वॉइस 45 दिन</b> बाद ऑटो-सफ़ाई (डेटा/किमी/नोट सदा सुरक्षित) — क्लाउड व फ़ोन कभी नहीं भरेगा!</div>'; })() +
+        (function(){ const sh = (VX.cloud.getStorageHealth && VX.cloud.getStorageHealth()) || { textKB: 0, totalPhotos: 0, protectedPhotos: 0, estMB: 0, pctOfFree1GB: 0 }; return '<div style="font-size:0.76rem;margin-bottom:9px;padding:9px 11px;border-radius:10px;background:var(--green-soft);border:1.2px solid var(--green-border);color:var(--green);font-weight:800;line-height:1.5;">🛡️ <b>Zero-Overflow Space Guard (v75.0.0 — 350 MB सीलिंग गारंटी)</b><br>• मुख्य खाता टेक्स्ट: <b>~' + sh.textKB + ' KB</b> • कुल क्रिस्प फ़ोटो: <b>' + sh.totalPhotos + '</b> (सुरक्षित: <b>' + sh.protectedPhotos + '</b>)<br>• अनुमानित क्लाउड स्पेस: <b>~' + sh.estMB + ' MB / 1000 MB मुफ़्त (' + sh.pctOfFree1GB + '%)</b><br>• <b>🏪 हर दुकान की 3 ताज़ा फ़ोटो सदा सुरक्षित</b> • <b>🏍️ मीटर फ़ोटो 30 दिन</b> व <b>🎙️ वॉइस 45 दिन</b> बाद ऑटो-सफ़ाई (डेटा/किमी/नोट सदा सुरक्षित) — क्लाउड व फ़ोन कभी नहीं भरेगा!</div>'; })() +
         '<button class="btn btn-outline btn-sm btn-block" style="margin-bottom:8px;border-color:var(--green);color:var(--green);" onclick="VX.cloud.runAutoCloudDiet(true)">🧹 स्मार्ट स्टोरेज सफाई (खास फ़ोटो सुरक्षित रखकर हल्का करें)</button>' +
         '<div class="vx-grid-3"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.push(false,true)">Full Compact</button></div></div>') +
       '<div class="vy-card"><div style="margin-bottom:10px;"><strong>Rajvardhan Business App ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div></div>' +
@@ -27018,6 +28484,7 @@ VX.app = (function() {
         if ((type === 'Sale' || type === 'Order' || type === 'Sale Return') && !VX.staff.checkFieldGate(type === 'Order' ? 'ऑर्डर दर्ज करना' : (type === 'Sale Return' ? 'सेल्स रिटर्न दर्ज करना' : 'Sale Bill बनाना'))) return;
       }
     }
+    if (VX.intel && VX.intel.resetCrossSellBypass) VX.intel.resetCrossSellBypass();
     const f = VX.db.firm();
     pushView(() => {
       if (existingInv) {
@@ -27107,6 +28574,16 @@ VX.app = (function() {
       if (recentDup && !confirm('⚠️ सावधान! इस दुकान (' + pName + ') का अभी थोड़ी देर पहले ही ' + recentDup.type + ' #' + recentDup.docNo + ' (' + VX.u.inr(recentDup.grandTotal) + ') बन चुका है।\n\nक्या आप सच में एक और नया ' + txnDraft.type + ' बनाना चाहते हैं?')) { unlockTxn(); return; }
     }
     if (c.paidTotal > c.grandTotal && !confirm('प्राप्त राशि (' + VX.u.inr(c.paidTotal) + ') कुल बिल (' + VX.u.inr(c.grandTotal) + ') से अधिक है! क्या अतिरिक्त राशि एडवांस के रूप में सेव करें?')) { unlockTxn(); return; }
+    let _usedCreditApprId = '';
+    if (!editingTxnId && (txnDraft.type === 'Sale' || txnDraft.type === 'Order') && txnDraft.partyId && VX.intel) {
+      if (VX.intel.checkCrossSellBeforeSave(txnDraft.partyId, txnDraft.items || [], mode, txnDraft.docNo)) {
+        unlockTxn(); return;
+      }
+      const newCreditExposure = (txnDraft.creditOrCash === 'Cash') ? 0 : VX.u.r2(Math.max(0, c.grandTotal - c.paidTotal));
+      const cg = VX.intel.checkSalesmanCreditGate(txnDraft.partyId, newCreditExposure, c.grandTotal, txnDraft.type);
+      if (!cg.ok) { unlockTxn(); return; }
+      _usedCreditApprId = cg.usedApprovalId || '';
+    }
     if (VX.staff.isStaffMode() && VX.reopen && VX.reopen.getScopedContext && VX.reopen.getScopedContext()) {
       const scChkT = VX.reopen.getScopedContext();
       const expType = scChkT.actionKey === 'order' ? 'Order' : (scChkT.actionKey === 'sale' ? 'Sale' : '');
@@ -27114,6 +28591,8 @@ VX.app = (function() {
         unlockTxn(); VX.u.toast('🔒 सर ने केवल "' + (scChkT.partyName || 'अनुमत दुकान') + '" पर अनुमत कार्य की ही इजाज़त दी है!', 'err'); return;
       }
     }
+    if (_usedCreditApprId && VX.intel) VX.intel.consumeCreditApproval(_usedCreditApprId);
+    if (VX.intel && VX.intel.resetCrossSellBypass) VX.intel.resetCrossSellBypass();
     const sessSt = VX.staff.getSession();
     const rec = Object.assign({}, txnDraft, c, {
       partyName: pName,
@@ -27208,7 +28687,7 @@ VX.app = (function() {
       else if (mode === 'wa') shareTxn('invoice', savedId);
       else if (savedType === 'Order' && avCur && avCur.partyId && VX.staff.hasPerm('canPaymentIn') && VX.db.getPartyBalance(avCur.partyId) > 0.01) {
         const wNow = VX.staff.getShopVisitWork ? VX.staff.getShopVisitWork(avCur.staffId, avCur) : null;
-        if (!wNow || !(wNow.pays && wNow.pays.length)) {
+        if (!wNow || !(wNow.payIns && wNow.payIns.length)) {
           setTimeout(() => VX.staff.openDuePaymentFirstModal(avCur.id, 'post_order'), 220);
         }
       }
@@ -28296,12 +29775,12 @@ VX.app = (function() {
     if (VX.latePopup && VX.latePopup.checkAndShow) setTimeout(() => VX.latePopup.checkAndShow(), 550);
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => { if (VX.cloud.pollLiveSignals) VX.cloud.pollLiveSignals(); VX.cloud.pull(true); }, 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=74.3.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=75.0.0').catch(() => {});
     if (VX.updater && VX.updater.start) VX.updater.start();
     // Safe post-boot old cache cleanup (NEVER clears cache before app.js boots!)
     try {
-      localStorage.setItem('VX_EXACT_VER', '74.3.0');
-      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('rajvardhan-biz-') && k !== 'rajvardhan-biz-v74.3.0') caches.delete(k); })).catch(() => {});
+      localStorage.setItem('VX_EXACT_VER', '75.0.0');
+      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('rajvardhan-biz-') && k !== 'rajvardhan-biz-v75.0.0') caches.delete(k); })).catch(() => {});
     } catch (e) {}
   }
   window.addEventListener('DOMContentLoaded', boot);
@@ -28437,6 +29916,20 @@ VX.app = (function() {
     tfCloseCustDrop: () => { const d = document.getElementById('tf-cust-drop'); if (d) d.classList.remove('open'); },
     tfSelectCustomer: (pid) => { const p = VX.db.firm().parties.find(x => x.id === pid); if (!p) return; txnDraft.partyId = p.id; txnDraft.partyName = p.name; txnDraft.partyPhone = p.phone || ''; txnDraft.route = p.route || 'General'; render(); },
     tfDelRow: (idx) => { txnDraft.items.splice(idx, 1); if (!txnDraft.items.length && !txnDraft.manualTotal) txnDraft.manualTotal = 0; render(); },
+    openNewItemInPicker: (iid) => { itemPickerEditIdx = -1; selectItemInPicker(iid); },
+    injectOcrPurchase: (data) => {
+      if (!data) return;
+      if (!txnDraft || txnDraft.type !== 'Purchase' || screen !== 'txn_form') openTxnForm('Purchase');
+      const f = VX.db.firm();
+      if (data.supplierName) {
+        txnDraft.partyName = data.supplierName;
+        const mp = (f.parties || []).find(x => (x.name || '').toLowerCase() === data.supplierName.toLowerCase());
+        if (mp) { txnDraft.partyId = mp.id; txnDraft.partyPhone = mp.phone || ''; txnDraft.route = mp.route || 'General'; }
+      }
+      if (data.billNo) txnDraft.docNo = data.billNo;
+      if (data.date) txnDraft.date = data.date;
+      (data.rows || []).forEach(r => txnDraft.items.push(r));
+    },
     openItemPickerModal, selectItemInPicker, setItemDiscMode, bumpItemRate, syncPackToQty, recalcItemModal, commitPickedItem,
     filterItemPicker: (q) => { itemPickerQ = q; const el = document.getElementById('ip-list'); if (el) el.innerHTML = buildItemPickerListHTML(q); },
     editInv: (id) => { const inv = VX.db.firm().invoices.find(x => x.id === id); if (inv) openTxnForm(inv.type, inv.partyId, inv); },
