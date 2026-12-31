@@ -1,28 +1,28 @@
-const CACHE_NAME = 'rajvardhan-biz-v75.0.0';
+const CACHE_NAME = 'rajvardhan-biz-v75.0.2';
 const CORE = [
   './',
   './index.html',
-  './styles.css?v=75.0.0',
-  './app.js?v=75.0.0',
-  './manifest.json?v=75.0.0',
-  './icon.svg?v=75.0.0',
-  './icon-192.png?v=75.0.0',
-  './icon-512.png?v=75.0.0'
+  './styles.css?v=75.0.2',
+  './app.js?v=75.0.2',
+  './manifest.json?v=75.0.2',
+  './icon.svg?v=75.0.2',
+  './icon-192.png?v=75.0.2',
+  './icon-512.png?v=75.0.2'
 ];
 
 // ATOMIC INSTALL: Only activate new version if ALL critical core assets return HTTP 200 OK!
-// If GitHub Pages is mid-upload, old SW stays active seamlessly with 0 errors for salesman!
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const critical = ['./index.html', './styles.css?v=75.0.0', './app.js?v=75.0.0', './manifest.json?v=75.0.0'];
+    const critical = ['./index.html', './styles.css?v=75.0.2', './app.js?v=75.0.2', './manifest.json?v=75.0.2'];
     for (const url of critical) {
       const resp = await fetch(url, { cache: 'no-store' });
       if (!resp || resp.status !== 200) throw new Error('Incomplete deploy: ' + url);
-      await cache.put(url, resp.clone());
-      // Also cache bare pathname copy so version-fallback ALWAYS succeeds!
+      const cp1 = resp.clone();
       const bare = url.split('?')[0];
-      if (bare !== url) await cache.put(bare, resp.clone());
+      const cp2 = bare !== url ? resp.clone() : null;
+      await cache.put(url, cp1);
+      if (cp2) await cache.put(bare, cp2);
     }
     await Promise.allSettled(CORE.filter(u => !critical.includes(u)).map(async (u) => {
       try {
@@ -46,7 +46,6 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
-  // Let live update-check ping go straight to network without caching stale manifest
   if (url.searchParams.has('chk')) return;
 
   e.respondWith((async () => {
@@ -54,13 +53,13 @@ self.addEventListener('fetch', (e) => {
       const resp = await fetch(e.request, { cache: 'no-cache' });
       if (resp && resp.status === 200) {
         const cp = resp.clone();
+        const cpBare = url.search ? resp.clone() : null;
         caches.open(CACHE_NAME).then((c) => {
-          c.put(e.request, cp);
-          if (url.search) c.put(url.pathname, resp.clone()).catch(() => {});
+          c.put(e.request, cp).catch(() => {});
+          if (cpBare) c.put(url.pathname, cpBare).catch(() => {});
         }).catch(() => {});
         return resp;
       }
-      // Mid-deploy 404/503 -> serve safe cached copy seamlessly!
       const cached = await caches.match(e.request) || await caches.match(url.pathname);
       if (cached) return cached;
       return resp;
