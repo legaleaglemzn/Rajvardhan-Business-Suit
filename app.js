@@ -3063,7 +3063,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '79.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '80.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -3287,10 +3287,31 @@ VX.db = (function() {
     return state;
   }
 
-  let _lastLsStr = '', _saveCoalesceTmr = null, _dbRevEpoch = 1;
+  let _lastLsStr = '', _saveCoalesceTmr = null, _dbRevEpoch = 1, _demoRealStateBackup = null;
+  function enterDemoSnapshot() {
+    if (_demoRealStateBackup) return true;
+    flushSaveLocalNow();
+    if (!state) return false;
+    _demoRealStateBackup = state;
+    state = JSON.parse(JSON.stringify(_demoRealStateBackup));
+    _dbRevEpoch++; _balMap = null;
+    if (VX.ent && VX.ent.invalidateCostCache) VX.ent.invalidateCostCache();
+    return true;
+  }
+  function exitDemoSnapshot() {
+    if (_saveCoalesceTmr) { clearTimeout(_saveCoalesceTmr); _saveCoalesceTmr = null; }
+    if (_demoRealStateBackup) {
+      state = _demoRealStateBackup;
+      _demoRealStateBackup = null;
+    }
+    _dbRevEpoch++; _balMap = null;
+    if (VX.ent && VX.ent.invalidateCostCache) VX.ent.invalidateCostCache();
+    return true;
+  }
   function flushSaveLocalNow() {
     if (_saveCoalesceTmr) { clearTimeout(_saveCoalesceTmr); _saveCoalesceTmr = null; }
     if (!state) return;
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) return;
     if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return;
     try {
       const lean = dehydrateObjForLS(state, true);
@@ -3323,6 +3344,7 @@ VX.db = (function() {
   } catch (e) {}
   function saveLocal(immediate) {
     if (!state) return;
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) { _dbRevEpoch++; state._savedAt = Date.now(); if (VX.demo.noteMutation) VX.demo.noteMutation(); return; }
     if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return;
     _dbRevEpoch++;
     if (immediate) { flushSaveLocalNow(); return; }
@@ -3331,6 +3353,7 @@ VX.db = (function() {
   }
   function save(syncCloud) {
     if (!state) return;
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) { state._savedAt = Date.now(); _dbRevEpoch++; if (VX.demo.noteMutation) VX.demo.noteMutation(); return; }
     if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return;
     state._savedAt = Date.now();
     _dbRevEpoch++;
@@ -3684,7 +3707,7 @@ VX.db = (function() {
       } catch (e) { res(0); }
     });
   }
-  return { get state() { return state; }, init, reloadFromDisk, save, saveLocal, mediaPut, mediaGet, pruneOrphanMedia, mediaIdOf, idbPut, idbGet, rehydrateObjFromIDB, firm, emptyFirm, getPartyBalance, getCashBreakdown, getCashInHand, getItemValue, getStockValue, getLowStockItems, getItemLedger, adjustBank, adjustPrimaryBank, adjustBankForInvoice, adjustStockForInvoice, addDeletedId, removeDeletedId, purgeExpiredTrash60, moveToTrash, restoreTrash, deleteTrashPermanent, fyPrefixForDate, activeFyPrefix, nextDocNo, nextPayNo, replaceFullState, markTodayBackupDone, downloadBackup };
+  return { get state() { return state; }, init, reloadFromDisk, enterDemoSnapshot, exitDemoSnapshot, save, saveLocal, mediaPut, mediaGet, pruneOrphanMedia, mediaIdOf, idbPut, idbGet, rehydrateObjFromIDB, firm, emptyFirm, getPartyBalance, getCashBreakdown, getCashInHand, getItemValue, getStockValue, getLowStockItems, getItemLedger, adjustBank, adjustPrimaryBank, adjustBankForInvoice, adjustStockForInvoice, addDeletedId, removeDeletedId, purgeExpiredTrash60, moveToTrash, restoreTrash, deleteTrashPermanent, fyPrefixForDate, activeFyPrefix, nextDocNo, nextPayNo, replaceFullState, markTodayBackupDone, downloadBackup };
 })();
 
 /* ==================== 4. DIRECT VYAPAR (.vyb/.vyp SQLite) + .vxbackup IMPORTER ==================== */
@@ -4006,6 +4029,7 @@ VX.cloud = (function() {
   }
 
   function queueMediaUpload(rawData) {
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) return '';
     if (!isRawMediaStr(rawData)) return '';
     const mid = mediaIdOf(rawData);
     mediaMemCache[mid] = rawData;
@@ -5198,6 +5222,7 @@ VX.cloud = (function() {
   }
 
   async function push(silent, forceFull) {
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) { if (!silent) VX.u.toast('🎬 डेमो मोड सक्रिय: असली क्लाउड 100% सुरक्षित व अछूता है ✓', 'ok'); return; }
     if (!ready()) return;
     if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) { if (!silent) VX.u.toast('🧪 Test Mode (Abc): क्लाउड अपलोड बंद है — असली डेटा 100% सुरक्षित है।', 'warn'); return; }
     if (VX.ops && (VX.ops.isWipedLocked() || VX.ops.isSupervisorMode())) return;
@@ -5389,6 +5414,7 @@ VX.cloud = (function() {
 
   function pausePull(ms) { pullPausedUntil = Math.max(pullPausedUntil, Date.now() + (ms || 10000)); }
   async function pull(silent) {
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) { if (!silent) VX.u.toast('🎬 डेमो मोड सक्रिय: असली क्लाउड अलग व सुरक्षित है ✓', 'ok'); return; }
     if (!ready() || !navigator.onLine) return;
     if (silent && VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return;
     if (silent && Date.now() < pullPausedUntil) return;
@@ -5512,7 +5538,7 @@ VX.cloud = (function() {
       VX.u.toast('✅ Firebase कनेक्शन 100% सफल!', 'ok');
     } catch (e) { VX.u.toast(e.message, 'err'); }
   }
-  function schedulePush() { if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return; clearTimeout(timer); timer = setTimeout(() => push(true), 2200); }
+  function schedulePush() { if (VX.demo && VX.demo.isActive && VX.demo.isActive()) return; if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return; clearTimeout(timer); timer = setTimeout(() => push(true), 2200); }
   function startDaily6PM() {
     loadCursors();
     if (VX.db && VX.db.firm) seedPushedRecordSigs(VX.db.firm());
@@ -5680,6 +5706,7 @@ VX.cloud = (function() {
   }
 
   async function pushDistributorSettlement(settlementObj, updatedPayments, actEntry) {
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) return true;
     if (!ready() || !navigator.onLine || !settlementObj || !settlementObj.id) return false;
     const nowTs = Date.now();
     try {
@@ -5708,6 +5735,7 @@ VX.cloud = (function() {
     } catch (e) { return false; }
   }
   async function pushLiveLoc(staffId, payload) {
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) return;
     if (!ready() || !navigator.onLine || !staffId || !payload) return;
     if (VX.staff && VX.staff.isTestMode && VX.staff.isTestMode()) return;
     try {
@@ -5718,6 +5746,7 @@ VX.cloud = (function() {
     } catch (e) {}
   }
   async function pullLiveLocNow() {
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) return null;
     if (!ready() || !navigator.onLine) return null;
     try {
       const r = await fetch(base() + '/rba11/' + key() + '/liveLoc.json');
@@ -5731,6 +5760,7 @@ VX.cloud = (function() {
   let liveSignalTimer = null, _lastLivePermAppliedAt = 0, _livePollBusy = false;
 
   async function pushLiveRequest(req, kind) {
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) return true;
     if (!req || !req.id || !ready() || !navigator.onLine) return false;
     const col = (kind === 'change') ? 'staffChangeRequests' : 'staffAccessRequests';
     const nowTs = Date.now();
@@ -5752,6 +5782,7 @@ VX.cloud = (function() {
   }
 
   async function resolveLiveRequest(reqId, status, extra) {
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) return true;
     if (!reqId || !ready() || !navigator.onLine) return false;
     const nowTs = Date.now();
     try {
@@ -5764,6 +5795,7 @@ VX.cloud = (function() {
   }
 
   async function pushStaffLivePerm(staffId, remoteMsg) {
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) return true;
     if (!ready() || !navigator.onLine || !VX.db || !VX.db.firm) return false;
     const f = VX.db.firm(), td = VX.u.todayISO(), nowTs = Date.now();
     const targets = staffId ? (f.staff || []).filter(s => s && s.id === staffId) : (f.staff || []).filter(s => s && s.id);
@@ -5963,6 +5995,7 @@ VX.cloud = (function() {
   }
 
   async function pollLiveSignals() {
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) return;
     if (_livePollBusy || !ready() || !navigator.onLine || document.visibilityState !== 'visible') return;
     _livePollBusy = true;
     try {
@@ -6028,7 +6061,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=79.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=80.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -6073,7 +6106,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v79.0.0';
+  const VERSION = 'v80.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -7072,8 +7105,14 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function isSupervisorMode() { return supervisorMode; }
-  function enterSupervisorPreview() { if (VX.staff.isStaffMode()) { VX.u.toast('केवल सर के लिए।', 'err'); return; } supervisorMode = true; supPreview = true; VX.app.render(); }
+  function setDemoSupervisor(onFlag) { supervisorMode = Boolean(onFlag); supPreview = Boolean(onFlag); }
+  function enterSupervisorPreview() {
+    if (VX.demo && VX.demo.startDistributorDemo) { VX.demo.startDistributorDemo(); return; }
+    if (VX.staff.isStaffMode()) { VX.u.toast('केवल सर के लिए।', 'err'); return; }
+    supervisorMode = true; supPreview = true; VX.app.render();
+  }
   function exitSupervisorMode() {
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) { VX.demo.switchRole('owner'); return; }
     if (supPreview) { supervisorMode = false; supPreview = false; VX.app.render(); return; }
     if (!confirm('क्या आप डिस्ट्रीब्यूटर पोर्टल से बाहर निकलकर सर (Owner) ऐप पर जाना चाहते हैं?')) return;
     localStorage.removeItem('RBA_SUPERVISOR_DEVICE');
@@ -7167,7 +7206,7 @@ VX.ops = (function() {
   }
   function renderSupervisorScreen() {
     const f = VX.db.firm(), td = VX.u.todayISO(), now = new Date(), hr = now.getHours();
-    const codeReady = hr >= 8, todayCode = VX.staff.getDailyOfficeCode(td);
+    const codeReady = hr >= 8 || Boolean(VX.demo && VX.demo.isActive && VX.demo.isActive()), todayCode = VX.staff.getDailyOfficeCode(td);
     const todaySales = VX.u.r2((f.invoices || []).filter(i => (i.type === 'Sale' || (i.type === 'Order' && i.orderStatus === 'Supplied')) && i.date === td).reduce((s, i) => s + VX.u.pos(i.grandTotal), 0));
     const cashGalla = VX.db.getCashInHand(), staffList = f.staff || [];
     const poCnt = (f.invoices || []).filter(i => i.type === 'Order' && i.orderStatus !== 'Supplied').length;
@@ -7216,7 +7255,7 @@ VX.ops = (function() {
     return '<div class="sup-wrap">' +
       '<div class="v78-sup-hdr">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-          '<div class="sup-crest"><img src="./icon-192.png?v=79.0.0" alt=""></div>' +
+          '<div class="sup-crest"><img src="./icon-192.png?v=80.0.0" alt=""></div>' +
           '<div style="min-width:0;"><div style="font-size:1.08rem;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + grtSup + ', डिस्ट्रीब्यूटर सर</div><div style="font-size:0.73rem;opacity:0.90;display:flex;align-items:center;gap:5px;"><span class="vx-live-dot" style="width:7px!important;height:7px!important;"></span> ' + VX.u.esc(f.name) + ' • ' + VX.u.fmtDateDash(td) + (wkSup ? (' (' + wkSup + ')') : '') + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:5px;flex-shrink:0;align-items:center;">' +
@@ -7301,7 +7340,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=79.0.0', badge: './icon-192.png?v=79.0.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=80.0.0', badge: './icon-192.png?v=80.0.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -7801,7 +7840,7 @@ VX.ops = (function() {
   }
 
   return {
-    DAYS_HI, checkSupervisorUrl, isSupervisorMode, isSupervisorPreview: () => Boolean(supPreview), enterSupervisorPreview, exitSupervisorMode, copyCloudCredentialsFromDistributor, buildSupervisorLink, shortenUrlLive, shareSupervisorLinkToFather, openDistributorLinkModal, renderSupervisorScreen,
+    DAYS_HI, checkSupervisorUrl, isSupervisorMode, isSupervisorPreview: () => Boolean(supPreview), setDemoSupervisor, enterSupervisorPreview, exitSupervisorMode, copyCloudCredentialsFromDistributor, buildSupervisorLink, shortenUrlLive, shareSupervisorLinkToFather, openDistributorLinkModal, renderSupervisorScreen,
     isBackupFrozen, isTodayBackupDone, renderBackupReminderBanner, snoozeBackup10, snoozeBackup30: snoozeBackup10, playBackupAlarm, sendBrowserNotif, requestNotifPermission, renderBackupFreezeScreen,
     getActiveGstReminders, renderGstReminderBanners, markGstFiled, startReminderScheduler,
     archiveOldMedia, revokeStaffId, unrevokeStaffId, checkAndExecuteRemoteWipe, clearWipedFlagForNewLink, isWipedLocked, renderWipedScreen,
@@ -10219,7 +10258,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=79.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=80.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:10px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें ' + VX.help.btn('st_req_after7') + '</div>' +
@@ -10306,8 +10345,32 @@ VX.staff = (function() {
     VX.u.closeModal(); VX.app.goRoot('home');
   }
 
+  function enterDemoStaffSession(sid) {
+    const st = (VX.db.firm().staff || []).find(x => x && x.id === sid);
+    if (!st) return false;
+    stopDutyGeoTracker();
+    session = { role: 'staff', staffId: st.id, staffName: st.name, previewing: true };
+    fgStartTs = Date.now(); subTab = 'duty'; dutyPage = 'auto';
+    checkinPartyId = ''; insideLedgerOpen = false;
+    return true;
+  }
+  function setSessionSilentOwner() {
+    stopDutyGeoTracker();
+    session = { role: 'owner', staffId: '', staffName: 'Owner', previewing: false };
+    subTab = 'today_report'; dutyPage = 'auto';
+    checkinPartyId = ''; insideLedgerOpen = false;
+  }
+  function clearDemoTempState() {
+    stopDutyGeoTracker();
+    try { stopVoiceRec(); } catch (e) {}
+    clearVisitDraft();
+    removeOwnerRequestOverlay();
+    pendingVisitPhoto = ''; pendingVisitLoc = null; visitLocClicked = false;
+    activeVisitId = ''; checkinPartyId = ''; insideLedgerOpen = false; insideLedgerQ = '';
+  }
   function previewAsStaff(sid) {
     if (isDeviceStaffBound()) { VX.u.toast('केवल सर के लिए।', 'err'); return; }
+    if (VX.demo && VX.demo.startStaffDemo) { VX.demo.startStaffDemo(sid); return; }
     const st = (VX.db.firm().staff || []).find(x => x.id === sid); if (!st) return;
     session = { role: 'staff', staffId: st.id, staffName: st.name, previewing: true };
     fgStartTs = Date.now(); subTab = 'duty';
@@ -10315,6 +10378,10 @@ VX.staff = (function() {
     VX.app.goRoot('staff');
   }
   function exitStaffPreview() {
+    if (session.previewing && VX.demo && VX.demo.isActive && VX.demo.isActive()) {
+      VX.demo.switchRole('owner');
+      return;
+    }
     if (!session.previewing && isStaffMode()) {
       if (!confirm('क्या आप सच में Staff मोड से लॉगआउट करना चाहते हैं?')) return;
       logActivity('LOGOUT', 'लॉगआउट किया', '', fgStartTs ? (Date.now() - fgStartTs) : 0);
@@ -18028,7 +18095,7 @@ VX.staff = (function() {
       '</div>' +
       '<main class="vy-content">' +
         '<div class="staff-hero">' +
-          '<div style="margin-bottom:9px;"><div style="font-weight:900;font-size:1.06rem;margin-bottom:8px;">' + VX.lang.t('Salesmen, Permissions & Payroll') + ' ' + VX.help.btn('staff_hub', 'hb-dark') + '</div>' + (function(){ const dc = (VX.reopen && VX.reopen.countOwnerDirectives) ? VX.reopen.countOwnerDirectives() : { totalOpen: 0 }; return '<div class="vx-grid-2" style="gap:7px;"><button class="btn btn-xs" style="background:rgba(255,255,255,0.88);color:var(--blue-deep);border:1px solid var(--blue-border);font-weight:900;" onclick="VX.reopen.openOwnerDirectivesCenter(\'ACTIVE\')">📋 निर्देश केंद्र (' + dc.totalOpen + ')</button><button class="btn btn-xs" style="background:rgba(255,255,255,0.88);color:var(--text);border:1px solid var(--border-strong);font-weight:900;" onclick="VX.staff.openMasterControlModal()">🎛️ मास्टर कंट्रोल</button><button class="btn btn-xs" style="background:rgba(255,255,255,0.88);color:var(--text);border:1px solid var(--border-strong);font-weight:900;" onclick="VX.staff.openOfficeLockModal()">🔐 कोड: ' + getDailyOfficeCode(VX.u.todayISO()) + '</button><button class="btn btn-xs" style="background:linear-gradient(135deg,#059669,#0d9488);color:#fff;font-weight:900;" onclick="VX.ops.openDistributorLinkModal()">🏢 डिस्ट्रीब्यूटर</button></div>'; })() + '</div>' +
+          '<div style="margin-bottom:9px;"><div style="font-weight:900;font-size:1.06rem;margin-bottom:8px;">' + VX.lang.t('Salesmen, Permissions & Payroll') + ' ' + VX.help.btn('staff_hub', 'hb-dark') + '</div>' + (function(){ const dc = (VX.reopen && VX.reopen.countOwnerDirectives) ? VX.reopen.countOwnerDirectives() : { totalOpen: 0 }; return '<div class="vx-grid-2" style="gap:7px;"><button class="btn btn-xs" style="background:rgba(255,255,255,0.88);color:var(--blue-deep);border:1px solid var(--blue-border);font-weight:900;" onclick="VX.reopen.openOwnerDirectivesCenter(\'ACTIVE\')">📋 निर्देश केंद्र (' + dc.totalOpen + ')</button><button class="btn btn-xs" style="background:rgba(255,255,255,0.88);color:var(--text);border:1px solid var(--border-strong);font-weight:900;" onclick="VX.staff.openMasterControlModal()">🎛️ मास्टर कंट्रोल</button><button class="btn btn-xs" style="background:rgba(255,255,255,0.88);color:var(--text);border:1px solid var(--border-strong);font-weight:900;" onclick="VX.staff.openOfficeLockModal()">🔐 कोड: ' + getDailyOfficeCode(VX.u.todayISO()) + '</button><button class="btn btn-xs" style="background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff;font-weight:900;" onclick="VX.demo.openStudioModal()">🎬 24×7 डेमो स्टूडियो</button></div>'; })() + '</div>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;">' +
             '<div class="vx-3d-well" style="cursor:pointer;" onclick="VX.staff.setTab(\'team\')"><div style="font-size:0.74rem;opacity:0.9;">सक्रिय स्टाफ</div><div class="num" style="font-weight:900;font-size:1.08rem;">' + staffList.filter(x => x.active !== false).length + ' ›</div></div>' +
             '<div class="vx-3d-well" style="cursor:pointer;" onclick="VX.staff.setTab(\'verify\')"><div style="font-size:0.74rem;opacity:0.9;">वेरीफाई / रिक्वेस्ट</div><div class="num" style="font-weight:900;font-size:1.08rem;">' + pendingVer.length + ' / ' + pendingReqs.length + ' ›</div></div>' +
@@ -18044,7 +18111,7 @@ VX.staff = (function() {
   return { isTestSalesman, isTestMode, resetTestSandbox, setDutyKmLive, toggleInsideLedger, computeRecoveryCommission, openItemCommissionModal, filterItemCommList, setItemCommRate, openStaffQrFullscreen, goBeatShopList, openAddNewBeatShopModal, saveNewBeatShopAndCheckIn, enterShopFlow, openShopCheckInScreen, renderShopCheckInScreen, focusCheckInPhone, onStep2PhoneInput, setBeatShopQ, setBeatShopFilter, setInsideLedgerQ, getDutyPage: () => dutyPage, setDutyPageSilent: (p) => { dutyPage = p || 'auto'; }, setDutyPage, goEveningClose, openActivityLogItem, openPostCheckoutGuideModal, getShopVisitWork,
     DEFAULT_PERMS, ROLE_PRESETS, PERM_LABELS, roundKmExact, daysInMonth, dayColorClass, getSession, isDeviceStaffBound, forceLockSession, isStaffMode, currentStaff, hasPerm, getActiveVisit, checkFieldGate,
     recalcDutyLog, logActivity, recordLocationPing, captureLocationResilient, getBestLivePosition, computeDailyRideSummary, processRideSample, closeOpenRideLog, analyzeSalesmanBehaviour, renderBehaviourIntelligenceCard, renderMissedBeatShopsBlock, setMissedBeatFilter, openEveningShopCleanupModal, emitLiveLocBeacon, setLiveLocMap, startMapPinTag, cancelMapPinTag, saveShopMapPin, focusLiveSalesmanOnMap, fitAllShopsOnMap, refreshLiveMapOnly, setMapLayer, isMapFullscreen, toggleMapFullscreen, zoomToExactShop, mountShopMiniMap, openStatDrill, openBikeDrill, openMyDayDrill, openWindowForensicsModal, openPairBehaviourModal, openShopBehaviourDossier, openBehaviourDrill, buildClearDayTimeline, renderClearDayStoryPanel, openBreaksAuditModal, batPillHTML, getDayBatterySummary, renderBatteryAuditBar, openBatteryTrailModal, toggleStatsTechLogs, openVisitDetailForStaff, openPayrollDrill,
-    checkUrlStaffBoot, restoreStaffSession, enforceNightLogout, requestAfterHoursAccess, grantTempLoginMinutes, revokeTempLogin, checkAndShowOwnerRequestOverlay, actOwnerRequestOverlay, setReqOverlayMin, ensureAfterHoursUnlockForStaff, saveDailyShiftOverride, deleteDailyShiftOverride, openMasterControlModal, saveMasterCoreRules, applyIncomingRemoteNav, openRemoteControlModal, rcToggleBeat, rcClearAllBeats, remoteRescueDuty, remoteResetDutyCompletely, remoteCreateOpenDuty, remoteSaveBeats, remoteSaveDutyEdits, remoteVisitAct, remoteRevertOrder, remoteDeleteTxn, getDutyDurationDetail, isStaffLockedOut, startLiveClockTick, fmtClockLive, fmtSecHindi, renderJourneyTimerCard, renderSalesmanMissionCard, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA, getStaffUrl: (sid) => { const st = (VX.db.firm().staff || []).find(x => x.id === sid); return st ? buildStaffInstallLink(st) : ''; },
+    checkUrlStaffBoot, restoreStaffSession, enforceNightLogout, requestAfterHoursAccess, grantTempLoginMinutes, revokeTempLogin, checkAndShowOwnerRequestOverlay, actOwnerRequestOverlay, setReqOverlayMin, ensureAfterHoursUnlockForStaff, saveDailyShiftOverride, deleteDailyShiftOverride, openMasterControlModal, saveMasterCoreRules, applyIncomingRemoteNav, openRemoteControlModal, rcToggleBeat, rcClearAllBeats, remoteRescueDuty, remoteResetDutyCompletely, remoteCreateOpenDuty, remoteSaveBeats, remoteSaveDutyEdits, remoteVisitAct, remoteRevertOrder, remoteDeleteTxn, getDutyDurationDetail, isStaffLockedOut, startLiveClockTick, fmtClockLive, fmtSecHindi, renderJourneyTimerCard, renderSalesmanMissionCard, renderStaffLoginScreen, loginWithPin, switchToOwnerPrompt, verifyOwnerSwitch, enterDemoStaffSession, setSessionSilentOwner, clearDemoTempState, stopDutyGeoTracker, removeOwnerRequestOverlay, previewAsStaff, exitStaffPreview, shareStaffLink, sendStaffLinkWA, getStaffUrl: (sid) => { const st = (VX.db.firm().staff || []).find(x => x.id === sid); return st ? buildStaffInstallLink(st) : ''; },
     applyRolePreset, getDailyOfficeCode, openOfficeLockModal, saveOfficeCfg, saveOfficeGpsNow, shareCodeToFatherWA, printMonthlyOfficeCodes, openStartDutyModal, setStartSelfie, confirmStartDuty, recalcOwnerVerifyKm, refreshVisitPhoneBox, openStaffModal, saveStaffModal, openGiveAdvanceModal, saveGiveAdvance, toggleStaffActive, deleteStaff, getOrphanStaffCount, cleanOrphanStaffData, deleteVisit, deleteDutyLog, deleteSchedule, deleteActivityLog, clearDayActivityLogs, dismissAlert, clearAllDayAlerts, buildStaffAlertsList, buildDayRouteEvents, weekdayHindi, yesterdayISO, fmtDur,
     getTodayDutyLog, startDuty, endDuty, toggleRouteVisit, clearTodayBeats, setDutyField, snapMeterPhoto, uploadMeterPhoto, deleteMeterPhoto, deleteVisitPhoto, openPhoto, freezeStartMeter, freezeDutyLog, getBeatVisitStats, openRemainingBeatShopsModal,
     openChangeRequestModal, submitChangeRequest, ownerActChangeReq,
@@ -25947,7 +26014,7 @@ VX.summaryImg = (function() {
 
 /* ==================== 11. ZERO-LOOP SAFE GITHUB AUTO-UPDATER (`VX.updater` — v75.0.0) ==================== */
 VX.updater = (function() {
-  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '79.0.0';
+  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '80.0.0';
   let pendingNewVer = '', checking = false, started = false;
 
   function isStrictlyNewer(rem, cur) {
@@ -27400,6 +27467,226 @@ VX.intel = (function() {
 })();
 
 
+
+/* ==================== 12B. 24x7 LIVE DEMO & TRAINING STUDIO + 1-CLICK DEMO VANISH (`VX.demo` — v80.0.0) ==================== */
+VX.demo = (function() {
+  let _active = false;
+  let _role = 'owner'; // 'staff' | 'distributor' | 'owner'
+  let _staffId = '';
+  let _staffName = '';
+  let _mutations = 0;
+  let _startedAt = 0;
+
+  function isActive() { return _active; }
+  function getRole() { return _role; }
+  function noteMutation() { if (_active) _mutations++; }
+
+  function canUseDemo() {
+    if (VX.staff && VX.staff.isDeviceStaffBound && VX.staff.isDeviceStaffBound()) return false;
+    if (VX.ops && VX.ops.isSupervisorMode && VX.ops.isSupervisorMode() && !(VX.ops.isSupervisorPreview && VX.ops.isSupervisorPreview())) return false;
+    return true;
+  }
+
+  function ensureDemoStarted() {
+    if (!canUseDemo()) { VX.u.toast('🔒 24×7 डेमो स्टूडियो केवल मालिक (Owner) के फ़ोन पर उपलब्ध है!', 'err'); return false; }
+    if (_active) return true;
+    if (!VX.db || !VX.db.enterDemoSnapshot || !VX.db.enterDemoSnapshot()) return false;
+    _active = true;
+    _mutations = 0;
+    _startedAt = Date.now();
+    return true;
+  }
+
+  function pickOrCreateDemoStaff(staffIdOpt) {
+    const f = VX.db.firm();
+    f.staff = f.staff || [];
+    let st = staffIdOpt ? f.staff.find(x => x && x.id === staffIdOpt) : null;
+    if (!st && _staffId) st = f.staff.find(x => x && x.id === _staffId);
+    if (!st) st = f.staff.find(x => x && x.active !== false) || f.staff[0] || null;
+    if (!st) {
+      st = {
+        id: 'demo_st_1', name: 'डेमो सेल्समैन', role: 'Field Salesman',
+        phone: '9999900001', pin: '1111', active: true, baseSalary: 12000, petrolRate: 2,
+        joinDate: VX.u.todayISO(), allowedRoutes: [], perms: Object.assign({}, (VX.staff && VX.staff.DEFAULT_PERMS) || {})
+      };
+      f.staff.push(st);
+    }
+    return st;
+  }
+
+  function startDistributorDemo() {
+    if (!ensureDemoStarted()) return;
+    _role = 'distributor';
+    if (VX.staff && VX.staff.setSessionSilentOwner) VX.staff.setSessionSilentOwner();
+    if (VX.ops && VX.ops.setDemoSupervisor) VX.ops.setDemoSupervisor(true);
+    if (VX.u.isModalOpen()) VX.u.closeModal();
+    VX.u.toast('🎬 डिस्ट्रीब्यूटर (पिताजी) 24×7 लाइव डेमो चालू! सब कुछ असली जैसा करें — ऊपर "✨ डेमो वैनिश" से 1 क्लिक में मिट जाएगा ✓', 'ok');
+    if (VX.app) VX.app.render();
+    window.scrollTo(0, 0);
+  }
+
+  function startStaffDemo(staffId) {
+    if (!ensureDemoStarted()) return;
+    const st = pickOrCreateDemoStaff(staffId);
+    if (!st) return;
+    _role = 'staff';
+    _staffId = st.id;
+    _staffName = st.name || 'सेल्समैन';
+    if (VX.ops && VX.ops.setDemoSupervisor) VX.ops.setDemoSupervisor(false);
+    if (VX.staff && VX.staff.enterDemoStaffSession) VX.staff.enterDemoStaffSession(st.id);
+    if (VX.u.isModalOpen()) VX.u.closeModal();
+    VX.u.toast('🎬 सेल्समैन "' + _staffName + '" का 24×7 डेमो चालू! काम करें, फिर "👑 मालिक व्यू" में रिफ़्लेक्शन देखें ✓', 'ok');
+    if (VX.app) VX.app.replaceToRoot('staff');
+    window.scrollTo(0, 0);
+  }
+
+  function switchRole(targetRole, staffIdOpt) {
+    if (!canUseDemo()) return;
+    if (targetRole === 'distributor') { startDistributorDemo(); return; }
+    if (targetRole === 'staff') {
+      if (staffIdOpt) { startStaffDemo(staffIdOpt); return; }
+      const f = VX.db.firm();
+      const activeStaff = (f && f.staff || []).filter(x => x && x.active !== false);
+      if (_active && _role === 'staff' && activeStaff.length > 1) {
+        openStaffPickerInDemo();
+        return;
+      }
+      if (!_staffId && activeStaff.length > 1) {
+        openStaffPickerInDemo();
+        return;
+      }
+      startStaffDemo(_staffId || '');
+      return;
+    }
+    if (!ensureDemoStarted()) return;
+    const prevRole = _role;
+    _role = 'owner';
+    if (VX.ops && VX.ops.setDemoSupervisor) VX.ops.setDemoSupervisor(false);
+    if (VX.staff && VX.staff.setSessionSilentOwner) VX.staff.setSessionSilentOwner();
+    if (VX.u.isModalOpen()) VX.u.closeModal();
+    const targetScreen = (prevRole === 'staff') ? 'staff_report' : 'home';
+    VX.u.toast('👑 मालिक व्यू (डेमो रिफ़्लेक्शन) — डेमो में किया गया हर काम यहाँ लाइव दिख रहा है! टेस्ट के बाद "✨ डेमो वैनिश" दबाएँ।', 'ok');
+    if (VX.app) VX.app.replaceToRoot(targetScreen);
+    setTimeout(() => {
+      if (_active && _role === 'owner' && VX.staff && VX.staff.checkAndShowOwnerRequestOverlay) {
+        VX.staff.checkAndShowOwnerRequestOverlay();
+      }
+    }, 240);
+  }
+
+  function openStaffPickerInDemo() {
+    if (!canUseDemo()) return;
+    const f = VX.db.firm(), list = f.staff || [];
+    if (!list.length) { startStaffDemo(''); return; }
+    VX.u.modal('👤 किस सेल्समैन का 24×7 डेमो खोलें?',
+      '<div class="v80-staff-list">' + list.map(st =>
+        '<div class="v80-staff-row" onclick="VX.demo.startStaffDemo(\'' + st.id + '\')">' +
+          '<div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">' +
+            '<div class="v80-st-av">' + VX.u.esc((st.name || 'S').slice(0, 1).toUpperCase()) + '</div>' +
+            '<div style="min-width:0;"><div style="font-weight:950;font-size:0.90rem;">' + VX.u.esc(st.name) + (_staffId === st.id ? ' <span class="status-pill st-verified" style="font-size:0.62rem;">सक्रिय</span>' : '') + '</div><div class="text-muted" style="font-size:0.72rem;">' + VX.u.esc(st.role || 'Field Salesman') + ' • PIN: ' + VX.u.esc(st.pin || '1111') + '</div></div>' +
+          '</div>' +
+          '<button type="button" class="v80-st-go">खोलें ›</button>' +
+        '</div>'
+      ).join('') + '</div>',
+      '<button type="button" class="btn btn-outline btn-sm btn-block" onclick="VX.u.closeModal()">बंद करें</button>', true);
+  }
+
+  function vanish() {
+    if (!_active) { VX.u.toast('कोई डेमो सक्रिय नहीं है — आप पहले से असली मोड में हैं ✓', 'ok'); return; }
+    if (VX.cam && VX.cam.isOpen && VX.cam.isOpen()) VX.cam.close();
+    if (VX.u.isModalOpen()) VX.u.closeModal();
+    if (VX.u.isPreviewOpen()) VX.u.closePreview();
+    if (VX.staff && VX.staff.clearDemoTempState) VX.staff.clearDemoTempState();
+    if (VX.ops && VX.ops.setDemoSupervisor) VX.ops.setDemoSupervisor(false);
+    if (VX.staff && VX.staff.setSessionSilentOwner) VX.staff.setSessionSilentOwner();
+    _active = false;
+    _role = 'owner';
+    _staffId = '';
+    _staffName = '';
+    _mutations = 0;
+    _startedAt = 0;
+    if (VX.db && VX.db.exitDemoSnapshot) VX.db.exitDemoSnapshot();
+    try { sessionStorage.removeItem('RBA_VIEW_STATE'); } catch (e) {}
+    if (VX.app) VX.app.replaceToRoot('home');
+    VX.u.toast('✨ डेमो वैनिश सफल! डेमो का सारा काम सेल्समैन, डिस्ट्रीब्यूटर व आपके पोर्टल से 100% मिट गया — असली डेटा सुरक्षित ✓', 'ok');
+  }
+
+  function renderFloatingBar() {
+    if (!_active) return '';
+    const f = VX.db && VX.db.firm ? VX.db.firm() : null;
+    const staffCnt = (f && f.staff) ? f.staff.length : 0;
+    const roleLbl = _role === 'distributor'
+      ? '🏢 डिस्ट्रीब्यूटर डेमो'
+      : (_role === 'staff' ? ('👤 ' + (_staffName || 'सेल्समैन') + ' डेमो') : '👑 मालिक रिफ़्लेक्शन');
+    return '<div id="vx-demo-bar">' +
+      '<div class="v80-db-top">' +
+        '<div class="v80-db-id">' +
+          '<span class="v80-db-dot"></span>' +
+          '<span class="v80-db-title">🎬 ' + VX.u.esc(roleLbl) + '</span>' +
+          '<span class="v80-db-cnt">🧪 ' + _mutations + ' बदलाव</span>' +
+        '</div>' +
+        '<button type="button" class="v80-vanish-btn" onclick="VX.demo.vanish()">✨ डेमो वैनिश</button>' +
+      '</div>' +
+      '<div class="v80-db-seg">' +
+        '<button type="button" class="v80-seg-btn ' + (_role === 'staff' ? 'active' : '') + '" onclick="VX.demo.switchRole(\'staff\')">👤 ' + (_role === 'staff' && _staffName ? VX.u.esc(_staffName.slice(0, 9)) : 'सेल्समैन') + (staffCnt > 1 ? ' ▾' : '') + '</button>' +
+        '<button type="button" class="v80-seg-btn ' + (_role === 'distributor' ? 'active as-dist' : '') + '" onclick="VX.demo.switchRole(\'distributor\')">🏢 डिस्ट्रीब्यूटर</button>' +
+        '<button type="button" class="v80-seg-btn ' + (_role === 'owner' ? 'active as-owner' : '') + '" onclick="VX.demo.switchRole(\'owner\')">👑 मालिक व्यू</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function openStudioModal() {
+    if (!canUseDemo()) { VX.u.toast('🔒 केवल मालिक (Owner) के फ़ोन पर उपलब्ध!', 'err'); return; }
+    const f = VX.db.firm(), staffList = f.staff || [], td = VX.u.todayISO();
+    const todayCode = (VX.staff && VX.staff.getDailyOfficeCode) ? VX.staff.getDailyOfficeCode(td) : '----';
+    const staffCards = staffList.length
+      ? staffList.map(st =>
+          '<div class="v80-staff-row" onclick="VX.demo.startStaffDemo(\'' + st.id + '\')">' +
+            '<div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">' +
+              '<div class="v80-st-av">' + VX.u.esc((st.name || 'S').slice(0, 1).toUpperCase()) + '</div>' +
+              '<div style="min-width:0;"><div style="font-weight:950;font-size:0.90rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + VX.u.esc(st.name) + '</div><div class="text-muted" style="font-size:0.72rem;">' + VX.u.esc(st.role || 'Field Salesman') + ' • PIN: <b>' + VX.u.esc(st.pin || '1111') + '</b></div></div>' +
+            '</div>' +
+            '<button type="button" class="v80-st-go">🚀 डेमो खोलें ›</button>' +
+          '</div>'
+        ).join('')
+      : '<div class="v80-staff-row" onclick="VX.demo.startStaffDemo(\'\')"><div style="display:flex;align-items:center;gap:9px;"><div class="v80-st-av">स</div><div><div style="font-weight:950;font-size:0.90rem;">डेमो सेल्समैन (ऑटो)</div><div class="text-muted" style="font-size:0.72rem;">तुरंत पूरा सेल्समैन फ़्लो टेस्ट करें</div></div></div><button type="button" class="v80-st-go">🚀 खोलें ›</button></div>';
+
+    VX.u.modal('🎬 24×7 लाइव डेमो व ट्रेनिंग स्टूडियो',
+      '<div class="v80-studio-hero">' +
+        '<div class="v80-sh-pill">🛡️ 100% आइसोलेटेड सैंडबॉक्स • असली डेटा व क्लाउड पर 0% असर</div>' +
+        '<div class="v80-sh-title">पिताजी व हर सेल्समैन का हूबहू पोर्टल चलाकर सीखें और टेस्ट करें</div>' +
+        '<div class="v80-sh-sub">बिना किसी समय-सीमा (24×7) बिल्कुल असली जैसा काम करें, फिर अपने मालिक पोर्टल पर उसका लाइव रिफ़्लेक्शन देखें और 1 क्लिक में पूरा डेमो वैनिश कर दें।</div>' +
+        '<div class="v80-flow-3">' +
+          '<div class="v80-flow-step"><b>1. पोर्टल चुनें</b>डिस्ट्रीब्यूटर या सेल्समैन</div>' +
+          '<div class="v80-flow-step"><b>2. रिफ़्लेक्शन देखें</b>👑 मालिक व्यू में जाँचें</div>' +
+          '<div class="v80-flow-step"><b>3. ✨ डेमो वैनिश</b>1 क्लिक में सब साफ़</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="v80-portal-card">' +
+        '<div class="v80-pc-head">' +
+          '<div class="v80-pc-ico">🏢</div>' +
+          '<div style="min-width:0;flex:1;"><div class="v80-pc-t">डिस्ट्रीब्यूटर सर पोर्टल (पिताजी का 24×7 डेमो)</div><div class="v80-pc-s">बिल्कुल वही स्क्रीन जो पिताजी के फ़ोन पर खुलती है — उन्हें सिखाने और शाम गल्ला स्टेप-1 OK टेस्ट करने के लिए</div></div>' +
+        '</div>' +
+        '<div class="v80-pc-tags">' +
+          '<span class="v80-pc-tag">🔐 24×7 कोड (' + VX.u.esc(todayCode) + ')</span>' +
+          '<span class="v80-pc-tag">💵 स्टेप-1 गल्ला OK</span>' +
+          '<span class="v80-pc-tag">📋 लाइव टीम कार्ड</span>' +
+        '</div>' +
+        '<button type="button" class="btn btn-blue btn-block" style="min-height:44px;font-weight:950;" onclick="VX.demo.startDistributorDemo()">🚀 डिस्ट्रीब्यूटर (पिताजी) डेमो खोलें ›</button>' +
+      '</div>' +
+
+      '<div style="font-weight:950;font-size:0.86rem;margin:4px 2px 7px;display:flex;justify-content:space-between;align-items:center;"><span>👤 सेल्समैन 24×7 लाइव डेमो (' + staffList.length + ')</span><span class="text-muted" style="font-size:0.71rem;">ड्यूटी • चेक-इन • बिल • शाम शिफ्ट</span></div>' +
+      '<div class="v80-staff-list">' + staffCards + '</div>' +
+
+      '<div class="v80-reflect-note">💡 <b>रिफ़्लेक्शन कैसे देखें:</b> सेल्समैन या डिस्ट्रीब्यूटर डेमो में कोई भी काम (जैसे चेक-इन, ऑर्डर, पेमेंट, शाम शिफ्ट अनुरोध या स्टेप-1 गल्ला OK) करने के बाद ऊपर बने बार में <b>"👑 मालिक व्यू"</b> दबाएँ — आपको अपने मालिक पोर्टल पर हर लाइव अपडेट और रिमाइंडर दिखेगा। अंत में <b>"✨ डेमो वैनिश"</b> दबाते ही सब कुछ 100% गायब हो जाएगा!</div>',
+      (_active ? '<button type="button" class="btn btn-red btn-block" style="font-weight:950;" onclick="VX.demo.vanish()">✨ अभी डेमो वैनिश करें (असली डेटा पर लौटें)</button>' : '') +
+      '<button type="button" class="btn btn-outline btn-sm btn-block" onclick="VX.u.closeModal()">बंद करें</button>', true);
+  }
+
+  return { isActive, getRole, noteMutation, startDistributorDemo, startStaffDemo, switchRole, openStaffPickerInDemo, vanish, renderFloatingBar, openStudioModal };
+})();
+
 VX.app = (function() {
   let screen = 'home', _bootRestoreY = 0;
   let homeSub = 'txns', homeSwipeDir = '';
@@ -27806,7 +28093,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=79.0.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=80.0.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode sf-silk-ribbon' + (isTestS ? ' test-sandbox-bar' : '') + '">' +
@@ -27832,6 +28119,7 @@ VX.app = (function() {
     return staffWm + staffBar + '<header class="vy-topbar">' +
       '<button class="vy-firm-btn" onclick="' + (inStaff ? "VX.app.goRoot('staff')" : "VX.app.navTo('profile')") + '"><div class="vy-shop-ring">' + shopInner + '</div><div class="vy-firm-name">' + VX.u.esc(f.name) + '</div></button>' +
       '<div class="vy-top-icons">' +
+        (!inStaff && !(VX.demo && VX.demo.isActive && VX.demo.isActive()) ? '<button type="button" class="v80-demo-topbtn" onclick="VX.demo.openStudioModal()" title="24×7 डिस्ट्रीब्यूटर व सेल्समैन लाइव डेमो स्टूडियो + 1-क्लिक डेमो वैनिश">🎬 डेमो</button>' : '') +
         (!inStaff ? '<button type="button" class="v78-code-pill" onclick="VX.staff.openAllStaffCodesModal()" title="आज का ड्यूटी शुरू कोड व सभी सेल्समैन लॉगिन PIN">🔐 ' + VX.staff.getDailyOfficeCode(VX.u.todayISO()) + '</button>' : '') +
         (!inStaff ? '<button class="vy-icon-btn v75-xr-topbtn" onclick="VX.intel.openXRay()" title="1-सेकंड ग्राहक एक्स-रे (फ़ोन/नाम खोज)">⚡</button>' : '') +
         '<button class="vy-icon-btn tm-top-cal-btn' + (VX.tm && VX.tm.isPast() ? ' active' : '') + '" onclick="VX.tm.openCalendar()" title="कैलेंडर — किसी भी तारीख़ का पूरा हिसाब देखें">' + VX.ico('cal', 'svg-sm') + '</button>' +
@@ -29291,6 +29579,7 @@ VX.app = (function() {
       '<div class="mn-sub-grid">' +
         tile('👥', 'Salesmen &amp; Payroll', (f.staff || []).length + ' staff • Odometer, Voice & Payslip', "VX.app.goRoot('staff')", String((f.staff || []).length)) +
         tile('📋', 'सुधार निर्देश व वापसी केंद्र', 'दिए गए / ऑटो / अगली विजिट निर्देश', "VX.reopen.openOwnerDirectivesCenter('ACTIVE')", String((VX.reopen && VX.reopen.countOwnerDirectives) ? VX.reopen.countOwnerDirectives().totalOpen : 0)) +
+        tile('🎬', '24×7 डेमो स्टूडियो', 'डिस्ट्रीब्यूटर व सेल्समैन डेमो • 1-क्लिक वैनिश', "VX.demo.openStudioModal()", 'LIVE', 'mn-hi-green') +
         tile('🏢', 'Distributor Portal', 'इंस्टॉल लिंक • 8 AM कोड', "VX.ops.openDistributorLinkModal()") +
         tile('🛣️', 'Routes &amp; Closed Days', 'मानक KM व बाज़ार बंदी', "VX.ops.openRouteConfigModal()") +
         tile('🏍️', 'बीट KM औसत', 'औसत से +2km ऑडिट', "VX.intel.openBeatKmIntelligenceModal()") +
@@ -29913,7 +30202,7 @@ VX.app = (function() {
       document.documentElement.classList.toggle('vx-report-clean', _isRepClean);
       if (VX.fx) { if (_isRepClean && VX.fx.stopCanvasLoop) VX.fx.stopCanvasLoop(); else if (!_isRepClean && VX.fx.startCanvasLoop) VX.fx.startCanvasLoop(); }
     if (VX.ops && VX.ops.isWipedLocked()) { root.innerHTML = VX.ops.renderWipedScreen(); return; }
-    if (VX.ops && VX.ops.isSupervisorMode()) { root.innerHTML = VX.ops.renderSupervisorScreen(); if (VX.lang && VX.lang.applyToDom) VX.lang.applyToDom(root); return; }
+    if (VX.ops && VX.ops.isSupervisorMode()) { root.innerHTML = (VX.demo && VX.demo.isActive() ? VX.demo.renderFloatingBar() : '') + VX.ops.renderSupervisorScreen(); if (VX.lang && VX.lang.applyToDom) VX.lang.applyToDom(root); return; }
     if (VX.ops && VX.ops.isBackupFrozen()) { root.innerHTML = VX.ops.renderBackupFreezeScreen(); return; }
     if (VX.staff && (VX.staff.isStaffLockedOut() || (VX.staff.isDeviceStaffBound() && !VX.staff.isStaffMode()))) { root.innerHTML = VX.staff.renderStaffLoginScreen(); return; }
     if (!VX.staff.isStaffMode() && VX.sec && VX.sec.isPinActive()) { root.innerHTML = VX.sec.renderPinLockScreen(); return; }
@@ -29945,6 +30234,7 @@ VX.app = (function() {
     else if (screen === 'cashbook') root.innerHTML = renderCashBook();
     else if (screen === 'expenses') root.innerHTML = renderExpenses();
     else if (['banks','cheques','loans','assets','trash'].includes(screen)) root.innerHTML = renderSimpleLedger(screen);
+    if (VX.demo && VX.demo.isActive && VX.demo.isActive()) root.insertAdjacentHTML('afterbegin', VX.demo.renderFloatingBar());
     if (VX.lang && VX.lang.applyToDom) VX.lang.applyToDom(root);
     if (VX.cloud && VX.cloud.hydrateDomImages) VX.cloud.hydrateDomImages(root);
     if (!sameScreen) {
@@ -31339,12 +31629,12 @@ VX.app = (function() {
     if (VX.latePopup && VX.latePopup.checkAndShow) setTimeout(() => VX.latePopup.checkAndShow(), 550);
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => { if (VX.cloud.pollLiveSignals) VX.cloud.pollLiveSignals(); VX.cloud.pull(true); }, 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=79.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=80.0.0').catch(() => {});
     if (VX.updater && VX.updater.start) VX.updater.start();
     // Safe post-boot old cache cleanup (NEVER clears cache before app.js boots!)
     try {
-      localStorage.setItem('VX_EXACT_VER', '79.0.0');
-      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('rajvardhan-biz-') && k !== 'rajvardhan-biz-v79.0.0') caches.delete(k); })).catch(() => {});
+      localStorage.setItem('VX_EXACT_VER', '80.0.0');
+      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('rajvardhan-biz-') && k !== 'rajvardhan-biz-v80.0.0') caches.delete(k); })).catch(() => {});
     } catch (e) {}
   }
   window.addEventListener('DOMContentLoaded', boot);
