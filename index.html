@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="./icon-192.png?v=81.0.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;700;800&family=Noto+Serif+Devanagari:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;700;800&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css?v=81.0.0">
   <style id="vx-print-page-style"></style>
   <script>
@@ -93,15 +93,16 @@
         <button class="pz-btn" onclick="VX.u.pzStep(-0.25)">−</button>
         <button id="pz-pct" class="pz-btn" onclick="VX.u.pzReset()">100%</button>
         <button class="pz-btn" onclick="VX.u.pzStep(0.25)">+</button>
+        <button id="pz-font-btn" class="pz-btn" style="display:none;background:#1e3a8a;border-color:#93c5fd;" onclick="VX.u.pzTogglePrintFont()">🔤 Aparajita</button>
         <button id="pz-print-btn" class="pz-btn primary" onclick="VX.u.pzDoPrint()">🖨️ Print/PDF</button>
         <button id="pz-reopen-btn" class="pz-btn" style="display:none;background:#6d28d9;border-color:#c4b5fd;" onclick="VX.u.pzDoReopen()">🔓 सुधारवाएँ</button>
         <button id="pz-del-btn" class="pz-btn danger" style="display:none;" onclick="VX.u.pzDoDelete()">🗑️</button>
       </div>
     </div>
-    <div id="pz-print-bar" class="pz-print-bar" style="display:none;"></div>
     <div id="pz-stage" class="pz-stage">
       <div id="pz-content" class="pz-paper"></div>
     </div>
+    <div id="pz-q4-guide" class="pz-q4-guide" style="display:none;"></div>
     <div id="pz-meta" class="pz-meta-banner" style="display:none;">
       <div id="pz-meta-loc" class="pz-meta-loc"></div>
       <div id="pz-meta-sub" class="pz-meta-sub"></div>

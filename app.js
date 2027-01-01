@@ -2241,7 +2241,7 @@ VX.u = (function() {
     if (VX.cloud && VX.cloud.hydrateDomImages) VX.cloud.hydrateDomImages(bg);
   }
   function closeModal() { const bg = document.getElementById('vy-modal-bg'); if (bg) bg.classList.remove('open'); document.body.style.overflow = ''; }
-  let pzScale = 1, pzPendingHtml = '', pzPendingCls = 'p-a4', pzPendingMode = 'a4', pzBillCards = null, pzBill4Copy = false, pzBillIds = [], pzDeleteCb = null, pzReopenCb = null, pzPinchStartDist = 0, pzPinchStartScale = 1, pzTouchWired = false;
+  let pzScale = 1, pzPendingHtml = '', pzPendingCls = 'p-a4', pzPendingMode = 'a4', pzDeleteCb = null, pzReopenCb = null, pzPinchStartDist = 0, pzPinchStartScale = 1, pzTouchWired = false;
   function wirePinchStage() {
     if (pzTouchWired) return;
     const stage = document.getElementById('pz-stage'); if (!stage) return;
@@ -2264,189 +2264,86 @@ VX.u = (function() {
     stage.addEventListener('touchend', () => { pzPinchStartDist = 0; }, { passive: true });
   }
   function pzSetScale(sc) {
-    pzScale = Math.min(3.5, Math.max(0.28, Math.round(sc * 100) / 100));
+    pzScale = Math.min(3.5, Math.max(0.6, Math.round(sc * 100) / 100));
     const el = document.getElementById('pz-content'), pct = document.getElementById('pz-pct');
     if (el) el.style.transform = 'scale(' + pzScale + ')';
     if (pct) pct.textContent = Math.round(pzScale * 100) + '%';
   }
   function pzStep(d) { pzSetScale(pzScale + d); }
-  function pzReset() { pzSetScale(pzBillCards ? pzAutoFitScale() : 1); }
-  function pzAutoFitScale() {
-    const vw = Math.max(320, (window.innerWidth || 380) - 28);
-    if (['a4_4up', 'a4_tl', 'a4_tr'].includes(pzPendingMode)) return Math.min(1, Math.max(0.30, vw / 1120));
-    if (pzPendingMode === 'a5_land' || pzPendingMode === 'a5') return Math.min(1, Math.max(0.42, vw / 780));
-    if (pzPendingMode === 'a6_cut') return Math.min(1, Math.max(0.55, vw / 560));
-    return 1;
-  }
-  function getPrintFontPref() {
-    const f = (VX.db && VX.db.state && VX.db.state.ui && VX.db.state.ui.printFont) || 'aparajita';
-    return f === 'kokila' ? 'kokila' : 'aparajita';
-  }
-  function getPrintLayoutPref() {
-    const m = (VX.db && VX.db.state && VX.db.state.ui && VX.db.state.ui.printLayout) || 'a4_4up';
-    return ['a4_4up', 'a4_tl', 'a4_tr', 'a6_cut', 'a5_land'].includes(m) ? m : 'a4_4up';
-  }
-  function composeQuarterPrintHTML(cardsArr, mode, fontKey, fill4Copies) {
-    const fCls = fontKey === 'kokila' ? 'q4-font-kokila' : 'q4-font-aparajita';
-    const list = (cardsArr || []).filter(Boolean);
-    if (!list.length) return '';
-    if (mode === 'a6_cut') {
-      return '<div class="' + fCls + '">' + list.map(c => '<div class="q4-single-a6">' + c + '</div>').join('') + '</div>';
-    }
-    if (mode === 'a5_land' || mode === 'a5') {
-      return '<div class="' + fCls + '">' + list.map(c => '<div class="q4-single-a5">' + c + '</div>').join('') + '</div>';
-    }
-    if (mode === 'a4_tl' || mode === 'a4_tr') {
-      const empty = '<div class="q4-empty-slot">खाली हिस्सा (कटी शीट मोड)</div>';
-      return '<div class="' + fCls + '">' + list.map(c => {
-        const s1 = mode === 'a4_tl' ? c : empty;
-        const s2 = mode === 'a4_tr' ? c : empty;
-        return '<div class="q4-sheet">' +
-          '<div class="q4-cell">' + s1 + '</div><div class="q4-cell">' + s2 + '</div>' +
-          '<div class="q4-cell">' + empty + '</div><div class="q4-cell">' + empty + '</div>' +
-        '</div>';
-      }).join('') + '</div>';
-    }
-    // Default: a4_4up (4 bills on 1 A4 Landscape sheet: Top-Left, Top-Right, Bottom-Left, Bottom-Right with cut lines!)
-    const expanded = (list.length === 1 && fill4Copies) ? [list[0], list[0], list[0], list[0]] : list.slice();
-    const sheets = [];
-    for (let i = 0; i < expanded.length; i += 4) {
-      const chunk = expanded.slice(i, i + 4);
-      while (chunk.length < 4) chunk.push('<div class="q4-empty-slot">खाली स्लॉट (ऊपर "+ और बिल जोड़ें")</div>');
-      sheets.push(
-        '<div class="q4-sheet with-guides">' +
-          chunk.map(c => '<div class="q4-cell">' + c + '</div>').join('') +
-        '</div>'
-      );
-    }
-    return '<div class="' + fCls + '">' + sheets.join('') + '</div>';
-  }
-  function renderPzPrintToolbar() {
-    const bar = document.getElementById('pz-print-bar');
-    if (!bar) return;
-    if (!pzBillCards || !pzBillCards.length) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
-    const fnt = getPrintFontPref();
-    const modes = [
-      ['a4_4up', '⊞ A4 लैंडस्केप (4-बिल/शीट)'],
-      ['a6_cut', '✂️ 1/4 कटी शीट (A6)'],
-      ['a4_tl', '◰ A4 टॉप-लेफ़्ट'],
-      ['a4_tr', '◳ A4 टॉप-राइट'],
-      ['a5_land', '📄 A5 लैंडस्केप']
-    ];
-    const hintMap = {
-      a4_4up: '🖨️ प्रिंट सेटिंग में Paper: ISO A4 • Orientation: Landscape रखें → 1 शीट पर 4 पूरे बिल (ऊपर L/R + नीचे L/R) कट-लाइन सहित छपेंगे।',
-      a6_cut: '✂️ A4 को 4 बराबर हिस्सों (148.5×105mm) में काटकर प्रिंटर में Landscape रखें और Paper: A6 (105×148mm) चुनें → 100% शीट भरेगी।',
-      a4_tl: '◰ Paper: ISO A4 Landscape पर 1/4 कटी शीट बाएँ (Top-Left) कोने में रखने पर ठीक उसी हिस्से पर सटीक छपेगा।',
-      a4_tr: '◳ Paper: ISO A4 Landscape पर 1/4 कटी शीट दाएँ (Top-Right) कोने में रखने पर ठीक उसी हिस्से पर सटीक छपेगा।',
-      a5_land: '📄 आधी A4 (A5 Landscape 210×148mm) शीट पर बड़ा बिल। '
-    };
-    const showAddBtn = (pzPendingMode === 'a4_4up' && VX.app && VX.app.openMulti4UpPrintPicker);
-    const show4CopyBtn = (pzPendingMode === 'a4_4up' && pzBillCards.length === 1);
-    bar.style.display = 'flex';
-    bar.innerHTML =
-      '<div class="pz-pb-row">' +
-        modes.map(([k, lbl]) => '<button type="button" class="pz-mode-pill ' + (pzPendingMode === k ? 'active' : '') + '" onclick="VX.u.pzSetPrintMode(\'' + k + '\')">' + lbl + '</button>').join('') +
-      '</div>' +
-      '<div class="pz-pb-row">' +
-        '<button type="button" class="pz-mode-pill ' + (fnt === 'aparajita' ? 'f-active' : '') + '" onclick="VX.u.pzSetPrintFont(\'aparajita\')">🔤 अपराजिता</button>' +
-        '<button type="button" class="pz-mode-pill ' + (fnt === 'kokila' ? 'f-active' : '') + '" onclick="VX.u.pzSetPrintFont(\'kokila\')">🔤 कोकिला</button>' +
-        (show4CopyBtn ? '<button type="button" class="pz-mode-pill ' + (pzBill4Copy ? 'active' : '') + '" onclick="VX.u.pzToggle4Copy()">' + (pzBill4Copy ? '✓ 4 कॉपी (पूरी शीट)' : '📋 4 कॉपी भरें') + '</button>' : '') +
-        (showAddBtn ? '<button type="button" class="pz-mode-pill add-pill" onclick="VX.app.openMulti4UpPrintPicker()">➕ और बिल जोड़ें (' + pzBillCards.length + '/4)</button>' : '') +
-      '</div>' +
-      '<div class="pz-pb-hint">' + (hintMap[pzPendingMode] || '') + '</div>';
-  }
-  function refreshQuarterPreview() {
-    if (!pzBillCards) return;
-    const fnt = getPrintFontPref();
-    pzPendingHtml = composeQuarterPrintHTML(pzBillCards, pzPendingMode, fnt, pzBill4Copy);
-    pzPendingCls = 'pz-q4-wrap';
-    const c = document.getElementById('pz-content'), t = document.getElementById('pz-title');
-    if (c) { c.className = 'pz-paper pz-q4-wrap'; c.style.background = '#cbd5e1'; c.style.padding = '8px'; c.innerHTML = pzPendingHtml; }
-    if (t) t.textContent = '🖨️ ' + (pzPendingMode === 'a4_4up' ? ('A4 लैंडस्केप 4-बिल शीट (' + pzBillCards.length + ')') : (pzPendingMode === 'a6_cut' ? '1/4 कटी शीट (A6 148×105mm)' : (pzPendingMode === 'a5_land' ? 'A5 लैंडस्केप बिल' : 'A4 लैंडस्केप 1-क्वार्टर बिल')));
-    renderPzPrintToolbar();
-    pzSetScale(pzAutoFitScale());
-  }
-  function pzSetPrintMode(mode) {
-    pzPendingMode = mode || 'a4_4up';
-    if (VX.db && VX.db.state) { VX.db.state.ui = VX.db.state.ui || {}; VX.db.state.ui.printLayout = pzPendingMode; VX.db.saveLocal(); }
-    refreshQuarterPreview();
-  }
-  function pzSetPrintFont(fontKey) {
-    const fk = fontKey === 'kokila' ? 'kokila' : 'aparajita';
-    if (VX.db && VX.db.state) { VX.db.state.ui = VX.db.state.ui || {}; VX.db.state.ui.printFont = fk; VX.db.saveLocal(); }
-    refreshQuarterPreview();
-    toast(fk === 'kokila' ? '🔤 प्रिंट फ़ॉन्ट: कोकिला (Kokila) सेट ✓' : '🔤 प्रिंट फ़ॉन्ट: अपराजिता (Aparajita) सेट ✓', 'ok');
-  }
-  function pzToggle4Copy() {
-    pzBill4Copy = !pzBill4Copy;
-    refreshQuarterPreview();
-  }
-  function printQuarterBills(cardsArr, titleLbl, optMode, optIds) {
-    wirePinchStage();
-    pzBillCards = (cardsArr || []).filter(Boolean);
-    pzBillIds = Array.isArray(optIds) ? optIds.slice() : [];
-    pzBill4Copy = false;
-    pzPendingMode = optMode || getPrintLayoutPref();
-    pzDeleteCb = null; pzReopenCb = null;
-    const ov = document.getElementById('vy-pz-overlay'), c = document.getElementById('pz-content');
-    const pb = document.getElementById('pz-print-btn'), db = document.getElementById('pz-del-btn'), rb = document.getElementById('pz-reopen-btn'), mb = document.getElementById('pz-meta');
-    if (!ov || !c) { pzPendingHtml = composeQuarterPrintHTML(pzBillCards, pzPendingMode, getPrintFontPref(), pzBill4Copy); pzDoPrint(); return; }
-    if (pb) pb.style.display = 'inline-block';
-    if (db) db.style.display = 'none';
-    if (rb) rb.style.display = 'none';
-    if (mb) mb.style.display = 'none';
-    refreshQuarterPreview();
-    if (titleLbl) { const t = document.getElementById('pz-title'); if (t) t.textContent = titleLbl; }
-    ov.classList.add('open');
-    document.body.style.overflow = 'hidden';
-    if (VX.app && VX.app.armBackTrap) VX.app.armBackTrap(true);
-  }
-  function getPzBillIds() { return pzBillIds.slice(); }
+  function pzReset() { pzSetScale(1); }
   function closePreview() {
     const ov = document.getElementById('vy-pz-overlay'); if (ov) ov.classList.remove('open');
-    const bar = document.getElementById('pz-print-bar'); if (bar) { bar.style.display = 'none'; bar.innerHTML = ''; }
-    document.body.style.overflow = ''; pzDeleteCb = null; pzReopenCb = null; pzBillCards = null; pzBillIds = [];
+    document.body.style.overflow = ''; pzDeleteCb = null; pzReopenCb = null;
   }
   function isPreviewOpen() { const ov = document.getElementById('vy-pz-overlay'); return Boolean(ov && ov.classList.contains('open')); }
+  function getPrintFontPref() {
+    try { return localStorage.getItem('RBA_PRINT_FONT') === 'kokila' ? 'kokila' : 'aparajita'; } catch (e) { return 'aparajita'; }
+  }
+  function applyPrintFontToNode(rootEl) {
+    if (!rootEl) return;
+    const isKok = getPrintFontPref() === 'kokila';
+    rootEl.querySelectorAll('.bos-sheet').forEach(el => el.classList.toggle('bos-font-kokila', isKok));
+    if (rootEl.classList && rootEl.classList.contains('bos-sheet')) rootEl.classList.toggle('bos-font-kokila', isKok);
+  }
+  function pzTogglePrintFont() {
+    const next = getPrintFontPref() === 'kokila' ? 'aparajita' : 'kokila';
+    try { localStorage.setItem('RBA_PRINT_FONT', next); } catch (e) {}
+    const fb = document.getElementById('pz-font-btn');
+    if (fb) fb.textContent = next === 'kokila' ? '🔤 Kokila' : '🔤 Aparajita';
+    const c = document.getElementById('pz-content');
+    if (c) applyPrintFontToNode(c);
+    toast('✅ प्रिंट फ़ॉन्ट: ' + (next === 'kokila' ? 'Kokila (कोकिला)' : 'Aparajita (अपराजिता)') + ' सेट हो गया ✓', 'ok');
+  }
   function pzDoPrint() {
     let r = document.getElementById('print-root');
     if (!r) { r = document.createElement('div'); r.id = 'print-root'; document.body.appendChild(r); }
     let st = document.getElementById('vx-print-page-style');
     if (!st) { st = document.createElement('style'); st.id = 'vx-print-page-style'; document.head.appendChild(st); }
-    const pageRules = {
-      a4_4up: '@media print { @page { size: A4 landscape; margin: 3mm; } }',
-      a4_tl:  '@media print { @page { size: A4 landscape; margin: 3mm; } }',
-      a4_tr:  '@media print { @page { size: A4 landscape; margin: 3mm; } }',
-      a6_cut: '@media print { @page { size: 148.5mm 105mm; margin: 3mm; } }',
-      a5_land:'@media print { @page { size: A5 landscape; margin: 5mm; } }',
-      a5:     '@media print { @page { size: A5 landscape; margin: 5mm; } }',
-      th80:   '@media print { @page { size: 80mm auto; margin: 2mm; } }',
-      a4:     '@media print { @page { size: A4 portrait; margin: 9mm; } }'
-    };
-    st.textContent = pageRules[pzPendingMode] || pageRules.a4;
-    r.innerHTML = pzBillCards ? pzPendingHtml : ('<div class="' + (pzPendingCls || 'p-a4') + '">' + pzPendingHtml + '</div>');
-    setTimeout(() => { try { window.print(); } catch (e) {} }, 160);
+    // v81.0.0: Exact 1/4 A4 Landscape = ISO A6 Landscape (148mm wide x 105mm tall, 3.5mm margins) -> fills 100% of quarter-A4 sheet!
+    st.textContent = (pzPendingMode === 'q4' || pzPendingMode === 'a5')
+      ? '@media print { @page { size: 148mm 105mm; margin: 3.5mm; } }'
+      : (pzPendingMode === 'th80'
+        ? '@media print { @page { size: 80mm auto; margin: 2mm; } }'
+        : '@media print { @page { size: A4 portrait; margin: 9mm; } }');
+    const alreadyWrapped = (pzPendingCls === 'bos-sheet' && /^\s*<div\s+class="bos-sheet/i.test(String(pzPendingHtml || '')));
+    r.innerHTML = alreadyWrapped ? pzPendingHtml : ('<div class="' + (pzPendingCls || 'p-a4') + '">' + pzPendingHtml + '</div>');
+    applyPrintFontToNode(r);
+    setTimeout(() => { try { window.print(); } catch (e) {} }, 140);
   }
   function pzDoDelete() { if (typeof pzDeleteCb === 'function') pzDeleteCb(); }
   function pzDoReopen() { const fn = pzReopenCb; closePreview(); if (typeof fn === 'function') fn(); }
   function printHTML(html, cls, pageMode, titleLbl) {
     wirePinchStage();
-    pzBillCards = null; pzBillIds = [];
-    const bar = document.getElementById('pz-print-bar'); if (bar) { bar.style.display = 'none'; bar.innerHTML = ''; }
     pzPendingHtml = html; pzPendingCls = cls || 'p-a4';
-    pzPendingMode = pageMode || (cls === 'bos-sheet' ? 'a5' : (cls === 'p-th80' ? 'th80' : 'a4'));
+    pzPendingMode = pageMode || (cls === 'bos-sheet' ? 'q4' : (cls === 'p-th80' ? 'th80' : 'a4'));
     pzDeleteCb = null;
+    const isBillQ4 = (pzPendingMode === 'q4' || pzPendingMode === 'a5' || pzPendingCls === 'bos-sheet');
     const ov = document.getElementById('vy-pz-overlay'), c = document.getElementById('pz-content'), t = document.getElementById('pz-title');
-    const pb = document.getElementById('pz-print-btn'), db = document.getElementById('pz-del-btn'), mb = document.getElementById('pz-meta');
+    const pb = document.getElementById('pz-print-btn'), db = document.getElementById('pz-del-btn'), mb = document.getElementById('pz-meta'), fb = document.getElementById('pz-font-btn'), qg = document.getElementById('pz-q4-guide');
     if (!ov || !c) { pzDoPrint(); return; }
-    t.textContent = titleLbl || (pzPendingMode === 'a5' ? 'A5 Bill Preview (Pinch to Zoom)' : 'A4 Full Page Preview (Pinch to Zoom)');
-    c.style.background = '#ffffff'; c.style.padding = '14px'; c.className = 'pz-paper ' + pzPendingCls;
+    t.textContent = titleLbl || (isBillQ4 ? '1/4 A4 लैंडस्केप बिल (148×105mm)' : 'A4 Full Page Preview');
+    c.style.background = '#ffffff';
+    c.style.padding = isBillQ4 ? '10px' : '14px';
+    c.className = 'pz-paper ' + (isBillQ4 ? 'bos-preview-host' : pzPendingCls);
     c.innerHTML = html;
+    applyPrintFontToNode(c);
     const rb = document.getElementById('pz-reopen-btn');
     if (pb) pb.style.display = 'inline-block';
+    if (fb) {
+      fb.style.display = isBillQ4 ? 'inline-block' : 'none';
+      fb.textContent = getPrintFontPref() === 'kokila' ? '🔤 Kokila' : '🔤 Aparajita';
+    }
     if (db) db.style.display = 'none';
     if (rb) rb.style.display = 'none';
     if (mb) mb.style.display = 'none';
+    if (qg) {
+      if (isBillQ4) {
+        qg.style.display = 'block';
+        qg.innerHTML = '📄 <b>1/4 A4 लैंडस्केप (148×105mm • ISO A6)</b> — प्रिंट स्क्रीन पर <b>Paper Size: ISO A6</b> व <b>Landscape</b> चुनें (पूरा चौथाई कागज़ 100% भरेगा)';
+      } else {
+        qg.style.display = 'none';
+      }
+    }
     pzSetScale(1);
     ov.classList.add('open');
     document.body.style.overflow = 'hidden';
@@ -2456,7 +2353,6 @@ VX.u = (function() {
     wirePinchStage();
     pzDeleteCb = typeof onDeleteCb === 'function' ? onDeleteCb : null;
     pzReopenCb = typeof onReopenCb === 'function' ? onReopenCb : null;
-    pzBillCards = null; pzBillIds = []; const _pbar = document.getElementById('pz-print-bar'); if (_pbar) { _pbar.style.display = 'none'; _pbar.innerHTML = ''; }
     const ov = document.getElementById('vy-pz-overlay'), c = document.getElementById('pz-content'), t = document.getElementById('pz-title');
     const pb = document.getElementById('pz-print-btn'), db = document.getElementById('pz-del-btn'), rb = document.getElementById('pz-reopen-btn'), mb = document.getElementById('pz-meta');
     if (!ov || !c) return;
@@ -2478,6 +2374,8 @@ VX.u = (function() {
       c.innerHTML = '<img src="' + src + '" style="width:100%;height:auto;display:block;border-radius:8px;">';
     }
     if (pb) pb.style.display = 'none';
+    const fbZ = document.getElementById('pz-font-btn'); if (fbZ) fbZ.style.display = 'none';
+    const qgZ = document.getElementById('pz-q4-guide'); if (qgZ) qgZ.style.display = 'none';
     if (db) db.style.display = pzDeleteCb ? 'inline-block' : 'none';
     if (rb) rb.style.display = pzReopenCb ? 'inline-block' : 'none';
     if (mb && (locText || subText || (lat != null && lng != null))) {
@@ -2556,7 +2454,7 @@ VX.u = (function() {
     }
     return null;
   }
-  return { MON, GST_STATES, validMob10, dateTintCls, beatColorIdx, beatPill, beatCardCls, parseMapsPin, uid, todayISO, nowTimeStr, fmtDateSlash, fmtDateDash, amountInWords, validateGSTIN, stateCodeFrom, esc, jsStr, val, r2, num, pos, cur, inr, fmtDateVy, toast, isModalOpen, modal, closeModal, printHTML, printQuarterBills, pzSetPrintMode, pzSetPrintFont, pzToggle4Copy, getPrintFontPref, getPrintLayoutPref, getPzBillIds, openPhotoZoom, closePreview, isPreviewOpen, pzStep, pzReset, pzDoPrint, pzDoDelete, pzDoReopen, wa, csv, excelDate };
+  return { MON, GST_STATES, validMob10, dateTintCls, beatColorIdx, beatPill, beatCardCls, parseMapsPin, uid, todayISO, nowTimeStr, fmtDateSlash, fmtDateDash, amountInWords, validateGSTIN, stateCodeFrom, esc, jsStr, val, r2, num, pos, cur, inr, fmtDateVy, toast, isModalOpen, modal, closeModal, printHTML, openPhotoZoom, closePreview, isPreviewOpen, pzStep, pzReset, pzDoPrint, pzDoDelete, pzDoReopen, pzTogglePrintFont, getPrintFontPref, wa, csv, excelDate };
 })();
 
 /* ==================== 2B. INTELLIGENT SELF-LEARNING BEAT SEQUENCE + DUAL SORT FILTER (`VX.beatSeq` — PERMANENT CORE) ==================== */
@@ -22045,8 +21943,20 @@ VX.ent = (function() {
     const f = VX.db.firm();
     const list = (ids || []).map(id => (f.invoices || []).find(x => x.id === id)).filter(Boolean);
     if (!list.length) { VX.u.toast('प्रिंट करने के लिए कोई बिल नहीं मिला।', 'warn'); return; }
-    const cards = list.map(inv => VX.app.buildQuarterBillCardHTML(inv, f));
-    VX.u.printQuarterBills(cards, '⊞ A4 लैंडस्केप 4-बिल बैच (' + list.length + ' बिल)', 'a4_4up', ids);
+    const html = list.map((inv, idx) => {
+      const p = inv.partyId ? (f.parties || []).find(x => x.id === inv.partyId) : null;
+      const rows = (inv.items || []).map((li, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + VX.u.esc(li.name) + '</b></td><td class="bos-num">' + li.qty + (li.freeQty ? (' +' + li.freeQty + 'F') : '') + ' ' + VX.u.esc(li.unit || '') + '</td><td class="bos-num">' + VX.u.inr(li.rate) + '</td><td class="bos-num"><b>' + VX.u.inr(li.total) + '</b></td></tr>').join('');
+      const dCls = (inv.items || []).length >= 10 ? ' bos-xdense' : ((inv.items || []).length >= 6 ? ' bos-dense' : '');
+      const fRow = (inv.items || []).length < 6 ? '<tr class="bos-filler-row"><td></td><td></td><td></td><td></td><td></td></tr>' : '';
+      return '<div class="bos-sheet bos-batch-item' + dCls + '" style="' + (idx < list.length - 1 ? 'margin-bottom:14px;' : '') + '">' +
+        '<div class="bos-top-title">Bill of Supply (' + (idx + 1) + '/' + list.length + ')</div>' +
+        '<div class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div><div class="bos-firm-sub">Ph: ' + VX.u.esc(f.phone || '-') + ' • ' + VX.u.esc(f.address || '') + '</div></div>' +
+        '<table class="bos-box"><tr><td style="width:58%;padding:0!important;"><div class="bos-sec-cap">Bill To</div><div class="bos-sec-body"><div class="bos-party-nm">' + VX.u.esc(inv.partyName) + '</div>Route: ' + VX.u.esc(inv.route || (p && p.route) || 'General') + ' • Ph: ' + VX.u.esc(inv.partyPhone || (p && p.phone) || '-') + '</div></td><td style="width:42%;padding:0!important;text-align:right;"><div class="bos-sec-cap" style="text-align:right;">Invoice Details</div><div class="bos-sec-body" style="text-align:right;">Bill No.: <b>#' + VX.u.esc(inv.docNo) + '</b><br>Date: <b>' + VX.u.fmtDateDash(inv.date) + '</b></div></td></tr></table>' +
+        '<div class="bos-items-wrap"><table class="bos-items-tbl"><thead><tr><th class="bos-mid" style="width:7%;">#</th><th style="text-align:left;width:45%;">Item Name</th><th class="bos-num" style="width:14%;">Qty</th><th class="bos-num" style="width:16%;">Rate</th><th class="bos-num" style="width:18%;">Amount</th></tr></thead><tbody>' + rows + fRow + '</tbody></table></div>' +
+        '<div class="bos-amt-row bos-amt-grand"><span>' + VX.u.esc(VX.u.amountInWords(inv.grandTotal)) + '</span><span class="bos-num">Total: ' + VX.u.inr(inv.grandTotal) + '</span></div>' +
+      '</div>';
+    }).join('');
+    VX.u.printHTML(html, 'bos-sheet', 'q4', '1/4 A4 Batch Bills (' + list.length + ')');
   }
   function printVanLoadSheet() {
     if (!isOwnerAllowed()) return;
@@ -28607,7 +28517,7 @@ VX.app = (function() {
                 '<div class="vy-ql-item" onclick="VX.app.goRoot(\'staff\')"><div class="vy-ql-ico qi-green">' + VX.ico('users') + '</div><div class="vy-ql-lbl">सेल्समैन</div></div>' +
               '</div></div>') +
         '<div class="vy-search-row">' +
-          '<div class="vy-search-box">' + VX.ico('search', 'svg-sm') + '<input id="home-tx-q" placeholder="बिल, ऑर्डर या दुकान खोजें..." value="' + VX.u.esc(txnQ) + '" oninput="VX.app.setTxnQ(this.value)">' + (txnQ ? '<button class="vy-inline-filter" style="border-left:none;padding:0 6px;color:var(--red);" onclick="VX.app.setTxnQ(\'\');var e=document.getElementById(\'home-tx-q\');if(e)e.value=\'\';" title="Clear">✕</button>' : '') + '<button class="vy-inline-filter" onclick="VX.app.openTxnFilter()" title="Filter">' + VX.ico('filter', 'svg-sm') + '</button></div>' + (!VX.staff.isStaffMode() ? '<button type="button" class="btn btn-blue btn-xs" style="flex-shrink:0;min-height:38px;white-space:nowrap;" onclick="VX.app.openMulti4UpPrintPicker()">⊞ 4-बिल प्रिंट</button>' : '') +
+          '<div class="vy-search-box">' + VX.ico('search', 'svg-sm') + '<input id="home-tx-q" placeholder="बिल, ऑर्डर या दुकान खोजें..." value="' + VX.u.esc(txnQ) + '" oninput="VX.app.setTxnQ(this.value)">' + (txnQ ? '<button class="vy-inline-filter" style="border-left:none;padding:0 6px;color:var(--red);" onclick="VX.app.setTxnQ(\'\');var e=document.getElementById(\'home-tx-q\');if(e)e.value=\'\';" title="Clear">✕</button>' : '') + '<button class="vy-inline-filter" onclick="VX.app.openTxnFilter()" title="Filter">' + VX.ico('filter', 'svg-sm') + '</button></div>' +
         '</div>' +
         (txnTypeFilter !== 'ALL' ? '<div class="vy-chips"><button class="vy-chip active" onclick="VX.app.setTxnFilter(\'ALL\')">' + VX.u.esc(txnTypeFilter) + ' ✕</button></div>' : '') +
         '<div id="vy-txn-feed">' + buildTxnCardsHTML() + '</div>'
@@ -31202,99 +31112,6 @@ VX.app = (function() {
     if (i >= 0) { const oldP = f.parties[i]; if (VX.ent && VX.ent.logAudit) VX.ent.logAudit('DELETE', 'Party', oldP.id, oldP.name, oldP, null); VX.db.moveToTrash('party', oldP, oldP.name); f.parties.splice(i, 1); if (VX.diary) { const uDpt = VX.diary.pushUndo('TRASH_RESTORE', '🗑️ डिलीट पार्टी: ' + oldP.name, { entityId: oldP.id }); VX.diary.logBizEvent('DELETE', '🗑️ पार्टी डिलीट: ' + oldP.name, '60-दिन ट्रैश में सुरक्षित', '', '', uDpt); } if (VX.cloud && VX.cloud.markDirty) VX.cloud.markDirty('parties', oldP.id); VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true); VX.u.toast('Party moved to Recycle Bin.', 'warn'); goBack(false); }
   }
 
-  function buildQuarterBillCardHTML(inv, f) {
-    const fm = f || VX.db.firm();
-    const title = inv.type === 'Sale' ? 'Bill of Supply' : (inv.type || 'Order');
-    const pObj = inv.partyId ? (fm.parties || []).find(x => x && x.id === inv.partyId) : null;
-    const printLines = (inv.items && inv.items.length) ? inv.items : [{ name: inv.notes || 'Goods / Bill Amount', mrp: 0, qty: 1, freeQty: 0, rate: inv.subTotal || inv.grandTotal, total: inv.subTotal || inv.grandTotal }];
-    let totalQty = 0;
-    const itemRows = printLines.map((li, idx) => {
-      const master = li.itemId ? (fm.items || []).find(x => x && x.id === li.itemId) : (fm.items || []).find(x => x && (x.name || '').toLowerCase() === (li.name || '').toLowerCase());
-      const mrpVal = VX.u.pos(li.mrp || (master && master.mrp) || 0);
-      totalQty = VX.u.r2(totalQty + VX.u.pos(li.qty) + VX.u.pos(li.freeQty));
-      return '<tr class="q4-it-row">' +
-        '<td style="width:6%;text-align:center;">' + (idx + 1) + '</td>' +
-        '<td class="q4-nm-cell" style="width:40%;">' + VX.u.esc(li.name) + (li.freeQty ? ' (+' + li.freeQty + 'F)' : '') + '</td>' +
-        '<td class="q4-num" style="width:13%;">' + (mrpVal > 0 ? mrpVal.toFixed(0) : '-') + '</td>' +
-        '<td class="q4-num" style="width:11%;">' + li.qty + '</td>' +
-        '<td class="q4-num" style="width:14%;">' + VX.u.inr(li.rate) + '</td>' +
-        '<td class="q4-num" style="width:16%;"><b>' + VX.u.inr(li.total) + '</b></td>' +
-      '</tr>';
-    }).join('');
-    const densityCls = printLines.length >= 11 ? ' q4-xdense' : (printLines.length >= 7 ? ' q4-dense' : '');
-    const words = VX.u.amountInWords(inv.grandTotal);
-    const partyPh = inv.partyPhone || (pObj && pObj.phone) || '';
-    const partyRt = inv.route || (pObj && pObj.route) || '';
-    const firmSub = [fm.address || '', fm.phone ? ('Ph: ' + fm.phone) : ''].filter(Boolean).join(' • ');
-    return '<div class="q4-bill' + densityCls + '">' +
-      '<div class="q4-hdr">' +
-        '<span class="q4-doc-badge">' + VX.u.esc(title) + '</span>' +
-        '<div class="q4-hdr-mid">' +
-          '<div class="q4-firm">' + VX.u.esc(fm.name) + '</div>' +
-          (firmSub ? '<div class="q4-sub">' + VX.u.esc(firmSub) + '</div>' : '') +
-        '</div>' +
-        '<span class="q4-doc-badge">#' + VX.u.esc(inv.docNo) + '</span>' +
-      '</div>' +
-      '<table class="q4-meta"><tr>' +
-        '<td style="width:42%;"><div class="q4-meta-lbl">Bill To</div><div class="q4-party">' + VX.u.esc(inv.billingName || inv.partyName) + '</div>' + (partyPh ? '<div>Ph: ' + VX.u.esc(partyPh) + '</div>' : '') + '</td>' +
-        '<td style="width:28%;"><div class="q4-meta-lbl">Route / Delivery</div>' + (partyRt ? ('<div>Beat: <b>' + VX.u.esc(partyRt) + '</b></div>') : '') + (inv.deliveryDate ? ('<div>Del: ' + VX.u.fmtDateDash(inv.deliveryDate) + '</div>') : '') + (inv.deliveryLocation ? ('<div>' + VX.u.esc(inv.deliveryLocation) + '</div>') : (!partyRt ? '<div>&nbsp;</div>' : '')) + '</td>' +
-        '<td style="width:30%;text-align:right;"><div class="q4-meta-lbl" style="text-align:right;">Invoice Details</div><div>Date: <b>' + VX.u.fmtDateDash(inv.date) + '</b></div><div>Time: ' + VX.u.esc(inv.time || VX.u.nowTimeStr()) + '</div></td>' +
-      '</tr></table>' +
-      '<div class="q4-items-wrap">' +
-        '<table class="q4-items-tbl">' +
-          '<thead><tr><th style="width:6%;text-align:center;">#</th><th style="width:40%;text-align:left;">Item Name</th><th class="q4-num" style="width:13%;">MRP</th><th class="q4-num" style="width:11%;">Qty</th><th class="q4-num" style="width:14%;">Rate</th><th class="q4-num" style="width:16%;">Amount</th></tr></thead>' +
-          '<tbody>' + itemRows + '<tr class="q4-spacer-row"><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody>' +
-          '<tfoot><tr><td></td><td>Total (' + printLines.length + ' item' + (printLines.length > 1 ? 's' : '') + ')</td><td></td><td class="q4-num">' + totalQty + '</td><td></td><td class="q4-num">' + VX.u.inr(inv.subTotal || inv.grandTotal) + '</td></tr></tfoot>' +
-        '</table>' +
-      '</div>' +
-      '<div class="q4-ftr">' +
-        '<div class="q4-words-col">' +
-          '<div><div class="q4-words-lbl">Amount In Words</div><div class="q4-words-val">' + VX.u.esc(words) + '</div></div>' +
-          '<div class="q4-sign-line"><span>Receiver Sign</span><span>For ' + VX.u.esc(fm.name) + '</span></div>' +
-        '</div>' +
-        '<div class="q4-amts-col">' +
-          '<div class="q4-arow"><span>Sub Total</span><span class="q4-num">' + VX.u.inr(inv.subTotal || inv.grandTotal) + '</span></div>' +
-          (inv.billDiscount > 0 ? '<div class="q4-arow"><span>Discount</span><span class="q4-num">-' + VX.u.inr(inv.billDiscount) + '</span></div>' : '') +
-          (inv.roundOff && Math.abs(inv.roundOff) > 0.001 ? '<div class="q4-arow"><span>Round Off</span><span class="q4-num">' + VX.u.inr(inv.roundOff) + '</span></div>' : '') +
-          '<div class="q4-arow q4-grand"><span>Total</span><span class="q4-num">' + VX.u.inr(inv.grandTotal) + '</span></div>' +
-          (inv.paidTotal > 0 ? '<div class="q4-arow"><span>Received</span><span class="q4-num">' + VX.u.inr(inv.paidTotal) + '</span></div>' : '') +
-          '<div class="q4-arow"><span>Balance</span><span class="q4-num"><b>' + VX.u.inr(inv.balanceDue) + '</b></span></div>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
-  }
-  function openMulti4UpPrintPicker() {
-    const f = VX.db.firm();
-    const curSel = new Set((VX.u.getPzBillIds && VX.u.getPzBillIds()) || []);
-    const invs = (f.invoices || []).filter(i => i && ['Sale', 'Order', 'Estimate', 'Challan', 'Sale Return'].includes(i.type)).slice().reverse().slice(0, 40);
-    if (!invs.length) { VX.u.toast('प्रिंट करने के लिए अभी कोई बिल या ऑर्डर नहीं है।', 'warn'); return; }
-    VX.u.modal('⊞ A4 लैंडस्केप — 4 बिल एक साथ चुनें',
-      '<div style="font-size:0.78rem;padding:8px 10px;border-radius:10px;background:var(--blue-soft);margin-bottom:9px;line-height:1.4;">नीचे से <b>4 (या 8, 12) बिल चुनें</b> — हर A4 लैंडस्केप शीट पर 4 पूरे बिल (ऊपर लेफ़्ट/राइट + नीचे लेफ़्ट/राइट) कट-लाइन सहित छपेंगे!</div>' +
-      '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
-        '<button type="button" class="btn btn-outline btn-xs" onclick="document.querySelectorAll(\'.v81-4chk\').forEach((el,i)=>{el.checked=i<4;})">⚡ ताज़ा 4 चुनें</button>' +
-        '<button type="button" class="btn btn-outline btn-xs" onclick="document.querySelectorAll(\'.v81-4chk\').forEach(el=>{el.checked=false;})">✕ साफ़ करें</button>' +
-      '</div>' +
-      '<div style="max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">' +
-        invs.map((inv, idx) =>
-          '<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:11px;background:var(--surface-2);border:1.2px solid var(--border-strong);cursor:pointer;">' +
-            '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">' +
-              '<input type="checkbox" class="v81-4chk" value="' + inv.id + '" ' + (curSel.size ? (curSel.has(inv.id) ? 'checked' : '') : (idx < 4 ? 'checked' : '')) + ' style="width:18px;height:18px;accent-color:var(--blue);flex-shrink:0;">' +
-              '<div style="min-width:0;"><div style="font-weight:900;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + VX.u.esc(inv.partyName) + '</div><div class="text-muted" style="font-size:0.71rem;">' + VX.u.esc(inv.type) + ' #' + VX.u.esc(inv.docNo) + ' • ' + VX.u.fmtDateDash(inv.date) + '</div></div>' +
-            '</div>' +
-            '<strong class="num text-blue" style="font-size:0.84rem;flex-shrink:0;">' + VX.u.inr(inv.grandTotal) + '</strong>' +
-          '</label>'
-        ).join('') +
-      '</div>',
-      '<button type="button" class="btn btn-blue btn-block" style="font-weight:950;" onclick="VX.app.runMulti4UpPrint()">⊞ चुने हुए बिल 4-इन-1 A4 शीट पर खोलें ›</button>', true);
-  }
-  function runMulti4UpPrint() {
-    const ids = Array.from(document.querySelectorAll('.v81-4chk:checked')).map(el => el.value).filter(Boolean);
-    if (!ids.length) { VX.u.toast('कम से कम 1 बिल चुनें!', 'err'); return; }
-    const f = VX.db.firm();
-    const cards = ids.map(id => (f.invoices || []).find(x => x && x.id === id)).filter(Boolean).map(inv => buildQuarterBillCardHTML(inv, f));
-    VX.u.closeModal();
-    VX.u.printQuarterBills(cards, '⊞ A4 लैंडस्केप 4-बिल शीट (' + cards.length + ' बिल)', 'a4_4up', ids);
-  }
   function printTxn(kind, id, cls) {
     if (VX.staff.isStaffMode() && !VX.staff.hasPerm('canPrint')) { VX.u.toast('आपको बिल प्रिंट करने का अधिकार नहीं है।', 'err'); return; }
     const f = VX.db.firm();
@@ -31305,36 +31122,70 @@ VX.app = (function() {
         VX.u.printHTML('<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;"><b>' + VX.u.esc(f.name) + '</b><br>' + VX.u.esc(f.address || '') + '<br>Ph: ' + VX.u.esc(f.phone || '') + '</div><div style="margin:5px 0;">Bill: <b>' + VX.u.esc(inv.docNo) + '</b> | ' + VX.u.fmtDateDash(inv.date) + '<br>To: <b>' + VX.u.esc(inv.partyName) + '</b></div><table style="width:100%;font-size:10px;border-collapse:collapse;"><thead><tr style="border-bottom:1px dashed #000;"><th style="text-align:left;">Item</th><th style="text-align:right;">Qty</th><th style="text-align:right;">Rate</th><th style="text-align:right;">Amt</th></tr></thead><tbody>' + thRows + '</tbody></table><div style="border-top:1px dashed #000;margin-top:6px;padding-top:6px;text-align:right;"><b>Total: ' + VX.u.inr(inv.grandTotal) + '</b><br>Paid: ' + VX.u.inr(inv.paidTotal) + ' | Bal: ' + VX.u.inr(inv.balanceDue) + '</div>', 'p-th80');
         return;
       }
-      const card = buildQuarterBillCardHTML(inv, f);
-      VX.u.printQuarterBills([card], '🖨️ ' + (inv.type || 'Bill') + ' #' + inv.docNo + ' — 4-अप / 1/4 शीट', null, [inv.id]);
+      // v81.0.0 EXACT 1/4 A4 LANDSCAPE (148mm x 105mm = ISO A6 LANDSCAPE) FULL-FILL BILL (APARAJITA / KOKILA)!
+      const title = inv.type === 'Sale' ? 'Bill of Supply' : inv.type;
+      let totalQty = 0;
+      const printLines = (inv.items && inv.items.length) ? inv.items : [{ name: inv.notes || 'Goods / Bill Amount', mrp: 0, qty: 1, freeQty: 0, rate: inv.subTotal || inv.grandTotal, total: inv.subTotal || inv.grandTotal }];
+      const denseCls = printLines.length >= 10 ? ' bos-xdense' : (printLines.length >= 6 ? ' bos-dense' : '');
+      const itemRows = printLines.map((li, idx) => {
+        const master = li.itemId ? f.items.find(x => x.id === li.itemId) : f.items.find(x => (x.name || '').toLowerCase() === (li.name || '').toLowerCase());
+        const mrpVal = VX.u.pos(li.mrp || (master && master.mrp) || 0);
+        totalQty = VX.u.r2(totalQty + VX.u.pos(li.qty) + VX.u.pos(li.freeQty));
+        return '<tr>' +
+          '<td class="bos-mid" style="width:6%;">' + (idx + 1) + '</td>' +
+          '<td style="width:41%;"><b>' + VX.u.esc(li.name) + '</b>' + (li.freeQty ? ' (+' + li.freeQty + ' Free)' : '') + '</td>' +
+          '<td class="bos-num" style="width:12%;">' + (mrpVal > 0 ? mrpVal.toFixed(2) : '-') + '</td>' +
+          '<td class="bos-num" style="width:10%;">' + li.qty + '</td>' +
+          '<td class="bos-num" style="width:14%;">' + VX.u.inr(li.rate) + '</td>' +
+          '<td class="bos-num" style="width:17%;"><b>' + VX.u.inr(li.total) + '</b></td>' +
+        '</tr>';
+      }).join('');
+      const fillerRow = printLines.length < 6 ? '<tr class="bos-filler-row"><td></td><td></td><td></td><td></td><td></td><td></td></tr>' : '';
+      const words = VX.u.amountInWords(inv.grandTotal);
+      const html = '<div class="bos-sheet' + denseCls + '">' +
+        '<div class="bos-top-title">' + VX.u.esc(title) + '</div>' +
+        '<div class="bos-firm-hdr">' +
+          '<div class="bos-firm-name">' + VX.u.esc(f.name) + '</div>' +
+          '<div class="bos-firm-sub">' + [f.address || '', f.phone ? ('Phone: ' + f.phone) : ''].filter(Boolean).map(x => VX.u.esc(x)).join(' • ') + '</div>' +
+        '</div>' +
+        '<table class="bos-box">' +
+          '<tr>' +
+            '<td style="width:38%;padding:0!important;"><div class="bos-sec-cap">Bill To</div><div class="bos-sec-body"><div class="bos-party-nm">' + VX.u.esc(inv.billingName || inv.partyName) + '</div>' + (inv.partyPhone ? ('Ph: ' + VX.u.esc(inv.partyPhone)) : '') + '</div></td>' +
+            '<td style="width:30%;padding:0!important;"><div class="bos-sec-cap">Transportation Details</div><div class="bos-sec-body">Delivery Date: ' + VX.u.esc(inv.deliveryDate ? VX.u.fmtDateDash(inv.deliveryDate) : '-') + '<br>Location: ' + VX.u.esc(inv.deliveryLocation || inv.route || '-') + '</div></td>' +
+            '<td style="width:32%;padding:0!important;text-align:right;"><div class="bos-sec-cap" style="text-align:right;">Invoice Details</div><div class="bos-sec-body" style="text-align:right;">No.: <b>' + VX.u.esc(inv.docNo) + '</b><br>Date: <b>' + VX.u.fmtDateDash(inv.date) + '</b><br>Time: ' + VX.u.esc(inv.time || VX.u.nowTimeStr()) + '</div></td>' +
+          '</tr>' +
+        '</table>' +
+        '<div class="bos-items-wrap">' +
+          '<table class="bos-items-tbl">' +
+            '<thead><tr><th class="bos-mid" style="width:6%;">#</th><th style="text-align:left;width:41%;">Item Name</th><th class="bos-num" style="width:12%;">MRP</th><th class="bos-num" style="width:10%;">Qty</th><th class="bos-num" style="width:14%;">Rate</th><th class="bos-num" style="width:17%;">Amount</th></tr></thead>' +
+            '<tbody>' + itemRows + fillerRow +
+              '<tr class="bos-tot-row"><td></td><td>Total</td><td></td><td class="bos-num">' + totalQty + '</td><td></td><td class="bos-num">' + VX.u.inr(inv.subTotal || inv.grandTotal) + '</td></tr>' +
+            '</tbody>' +
+          '</table>' +
+        '</div>' +
+        '<table class="bos-foot-tbl"><tr>' +
+          '<td class="bos-foot-left">' +
+            '<div class="bos-words-hdr">Invoice Amount In Words</div>' +
+            '<div class="bos-words-val">' + VX.u.esc(words) + '</div>' +
+            '<div class="bos-sign-strip"><span>For ' + VX.u.esc(f.name) + '</span><span>Authorised Signatory</span></div>' +
+          '</td>' +
+          '<td class="bos-foot-right">' +
+            '<div class="bos-amt-row"><span>Sub Total</span><span class="bos-num">' + VX.u.inr(inv.subTotal || inv.grandTotal) + '</span></div>' +
+            (inv.billDiscount > 0 ? '<div class="bos-amt-row"><span>Discount</span><span class="bos-num">-' + VX.u.inr(inv.billDiscount) + '</span></div>' : '') +
+            (inv.roundOff && Math.abs(inv.roundOff) > 0.001 ? '<div class="bos-amt-row"><span>Round Off</span><span class="bos-num">' + VX.u.inr(inv.roundOff) + '</span></div>' : '') +
+            '<div class="bos-amt-row bos-amt-grand"><span>Total</span><span class="bos-num">' + VX.u.inr(inv.grandTotal) + '</span></div>' +
+            (inv.paidTotal > 0 ? '<div class="bos-amt-row"><span>Received</span><span class="bos-num">' + VX.u.inr(inv.paidTotal) + '</span></div>' : '') +
+            '<div class="bos-amt-row"><span><b>Balance</b></span><span class="bos-num"><b>' + VX.u.inr(inv.balanceDue) + '</b></span></div>' +
+          '</td>' +
+        '</tr></table>' +
+      '</div>';
+      VX.u.printHTML(html, 'bos-sheet', 'q4', '1/4 A4 लैंडस्केप — ' + title + ' #' + inv.docNo);
     } else if (kind === 'payment') {
       const p = f.payments.find(x => x.id === id); if (!p) return;
-      const firmSub = [f.address || '', f.phone ? ('Ph: ' + f.phone) : ''].filter(Boolean).join(' • ');
-      const card = '<div class="q4-bill">' +
-        '<div class="q4-hdr"><span class="q4-doc-badge">Payment Receipt</span><div class="q4-hdr-mid"><div class="q4-firm">' + VX.u.esc(f.name) + '</div>' + (firmSub ? '<div class="q4-sub">' + VX.u.esc(firmSub) + '</div>' : '') + '</div><span class="q4-doc-badge">#' + VX.u.esc(p.refNo || '-') + '</span></div>' +
-        '<table class="q4-meta"><tr><td style="width:60%;"><div class="q4-meta-lbl">Received From</div><div class="q4-party">' + VX.u.esc(p.partyName) + '</div></td><td style="width:40%;text-align:right;"><div class="q4-meta-lbl" style="text-align:right;">Receipt Date</div><div><b>' + VX.u.fmtDateDash(p.date) + '</b></div><div>Mode: <b>' + VX.u.esc(p.mode || 'Cash') + '</b></div></td></tr></table>' +
-        '<div class="q4-items-wrap" style="padding:5mm 4mm;justify-content:center;align-items:center;text-align:center;">' +
-          '<div style="font-size:1.05em;font-weight:700;">Amount Received</div>' +
-          '<div style="font-size:1.9em;font-weight:800;margin:2mm 0;">' + VX.u.inr(p.amount) + '</div>' +
-          '<div style="font-size:1.02em;font-weight:700;">' + VX.u.esc(VX.u.amountInWords(p.amount)) + '</div>' +
-          (p.notes ? '<div style="font-size:0.92em;margin-top:2mm;">Note: ' + VX.u.esc(p.notes) + '</div>' : '') +
-        '</div>' +
-        '<div class="q4-ftr" style="grid-template-columns:1fr;"><div class="q4-words-col" style="border-right:none;"><div class="q4-sign-line" style="margin-top:0;"><span>Party Signature</span><span>Authorized Signatory — ' + VX.u.esc(f.name) + '</span></div></div></div>' +
-      '</div>';
-      VX.u.printQuarterBills([card], '🖨️ Payment Receipt #' + (p.refNo || '-'));
+      VX.u.printHTML('<div class="bos-sheet"><div class="bos-top-title">Payment Receipt</div><div class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div><div class="bos-firm-sub">' + VX.u.esc(f.address || '') + (f.phone ? (' • Ph: ' + VX.u.esc(f.phone)) : '') + '</div></div><table class="bos-box"><tr><td style="width:55%;padding:0!important;"><div class="bos-sec-cap">Received From</div><div class="bos-sec-body"><div class="bos-party-nm">' + VX.u.esc(p.partyName) + '</div></div></td><td style="width:45%;padding:0!important;text-align:right;"><div class="bos-sec-cap" style="text-align:right;">Receipt Details</div><div class="bos-sec-body" style="text-align:right;">Receipt: <b>#' + VX.u.esc(p.refNo || '-') + '</b><br>Date: <b>' + VX.u.fmtDateDash(p.date) + '</b></div></td></tr></table><div class="bos-items-wrap" style="padding:4mm 3mm;justify-content:center;"><div style="font-size:15pt;font-weight:900;">Amount Received: ' + VX.u.inr(p.amount) + ' (' + VX.u.esc(p.mode || 'Cash') + ')</div><div style="font-size:12pt;font-weight:700;margin-top:2mm;">In Words: ' + VX.u.esc(VX.u.amountInWords(p.amount)) + '</div>' + (p.notes ? ('<div style="font-size:11pt;margin-top:2mm;">Note: ' + VX.u.esc(p.notes) + '</div>') : '') + '</div><div class="bos-sign-strip"><span>For ' + VX.u.esc(f.name) + '</span><span>Authorised Signatory</span></div></div>', 'bos-sheet', 'q4', '1/4 A4 लैंडस्केप — Payment Receipt');
     } else {
       const e = f.expenses.find(x => x.id === id); if (!e) return;
-      const card = '<div class="q4-bill">' +
-        '<div class="q4-hdr"><span class="q4-doc-badge">Expense Voucher</span><div class="q4-hdr-mid"><div class="q4-firm">' + VX.u.esc(f.name) + '</div></div><span class="q4-doc-badge">' + VX.u.fmtDateDash(e.date) + '</span></div>' +
-        '<div class="q4-items-wrap" style="padding:5mm 4mm;justify-content:center;align-items:center;text-align:center;">' +
-          '<div style="font-size:1.12em;font-weight:800;">' + VX.u.esc(e.category) + '</div>' +
-          '<div style="font-size:1.85em;font-weight:800;margin:2mm 0;">' + VX.u.inr(e.amount) + ' (' + VX.u.esc(e.mode || 'Cash') + ')</div>' +
-          '<div style="font-size:0.98em;font-weight:700;">' + VX.u.esc(VX.u.amountInWords(e.amount)) + '</div>' +
-          (e.notes ? '<div style="font-size:0.92em;margin-top:2mm;">' + VX.u.esc(e.notes) + '</div>' : '') +
-        '</div>' +
-        '<div class="q4-ftr" style="grid-template-columns:1fr;"><div class="q4-words-col" style="border-right:none;"><div class="q4-sign-line" style="margin-top:0;"><span>Paid By</span><span>Approved By — ' + VX.u.esc(f.name) + '</span></div></div></div>' +
-      '</div>';
-      VX.u.printQuarterBills([card], '🖨️ Expense Voucher');
+      VX.u.printHTML('<div class="bos-sheet"><div class="bos-top-title">Expense Voucher</div><div class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div></div><div class="bos-items-wrap" style="padding:4mm 3mm;justify-content:center;"><div style="font-size:13pt;">Category: <b>' + VX.u.esc(e.category) + '</b> • Date: <b>' + VX.u.fmtDateDash(e.date) + '</b></div><div style="font-size:16pt;font-weight:900;margin-top:3mm;">Amount: ' + VX.u.inr(e.amount) + ' (' + VX.u.esc(e.mode || 'Cash') + ')</div><div style="font-size:11.5pt;margin-top:2mm;">' + VX.u.esc(e.notes || '') + '</div></div><div class="bos-sign-strip"><span>For ' + VX.u.esc(f.name) + '</span><span>Authorised Signatory</span></div></div>', 'bos-sheet', 'q4', '1/4 A4 लैंडस्केप — Expense Voucher');
     }
   }
 
@@ -31646,20 +31497,7 @@ VX.app = (function() {
     if (k === 'shop_photos') { openShopPhotoVault(''); return; }
     if (k === 'general') openThemePicker();
     else if (k === 'transaction') VX.u.modal('Transaction Settings', '<div class="vy-field"><label>Base Invoice / Receipt Prefix</label><input id="st-pref" class="vy-input vy-input-sm" value="' + VX.u.esc(f.invoicePrefix || (VX.db.fyPrefixForDate ? VX.db.fyPrefixForDate(VX.u.todayISO()) : '2026-27/')) + '"><div class="text-muted" style="font-size:0.74rem;margin-top:4px;">आज (' + VX.u.fmtDateDash(VX.u.todayISO()) + ') के लिए सक्रिय सीरीज़: <b>' + VX.u.esc(VX.db.activeFyPrefix ? VX.db.activeFyPrefix(f, VX.u.todayISO()) : '2026-27/') + '</b></div></div><label style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;"><span>Auto FY Rollover (1 अप्रैल से नई सीरीज़, जैसे 2026-27/)</span><span class="vy-sw"><input id="st-fyr" type="checkbox" ' + (f.autoFyRollover !== false ? 'checked' : '') + '><span class="vy-sl"></span></span></label><label style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;"><span>Auto Round-Off Grand Total</span><span class="vy-sw"><input id="st-ro" type="checkbox" ' + (ui.autoRoundOff !== false ? 'checked' : '') + '><span class="vy-sl"></span></span></label>', '<button class="btn btn-blue btn-sm" onclick="const fm=VX.db.firm();fm.invoicePrefix=document.getElementById(\'st-pref\').value.trim();fm.autoFyRollover=document.getElementById(\'st-fyr\').checked;VX.db.state.ui.autoRoundOff=document.getElementById(\'st-ro\').checked;VX.db.save();VX.u.closeModal();VX.u.toast(\'Saved!\',\'ok\');VX.app.render();">Save</button>', true);
-    else if (k === 'print') VX.u.modal('🖨️ बिल प्रिंटिंग सेटिंग्स (4-इन-1 A4 / कटी शीट / फ़ॉन्ट)',
-      '<div class="vy-field"><label>डिफ़ॉल्ट बिल पेपर लेआउट</label><select id="st-pl" class="vy-input vy-input-sm">' +
-        '<option value="a4_4up" ' + ((ui.printLayout || 'a4_4up') === 'a4_4up' ? 'selected' : '') + '>⊞ A4 लैंडस्केप — 4 बिल प्रति शीट (ऊपर L/R + नीचे L/R)</option>' +
-        '<option value="a6_cut" ' + (ui.printLayout === 'a6_cut' ? 'selected' : '') + '>✂️ 1/4 कटी शीट — A6 लैंडस्केप (148.5×105mm पूरा फ़िल)</option>' +
-        '<option value="a4_tl" ' + (ui.printLayout === 'a4_tl' ? 'selected' : '') + '>◰ A4 लैंडस्केप — केवल टॉप-लेफ़्ट क्वार्टर</option>' +
-        '<option value="a4_tr" ' + (ui.printLayout === 'a4_tr' ? 'selected' : '') + '>◳ A4 लैंडस्केप — केवल टॉप-राइट क्वार्टर</option>' +
-        '<option value="a5_land" ' + (ui.printLayout === 'a5_land' ? 'selected' : '') + '>📄 A5 लैंडस्केप (आधा A4)</option>' +
-      '</select></div>' +
-      '<div class="vy-field"><label>बिल प्रिंटिंग फ़ॉन्ट (अपराजिता / कोकिला)</label><select id="st-pf" class="vy-input vy-input-sm">' +
-        '<option value="aparajita" ' + ((ui.printFont || 'aparajita') === 'aparajita' ? 'selected' : '') + '>🔤 अपराजिता (Aparajita — स्पष्ट व शाही)</option>' +
-        '<option value="kokila" ' + (ui.printFont === 'kokila' ? 'selected' : '') + '>🔤 कोकिला (Kokila — पारंपरिक व सुंदर)</option>' +
-      '</select></div>' +
-      '<div class="vy-field"><label>Invoice Terms &amp; Conditions</label><textarea id="st-tm" rows="3" class="vy-input vy-input-sm">' + VX.u.esc(f.printTerms || '') + '</textarea></div>',
-      '<button class="btn btn-blue btn-block" onclick="VX.db.state.ui=VX.db.state.ui||{};VX.db.state.ui.printLayout=document.getElementById(\'st-pl\').value;VX.db.state.ui.printFont=document.getElementById(\'st-pf\').value;VX.db.firm().printTerms=document.getElementById(\'st-tm\').value;VX.db.save();VX.u.closeModal();VX.u.toast(\'🖨️ प्रिंटिंग सेटिंग्स सेव हो गईं ✓\',\'ok\');">✅ प्रिंटिंग सेटिंग्स सेव करें</button>', true);
+    else if (k === 'print') VX.u.modal('Invoice Print Settings', '<div class="vy-field"><label>Invoice Terms &amp; Conditions</label><textarea id="st-tm" rows="4" class="vy-input vy-input-sm">' + VX.u.esc(f.printTerms || '') + '</textarea></div>', '<button class="btn btn-blue btn-sm" onclick="VX.db.firm().printTerms=document.getElementById(\'st-tm\').value;VX.db.save();VX.u.closeModal();VX.u.toast(\'Saved!\',\'ok\');">Save</button>', true);
     else if (k === 'gst') VX.u.modal('Taxes & GST', '<label style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;"><span>Enable GST on Invoices</span><span class="vy-sw"><input id="st-gst" type="checkbox" ' + (ui.gstEnabled ? 'checked' : '') + '><span class="vy-sl"></span></span></label><div class="vy-field"><label>Firm GSTIN</label><input id="st-gn" class="vy-input vy-input-sm" value="' + VX.u.esc(f.gstin || '') + '"></div>', '<button class="btn btn-blue btn-sm" onclick="VX.db.state.ui.gstEnabled=document.getElementById(\'st-gst\').checked;VX.db.firm().gstin=document.getElementById(\'st-gn\').value.trim().toUpperCase();VX.db.save();VX.u.closeModal();VX.u.toast(\'Saved!\',\'ok\');">Save</button>', true);
     else if (k === 'users') { VX.app.goRoot('staff'); return; } 
     else if (k === 'sms') VX.u.modal('Transaction SMS / WhatsApp', '<div class="vy-field"><label>Template</label><textarea id="st-sms" rows="3" class="vy-input vy-input-sm">' + VX.u.esc(ui.smsTemplate || '') + '</textarea></div>', '<button class="btn btn-blue btn-sm" onclick="VX.db.state.ui.smsTemplate=document.getElementById(\'st-sms\').value;VX.db.save();VX.u.closeModal();VX.u.toast(\'Saved!\',\'ok\');">Save</button>', true);
@@ -32026,7 +31864,7 @@ VX.app = (function() {
     setPhotoVaultFilter: (q, rt) => { if (q !== null) photoVaultQ = q; if (rt !== null) photoVaultRoute = rt; render(); },
 
     openAddTxnSheet, openExpenseModal, saveExpense, openTxnMenu, editTxn, openItemsShowAll,
-    deleteTxn, deleteParty, deleteItem, deleteCashEntry: (cid) => { if (VX.staff.isStaffMode()) { VX.u.toast('🔒 केवल सर (Owner) के लिए!', 'err'); return; } if(!confirm('Delete this manual Cash Adjustment (to Recycle Bin)?')) return; const f=VX.db.firm(), i=f.cashEntries.findIndex(x=>x.id===cid); if(i>=0){ VX.db.moveToTrash('cash', f.cashEntries[i], 'Cash Adj ' + VX.u.inr(f.cashEntries[i].amount)); f.cashEntries.splice(i,1); VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true); VX.u.toast('Cash adjustment moved to Recycle Bin.','warn'); render(); } }, buildQuarterBillCardHTML, openMulti4UpPrintPicker, runMulti4UpPrint, printTxn, shareTxn,
+    deleteTxn, deleteParty, deleteItem, deleteCashEntry: (cid) => { if (VX.staff.isStaffMode()) { VX.u.toast('🔒 केवल सर (Owner) के लिए!', 'err'); return; } if(!confirm('Delete this manual Cash Adjustment (to Recycle Bin)?')) return; const f=VX.db.firm(), i=f.cashEntries.findIndex(x=>x.id===cid); if(i>=0){ VX.db.moveToTrash('cash', f.cashEntries[i], 'Cash Adj ' + VX.u.inr(f.cashEntries[i].amount)); f.cashEntries.splice(i,1); VX.db.save(false); if (VX.cloud && VX.cloud.ready()) VX.cloud.push(true, true); VX.u.toast('Cash adjustment moved to Recycle Bin.','warn'); render(); } }, printTxn, shareTxn,
     openPartyModal, saveParty, openStockAdjModal, saveStockAdj, openItemModal, saveItem,
     openBankHistoryModal, openLoanHistoryModal, openBankModal, saveBankModal, openBankAdjModal, saveBankAdj, openChequeModal, saveChequeModal, setChequeStatus, openLoanModal, saveLoanModal, openPayEmiModal, payLoanEmi, openAssetModal, saveAssetModal, deleteLedgerItem, emptyTrashAll, restoreTrashItem, permDeleteTrash,
     shareItemWA: (iid) => { const f = VX.db.firm(), it = f.items.find(x => x.id === iid); if (it) VX.u.wa('', '*' + f.name + '*\nItem: *' + it.name + '*\nRate: ' + VX.u.inr(it.salePrice) + '\nContact: ' + f.phone); },

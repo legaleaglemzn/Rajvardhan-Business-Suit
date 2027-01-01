@@ -11651,410 +11651,277 @@ body.staff-easy-mode *::after {
 }
 
 
-/* ==================== v81.0.0 — PRECISION 4-UP A4 LANDSCAPE (2x2 GRID) & 1/4 QUARTER-CUT SHEET (A6 LANDSCAPE) PRINT ENGINE ==================== */
-.pz-print-bar {
-  background: #1e293b;
-  color: #f8fafc;
-  padding: 7px 10px 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex-shrink: 0;
+/* ==================== v81.0.0 — EXACT 1/4 A4 LANDSCAPE (148mm x 105mm / ISO A6 LANDSCAPE) EDGE-TO-EDGE FULL-FILL BILL ENGINE (APARAJITA & KOKILA) ==================== */
+.bos-sheet {
+  --bos-font: "Aparajita", "Kokila", "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif;
+  font-family: var(--bos-font) !important;
+  color: #000000 !important;
+  background: #ffffff !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 96.5mm;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border: 1.5pt solid #000000 !important;
+  font-size: 12pt !important;
+  line-height: 1.18 !important;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
 }
-.pz-pb-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  overflow-x: auto;
-  padding-bottom: 2px;
+.bos-sheet.bos-font-kokila {
+  --bos-font: "Kokila", "Aparajita", "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif;
 }
-.pz-mode-pill {
-  padding: 5px 9px;
-  border-radius: 99px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.09);
-  color: #e2e8f0;
-  font-size: 0.72rem;
-  font-weight: 850;
-  white-space: nowrap;
-  cursor: pointer;
-  flex-shrink: 0;
+.bos-sheet *, .bos-sheet td, .bos-sheet th, .bos-sheet div, .bos-sheet span, .bos-sheet b {
+  font-family: var(--bos-font) !important;
+  color: #000000 !important;
+  box-sizing: border-box !important;
 }
-.pz-mode-pill.active {
-  background: linear-gradient(135deg, #0284c7, #2563eb);
-  border-color: #38bdf8;
-  color: #ffffff;
+.bos-top-title {
+  text-align: center !important;
+  font-size: 13pt !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  margin: 0 !important;
+  padding: 1mm 2mm !important;
+  border-bottom: 1.1pt solid #000000 !important;
+  background: #f1f5f9 !important;
 }
-.pz-mode-pill.f-active {
-  background: linear-gradient(135deg, #059669, #0d9488);
-  border-color: #34d399;
-  color: #ffffff;
+.bos-firm-hdr {
+  text-align: center !important;
+  padding: 1.5mm 3mm 1.7mm !important;
+  border-bottom: 1.1pt solid #000000 !important;
+  line-height: 1.14 !important;
 }
-.pz-mode-pill.add-pill {
-  background: linear-gradient(135deg, #7c3aed, #4f46e5);
-  border-color: #c4b5fd;
-  color: #ffffff;
+.bos-firm-name {
+  font-size: 16.5pt !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.25px;
+  line-height: 1.06 !important;
 }
-.pz-pb-hint {
-  font-size: 0.69rem;
-  color: #bae6fd;
-  font-weight: 700;
-  line-height: 1.3;
+.bos-firm-sub {
+  font-size: 11.2pt !important;
+  font-weight: 600 !important;
+  margin-top: 0.5mm;
 }
-
-/* Font families for Aparajita & Kokila (Native Windows + High-Fidelity Indian Serif Fallback on Android!) */
-.q4-font-aparajita,
-.q4-font-aparajita * {
-  font-family: "Aparajita", "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif !important;
+.bos-box {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  table-layout: fixed !important;
+  border: none !important;
 }
-.q4-font-kokila,
-.q4-font-kokila * {
-  font-family: "Kokila", "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif !important;
+.bos-box td, .bos-box th {
+  border: 0.9pt solid #000000 !important;
+  padding: 1.2mm 2mm !important;
+  vertical-align: top !important;
+  font-size: 11.2pt !important;
+  line-height: 1.16 !important;
+  word-wrap: break-word !important;
 }
-
-/* Exact A4 Landscape 2x2 Grid Sheet (291mm x 204mm inside 3mm margin = 4 quadrants of 145.5mm x 102mm) */
-.q4-sheet {
-  width: 291mm;
-  height: 204mm;
-  display: grid;
-  grid-template-columns: 145.5mm 145.5mm;
-  grid-template-rows: 102mm 102mm;
-  box-sizing: border-box;
-  background: #ffffff;
-  color: #000000;
-  margin: 0 auto;
-  page-break-after: always;
-  break-after: page;
-  overflow: hidden;
-}
-.q4-sheet:last-child {
-  page-break-after: auto;
-  break-after: auto;
-}
-.q4-cell {
-  width: 145.5mm;
-  height: 102mm;
-  padding: 2.2mm;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  position: relative;
-}
-/* Crisp dashed cut-guide lines exactly along the horizontal & vertical center of A4 Landscape */
-.q4-sheet.with-guides .q4-cell:nth-child(1) { border-right: 0.6pt dashed #64748b; border-bottom: 0.6pt dashed #64748b; }
-.q4-sheet.with-guides .q4-cell:nth-child(2) { border-bottom: 0.6pt dashed #64748b; }
-.q4-sheet.with-guides .q4-cell:nth-child(3) { border-right: 0.6pt dashed #64748b; }
-
-/* Single Quarter-Cut Sheet (Exact ISO A6 Landscape = 148.5mm x 105mm; printable 142.5mm x 99mm) */
-.q4-single-a6 {
-  width: 142.5mm;
-  height: 99mm;
-  margin: 0 auto;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  background: #ffffff;
-  color: #000000;
-  overflow: hidden;
-  page-break-after: always;
-  break-after: page;
-}
-.q4-single-a6:last-child {
-  page-break-after: auto;
-  break-after: auto;
-}
-
-/* Single Half-A4 Sheet (Exact A5 Landscape = 210mm x 148mm; printable 200mm x 138mm) */
-.q4-single-a5 {
-  width: 200mm;
-  height: 138mm;
-  margin: 0 auto;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  background: #ffffff;
-  color: #000000;
-  overflow: hidden;
-  page-break-after: always;
-  break-after: page;
-}
-.q4-single-a5:last-child {
-  page-break-after: auto;
-  break-after: auto;
-}
-
-/* The Bill Card Itself — Fills 100% of Its Quadrant/Sheet Width & Height! */
-.q4-bill {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  border: 1.35pt solid #000000;
-  box-sizing: border-box;
-  background: #ffffff;
-  color: #000000;
-  font-size: 12.2pt;
-  line-height: 1.18;
-  overflow: hidden;
-}
-.q4-single-a5 .q4-bill {
-  font-size: 14.5pt;
-  line-height: 1.24;
-}
-.q4-bill.q4-dense { font-size: 10.6pt; line-height: 1.12; }
-.q4-bill.q4-xdense { font-size: 9.4pt; line-height: 1.08; }
-
-.q4-hdr {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 2.2mm 3mm 1.8mm;
-  border-bottom: 1.1pt solid #000000;
-  background: #f8fafc;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-  flex-shrink: 0;
-}
-.q4-hdr-mid {
-  flex: 1;
-  text-align: center;
-  min-width: 0;
-}
-.q4-firm {
-  font-size: 1.32em;
-  font-weight: 800;
+.bos-box tr:first-child td { border-top: none !important; }
+.bos-box td:first-child { border-left: none !important; }
+.bos-box td:last-child { border-right: none !important; }
+.bos-sec-cap {
+  padding: 0.9mm 2mm !important;
+  border-bottom: 0.85pt solid #000000 !important;
+  font-size: 10.2pt !important;
+  font-weight: 800 !important;
+  background: #f8fafc !important;
   letter-spacing: 0.2px;
-  line-height: 1.05;
-  color: #000000;
 }
-.q4-sub {
-  font-size: 0.88em;
-  font-weight: 600;
-  color: #111111;
-  margin-top: 0.6mm;
-  line-height: 1.08;
+.bos-sec-body {
+  padding: 1.2mm 2mm !important;
+  font-size: 11.2pt !important;
+  line-height: 1.18 !important;
 }
-.q4-doc-badge {
-  font-size: 0.82em;
-  font-weight: 800;
-  border: 1pt solid #000000;
-  padding: 1px 6px;
-  border-radius: 3px;
-  white-space: nowrap;
-  background: #ffffff;
-  color: #000000;
+.bos-party-nm {
+  font-size: 12.8pt !important;
+  font-weight: 900 !important;
+  line-height: 1.1 !important;
+}
+.bos-items-wrap {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  border-bottom: 1.1pt solid #000000 !important;
+}
+.bos-items-tbl {
+  width: 100% !important;
+  height: 100% !important;
+  border-collapse: collapse !important;
+  table-layout: fixed !important;
+  margin-top: 0 !important;
+}
+.bos-items-tbl th, .bos-items-tbl td {
+  border-right: 0.9pt solid #000000 !important;
+  border-bottom: 0.65pt solid #444444 !important;
+  padding: 1.3mm 1.9mm !important;
+  font-size: 11.8pt !important;
+  line-height: 1.15 !important;
+  vertical-align: middle !important;
+}
+.bos-items-tbl th:last-child, .bos-items-tbl td:last-child { border-right: none !important; }
+.bos-items-tbl th {
+  font-weight: 900 !important;
+  font-size: 11pt !important;
+  background: #f1f5f9 !important;
+  border-bottom: 1.05pt solid #000000 !important;
+  padding: 1.2mm 1.7mm !important;
+}
+.bos-items-tbl tr.bos-filler-row td {
+  border-bottom: none !important;
+  padding: 0 !important;
+  height: 100% !important;
+}
+.bos-items-tbl tr.bos-tot-row td {
+  border-top: 1.05pt solid #000000 !important;
+  border-bottom: none !important;
+  background: #f8fafc !important;
+  font-weight: 900 !important;
+  font-size: 11.8pt !important;
+  padding: 1.3mm 1.9mm !important;
+}
+.bos-num { text-align: right !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important; }
+.bos-mid { text-align: center !important; }
+.bos-foot-tbl {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  table-layout: fixed !important;
+}
+.bos-foot-tbl td {
+  vertical-align: top !important;
+  padding: 0 !important;
+}
+.bos-foot-left {
+  width: 53% !important;
+  border-right: 1pt solid #000000 !important;
+  vertical-align: bottom !important;
+}
+.bos-foot-right {
+  width: 47% !important;
+}
+.bos-words-hdr {
+  text-align: left !important;
+  padding: 1mm 2.2mm !important;
+  border-bottom: 0.8pt solid #000000 !important;
+  font-size: 10.2pt !important;
+  font-weight: 800 !important;
+  background: #f8fafc !important;
+}
+.bos-words-val {
+  text-align: left !important;
+  padding: 1.5mm 2.2mm !important;
+  font-size: 11.5pt !important;
+  font-weight: 800 !important;
+  line-height: 1.16 !important;
+}
+.bos-sign-strip {
+  padding: 1.4mm 2.2mm 1.1mm !important;
+  border-top: 0.7pt dashed #666666 !important;
+  font-size: 9.8pt !important;
+  font-weight: 700 !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+}
+.bos-amt-row {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: 1mm 2.2mm !important;
+  border-bottom: 0.8pt solid #000000 !important;
+  font-size: 11.3pt !important;
+  line-height: 1.14 !important;
+}
+.bos-amt-row:last-child { border-bottom: none !important; }
+.bos-amt-row.bos-amt-grand {
+  background: #f1f5f9 !important;
+  font-size: 12.6pt !important;
+  font-weight: 900 !important;
+  padding: 1.2mm 2.2mm !important;
 }
 
-.q4-meta {
-  width: 100%;
-  border-collapse: collapse;
+/* Auto-Density Scaling for 6+ and 10+ Item Bills */
+.bos-sheet.bos-dense .bos-items-tbl th,
+.bos-sheet.bos-dense .bos-items-tbl td { font-size: 10.2pt !important; padding: 0.85mm 1.6mm !important; }
+.bos-sheet.bos-dense .bos-firm-name { font-size: 14.5pt !important; }
+.bos-sheet.bos-dense .bos-top-title { font-size: 11.8pt !important; padding: 0.7mm 2mm !important; }
+.bos-sheet.bos-dense .bos-sec-body,
+.bos-sheet.bos-dense .bos-amt-row { font-size: 10.2pt !important; padding: 0.8mm 1.8mm !important; }
+.bos-sheet.bos-dense .bos-words-val { font-size: 10.2pt !important; padding: 1mm 1.8mm !important; }
+
+.bos-sheet.bos-xdense .bos-items-tbl th,
+.bos-sheet.bos-xdense .bos-items-tbl td { font-size: 9.2pt !important; padding: 0.6mm 1.3mm !important; }
+.bos-sheet.bos-xdense .bos-firm-name { font-size: 13pt !important; }
+.bos-sheet.bos-xdense .bos-top-title { font-size: 10.8pt !important; padding: 0.5mm 2mm !important; }
+.bos-sheet.bos-xdense .bos-sec-body,
+.bos-sheet.bos-xdense .bos-amt-row { font-size: 9.4pt !important; padding: 0.6mm 1.5mm !important; }
+.bos-sheet.bos-xdense .bos-words-val { font-size: 9.4pt !important; padding: 0.8mm 1.5mm !important; }
+
+/* In-App Screen Preview: Exact 148mm x 105mm (1.41:1) Landscape Quarter-A4 Ratio */
+.pz-paper.bos-preview-host {
+  width: 100% !important;
+  max-width: 590px !important;
+  aspect-ratio: 148 / 105;
+  padding: 10px !important;
+  background: #ffffff !important;
+  border-radius: 8px !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.pz-paper.bos-preview-host > .bos-sheet {
+  min-height: 100% !important;
+  flex: 1 1 auto !important;
+}
+.pz-q4-guide {
+  background: linear-gradient(135deg, #0f172a, #1e3a8a);
+  color: #e0f2fe;
+  padding: 8px 12px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-align: center;
+  border-top: 1px solid rgba(147, 197, 253, 0.35);
+  line-height: 1.38;
   flex-shrink: 0;
 }
-.q4-meta td {
-  border-bottom: 1pt solid #000000;
-  border-right: 0.9pt solid #000000;
-  padding: 1.4mm 2.4mm;
-  vertical-align: top;
-  font-size: 0.94em;
-  line-height: 1.16;
-}
-.q4-meta td:last-child { border-right: none; }
-.q4-meta-lbl {
-  font-size: 0.80em;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  border-bottom: 0.6pt solid #444444;
-  margin-bottom: 0.8mm;
-  padding-bottom: 0.4mm;
-  color: #111111;
-}
-.q4-party {
-  font-size: 1.08em;
-  font-weight: 800;
-  color: #000000;
-}
+.pz-q4-guide b { color: #fde68a; }
 
-.q4-items-wrap {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-.q4-items-tbl {
-  width: 100%;
-  height: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-.q4-items-tbl th,
-.q4-items-tbl td {
-  border-right: 0.85pt solid #000000;
-  padding: 1.1mm 2mm;
-  vertical-align: middle;
-  font-size: 0.98em;
-}
-.q4-items-tbl th:last-child,
-.q4-items-tbl td:last-child { border-right: none; }
-.q4-items-tbl thead th {
-  border-bottom: 1pt solid #000000;
-  background: #f1f5f9;
-  font-weight: 800;
-  font-size: 0.92em;
-  padding: 1.3mm 2mm;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-.q4-items-tbl tbody tr.q4-it-row td {
-  border-bottom: 0.5pt solid #94a3b8;
-  font-weight: 600;
-}
-.q4-items-tbl tbody tr.q4-spacer-row {
-  height: 100%;
-}
-.q4-items-tbl tbody tr.q4-spacer-row td {
-  border-bottom: none;
-  padding: 0;
-}
-.q4-items-tbl tfoot td {
-  border-top: 1pt solid #000000;
-  border-bottom: 1pt solid #000000;
-  font-weight: 800;
-  background: #f8fafc;
-  padding: 1.2mm 2mm;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-.q4-num {
-  text-align: right !important;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.q4-nm-cell {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 700;
-}
-.q4-bill.q4-dense .q4-items-tbl td,
-.q4-bill.q4-dense .q4-items-tbl th { padding: 0.7mm 1.6mm; }
-.q4-bill.q4-xdense .q4-items-tbl td,
-.q4-bill.q4-xdense .q4-items-tbl th { padding: 0.45mm 1.3mm; }
-
-.q4-ftr {
-  display: grid;
-  grid-template-columns: 52% 48%;
-  flex-shrink: 0;
-  background: #ffffff;
-}
-.q4-words-col {
-  border-right: 0.9pt solid #000000;
-  padding: 1.6mm 2.4mm;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.q4-words-lbl {
-  font-size: 0.80em;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #222222;
-}
-.q4-words-val {
-  font-size: 0.96em;
-  font-weight: 800;
-  line-height: 1.16;
-  margin-top: 0.8mm;
-  color: #000000;
-}
-.q4-sign-line {
-  font-size: 0.78em;
-  font-weight: 700;
-  color: #222222;
-  margin-top: 2mm;
-  display: flex;
-  justify-content: space-between;
-  border-top: 0.6pt dashed #64748b;
-  padding-top: 0.8mm;
-}
-.q4-amts-col {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.q4-arow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.9mm 2.4mm;
-  border-bottom: 0.6pt solid #64748b;
-  font-size: 0.96em;
-  font-weight: 600;
-}
-.q4-arow:last-child { border-bottom: none; }
-.q4-arow.q4-grand {
-  font-size: 1.12em;
-  font-weight: 800;
-  background: #f1f5f9;
-  border-top: 0.9pt solid #000000;
-  border-bottom: 0.9pt solid #000000;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-
-/* Preview Canvas Styling (Keep true physical aspect ratio crisp on mobile/desktop!) */
-.pz-paper.pz-q4-wrap {
-  max-width: none !important;
-  width: fit-content !important;
-  padding: 8px !important;
-  background: #cbd5e1 !important;
-  box-shadow: none !important;
-}
-.pz-paper.pz-q4-wrap .q4-sheet,
-.pz-paper.pz-q4-wrap .q4-single-a6,
-.pz-paper.pz-q4-wrap .q4-single-a5 {
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.36);
-  margin-bottom: 14px;
-}
-.q4-empty-slot {
-  width: 100%;
-  height: 100%;
-  border: 1pt dashed #cbd5e1;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #94a3b8;
-  font-size: 10pt;
-  font-weight: 700;
-  font-family: sans-serif !important;
-}
-
+/* Physical Printer Output: Edge-to-Edge 148mm x 105mm (1/4 A4 Landscape) */
 @media print {
   html, body {
+    width: 100% !important;
+    height: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
-    width: auto !important;
-    height: auto !important;
     background: #ffffff !important;
   }
   #print-root {
     display: block !important;
+    width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
-    width: auto !important;
-    background: #ffffff !important;
   }
-  .q4-empty-slot {
-    border: none !important;
-    visibility: hidden !important;
-  }
-  .q4-sheet, .q4-single-a6, .q4-single-a5 {
-    box-shadow: none !important;
+  #print-root .bos-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 96.5mm !important;
     margin: 0 !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  #print-root .bos-batch-item {
+    page-break-after: always !important;
+    break-after: page !important;
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+    border-bottom: none !important;
+  }
+  #print-root .bos-batch-item:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
   }
 }
