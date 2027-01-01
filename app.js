@@ -2299,13 +2299,13 @@ VX.u = (function() {
     if (!r) { r = document.createElement('div'); r.id = 'print-root'; document.body.appendChild(r); }
     let st = document.getElementById('vx-print-page-style');
     if (!st) { st = document.createElement('style'); st.id = 'vx-print-page-style'; document.head.appendChild(st); }
-    // v81.0.0: Exact 1/4 A4 Landscape = ISO A6 Landscape (148mm wide x 105mm tall, 3.5mm margins) -> fills 100% of quarter-A4 sheet!
+    // v82.0.0: Standard ISO keyword `A6 landscape` (= 148mm × 105mm, exact 1/4 of A4!) with 2.5mm safe printer margins
     st.textContent = (pzPendingMode === 'q4' || pzPendingMode === 'a5')
-      ? '@media print { @page { size: 148mm 105mm; margin: 3.5mm; } }'
+      ? '@media print { @page { size: A6 landscape; margin: 2.5mm; } }'
       : (pzPendingMode === 'th80'
         ? '@media print { @page { size: 80mm auto; margin: 2mm; } }'
         : '@media print { @page { size: A4 portrait; margin: 9mm; } }');
-    const alreadyWrapped = (pzPendingCls === 'bos-sheet' && /^\s*<div\s+class="bos-sheet/i.test(String(pzPendingHtml || '')));
+    const alreadyWrapped = (pzPendingCls === 'bos-sheet' && /^\s*<(?:div|table)\s+class="bos-sheet/i.test(String(pzPendingHtml || '')));
     r.innerHTML = alreadyWrapped ? pzPendingHtml : ('<div class="' + (pzPendingCls || 'p-a4') + '">' + pzPendingHtml + '</div>');
     applyPrintFontToNode(r);
     setTimeout(() => { try { window.print(); } catch (e) {} }, 140);
@@ -2339,7 +2339,7 @@ VX.u = (function() {
     if (qg) {
       if (isBillQ4) {
         qg.style.display = 'block';
-        qg.innerHTML = '📄 <b>1/4 A4 लैंडस्केप (148×105mm • ISO A6)</b> — प्रिंट स्क्रीन पर <b>Paper Size: ISO A6</b> व <b>Landscape</b> चुनें (पूरा चौथाई कागज़ 100% भरेगा)';
+        qg.innerHTML = '📄 <b>1/4 A4 शीट (ISO A6 Landscape • 148×105mm)</b> — प्रिंट स्क्रीन पर ऊपर <b>Paper size</b> में <b>∨ दबाकर ISO A6</b> (या 4×6 in) व <b>Landscape</b> चुनें।';
       } else {
         qg.style.display = 'none';
       }
@@ -3102,7 +3102,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '81.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '82.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -6100,7 +6100,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=81.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=82.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -6145,7 +6145,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v81.0.0';
+  const VERSION = 'v82.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -7294,7 +7294,7 @@ VX.ops = (function() {
     return '<div class="sup-wrap">' +
       '<div class="v78-sup-hdr">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-          '<div class="sup-crest"><img src="./icon-192.png?v=81.0.0" alt=""></div>' +
+          '<div class="sup-crest"><img src="./icon-192.png?v=82.0.0" alt=""></div>' +
           '<div style="min-width:0;"><div style="font-size:1.08rem;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + grtSup + ', डिस्ट्रीब्यूटर सर</div><div style="font-size:0.73rem;opacity:0.90;display:flex;align-items:center;gap:5px;"><span class="vx-live-dot" style="width:7px!important;height:7px!important;"></span> ' + VX.u.esc(f.name) + ' • ' + VX.u.fmtDateDash(td) + (wkSup ? (' (' + wkSup + ')') : '') + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:5px;flex-shrink:0;align-items:center;">' +
@@ -7379,7 +7379,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=81.0.0', badge: './icon-192.png?v=81.0.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=82.0.0', badge: './icon-192.png?v=82.0.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -10297,7 +10297,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=81.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=82.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:10px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें ' + VX.help.btn('st_req_after7') + '</div>' +
@@ -21946,15 +21946,17 @@ VX.ent = (function() {
     const html = list.map((inv, idx) => {
       const p = inv.partyId ? (f.parties || []).find(x => x.id === inv.partyId) : null;
       const rows = (inv.items || []).map((li, i) => '<tr><td>' + (i + 1) + '</td><td><b>' + VX.u.esc(li.name) + '</b></td><td class="bos-num">' + li.qty + (li.freeQty ? (' +' + li.freeQty + 'F') : '') + ' ' + VX.u.esc(li.unit || '') + '</td><td class="bos-num">' + VX.u.inr(li.rate) + '</td><td class="bos-num"><b>' + VX.u.inr(li.total) + '</b></td></tr>').join('');
-      const dCls = (inv.items || []).length >= 10 ? ' bos-xdense' : ((inv.items || []).length >= 6 ? ' bos-dense' : '');
-      const fRow = (inv.items || []).length < 6 ? '<tr class="bos-filler-row"><td></td><td></td><td></td><td></td><td></td></tr>' : '';
-      return '<div class="bos-sheet bos-batch-item' + dCls + '" style="' + (idx < list.length - 1 ? 'margin-bottom:14px;' : '') + '">' +
-        '<div class="bos-top-title">Bill of Supply (' + (idx + 1) + '/' + list.length + ')</div>' +
-        '<div class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div><div class="bos-firm-sub">Ph: ' + VX.u.esc(f.phone || '-') + ' • ' + VX.u.esc(f.address || '') + '</div></div>' +
-        '<table class="bos-box"><tr><td style="width:58%;padding:0!important;"><div class="bos-sec-cap">Bill To</div><div class="bos-sec-body"><div class="bos-party-nm">' + VX.u.esc(inv.partyName) + '</div>Route: ' + VX.u.esc(inv.route || (p && p.route) || 'General') + ' • Ph: ' + VX.u.esc(inv.partyPhone || (p && p.phone) || '-') + '</div></td><td style="width:42%;padding:0!important;text-align:right;"><div class="bos-sec-cap" style="text-align:right;">Invoice Details</div><div class="bos-sec-body" style="text-align:right;">Bill No.: <b>#' + VX.u.esc(inv.docNo) + '</b><br>Date: <b>' + VX.u.fmtDateDash(inv.date) + '</b></div></td></tr></table>' +
-        '<div class="bos-items-wrap"><table class="bos-items-tbl"><thead><tr><th class="bos-mid" style="width:7%;">#</th><th style="text-align:left;width:45%;">Item Name</th><th class="bos-num" style="width:14%;">Qty</th><th class="bos-num" style="width:16%;">Rate</th><th class="bos-num" style="width:18%;">Amount</th></tr></thead><tbody>' + rows + fRow + '</tbody></table></div>' +
-        '<div class="bos-amt-row bos-amt-grand"><span>' + VX.u.esc(VX.u.amountInWords(inv.grandTotal)) + '</span><span class="bos-num">Total: ' + VX.u.inr(inv.grandTotal) + '</span></div>' +
-      '</div>';
+      const ic = (inv.items || []).length;
+      const dCls = ic >= 9 ? ' bos-xdense' : (ic >= 5 ? ' bos-dense' : '');
+      const bMm = ic < 5 ? Math.max(0, Math.round((30 - ic * 5.8) * 10) / 10) : 0;
+      const bRow = bMm >= 1.5 ? '<tr class="bos-blank-row" style="height:' + bMm + 'mm;"><td style="height:' + bMm + 'mm;"></td><td></td><td></td><td></td><td></td></tr>' : '';
+      return '<table class="bos-sheet bos-batch-item' + dCls + '" style="' + (idx < list.length - 1 ? 'margin-bottom:14px;' : '') + '"><tbody>' +
+        '<tr><td class="bos-frame-cell"><div class="bos-top-title">Bill of Supply (' + (idx + 1) + '/' + list.length + ')</div>' +
+        '<div class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div><div class="bos-firm-sub">' + [f.address || '', f.phone ? ('Ph: ' + f.phone) : ''].filter(Boolean).map(x => VX.u.esc(x)).join(' • ') + '</div></div>' +
+        '<table class="bos-box"><tbody><tr><td style="width:58%;"><div class="bos-sec-cap">Bill To</div><div class="bos-sec-body"><div class="bos-party-nm">' + VX.u.esc(inv.partyName) + '</div>Route: ' + VX.u.esc(inv.route || (p && p.route) || 'General') + ' • Ph: ' + VX.u.esc(inv.partyPhone || (p && p.phone) || '-') + '</div></td><td style="width:42%;"><div class="bos-sec-cap" style="text-align:right;">Invoice Details</div><div class="bos-sec-body" style="text-align:right;">Bill No.: <b>#' + VX.u.esc(inv.docNo) + '</b><br>Date: <b>' + VX.u.fmtDateDash(inv.date) + '</b></div></td></tr></tbody></table></td></tr>' +
+        '<tr><td class="bos-items-cell"><table class="bos-items-tbl"><thead><tr><th class="bos-mid" style="width:7%;">#</th><th style="text-align:left;width:45%;">Item Name</th><th class="bos-num" style="width:14%;">Qty</th><th class="bos-num" style="width:16%;">Rate</th><th class="bos-num" style="width:18%;">Amount</th></tr></thead><tbody>' + rows + bRow + '</tbody></table></td></tr>' +
+        '<tr><td class="bos-foot-cell"><table class="bos-amt-tbl"><tbody><tr class="bos-amt-grand"><td style="width:68%;">' + VX.u.esc(VX.u.amountInWords(inv.grandTotal)) + '</td><td class="bos-num" style="width:32%;">Total: ' + VX.u.inr(inv.grandTotal) + '</td></tr></tbody></table></td></tr>' +
+      '</tbody></table>';
     }).join('');
     VX.u.printHTML(html, 'bos-sheet', 'q4', '1/4 A4 Batch Bills (' + list.length + ')');
   }
@@ -26055,7 +26057,7 @@ VX.summaryImg = (function() {
 
 /* ==================== 11. ZERO-LOOP SAFE GITHUB AUTO-UPDATER (`VX.updater` — v75.0.0) ==================== */
 VX.updater = (function() {
-  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '81.0.0';
+  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '82.0.0';
   let pendingNewVer = '', checking = false, started = false;
 
   function isStrictlyNewer(rem, cur) {
@@ -28134,7 +28136,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=81.0.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=82.0.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode sf-silk-ribbon' + (isTestS ? ' test-sandbox-bar' : '') + '">' +
@@ -31122,11 +31124,14 @@ VX.app = (function() {
         VX.u.printHTML('<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;"><b>' + VX.u.esc(f.name) + '</b><br>' + VX.u.esc(f.address || '') + '<br>Ph: ' + VX.u.esc(f.phone || '') + '</div><div style="margin:5px 0;">Bill: <b>' + VX.u.esc(inv.docNo) + '</b> | ' + VX.u.fmtDateDash(inv.date) + '<br>To: <b>' + VX.u.esc(inv.partyName) + '</b></div><table style="width:100%;font-size:10px;border-collapse:collapse;"><thead><tr style="border-bottom:1px dashed #000;"><th style="text-align:left;">Item</th><th style="text-align:right;">Qty</th><th style="text-align:right;">Rate</th><th style="text-align:right;">Amt</th></tr></thead><tbody>' + thRows + '</tbody></table><div style="border-top:1px dashed #000;margin-top:6px;padding-top:6px;text-align:right;"><b>Total: ' + VX.u.inr(inv.grandTotal) + '</b><br>Paid: ' + VX.u.inr(inv.paidTotal) + ' | Bal: ' + VX.u.inr(inv.balanceDue) + '</div>', 'p-th80');
         return;
       }
-      // v81.0.0 EXACT 1/4 A4 LANDSCAPE (148mm x 105mm = ISO A6 LANDSCAPE) FULL-FILL BILL (APARAJITA / KOKILA)!
+      // v82.0.0 ROCK-SOLID CALIBRATED TABLE-LOCKED 1/4 A4 LANDSCAPE (148mm × 105mm = ISO A6 LANDSCAPE, exact 1-page fit!)
       const title = inv.type === 'Sale' ? 'Bill of Supply' : inv.type;
       let totalQty = 0;
       const printLines = (inv.items && inv.items.length) ? inv.items : [{ name: inv.notes || 'Goods / Bill Amount', mrp: 0, qty: 1, freeQty: 0, rate: inv.subTotal || inv.grandTotal, total: inv.subTotal || inv.grandTotal }];
-      const denseCls = printLines.length >= 10 ? ' bos-xdense' : (printLines.length >= 6 ? ' bos-dense' : '');
+      const denseCls = printLines.length >= 9 ? ' bos-xdense' : (printLines.length >= 5 ? ' bos-dense' : '');
+      const extraAmtRows = (inv.billDiscount > 0 ? 1 : 0) + ((inv.roundOff && Math.abs(inv.roundOff) > 0.001) ? 1 : 0) + (inv.paidTotal > 0 ? 1 : 0);
+      const targetBodyMm = Math.max(0, 26.0 - (extraAmtRows * 4.5));
+      const blankMm = printLines.length < 5 ? Math.max(0, Math.round((targetBodyMm - (printLines.length * 6.0)) * 10) / 10) : 0;
       const itemRows = printLines.map((li, idx) => {
         const master = li.itemId ? f.items.find(x => x.id === li.itemId) : f.items.find(x => (x.name || '').toLowerCase() === (li.name || '').toLowerCase());
         const mrpVal = VX.u.pos(li.mrp || (master && master.mrp) || 0);
@@ -31140,52 +31145,64 @@ VX.app = (function() {
           '<td class="bos-num" style="width:17%;"><b>' + VX.u.inr(li.total) + '</b></td>' +
         '</tr>';
       }).join('');
-      const fillerRow = printLines.length < 6 ? '<tr class="bos-filler-row"><td></td><td></td><td></td><td></td><td></td><td></td></tr>' : '';
+      const blankRow = blankMm >= 1.5 ? '<tr class="bos-blank-row" style="height:' + blankMm + 'mm;"><td style="height:' + blankMm + 'mm;"></td><td></td><td></td><td></td><td></td><td></td></tr>' : '';
       const words = VX.u.amountInWords(inv.grandTotal);
-      const html = '<div class="bos-sheet' + denseCls + '">' +
-        '<div class="bos-top-title">' + VX.u.esc(title) + '</div>' +
-        '<div class="bos-firm-hdr">' +
-          '<div class="bos-firm-name">' + VX.u.esc(f.name) + '</div>' +
-          '<div class="bos-firm-sub">' + [f.address || '', f.phone ? ('Phone: ' + f.phone) : ''].filter(Boolean).map(x => VX.u.esc(x)).join(' • ') + '</div>' +
-        '</div>' +
-        '<table class="bos-box">' +
-          '<tr>' +
-            '<td style="width:38%;padding:0!important;"><div class="bos-sec-cap">Bill To</div><div class="bos-sec-body"><div class="bos-party-nm">' + VX.u.esc(inv.billingName || inv.partyName) + '</div>' + (inv.partyPhone ? ('Ph: ' + VX.u.esc(inv.partyPhone)) : '') + '</div></td>' +
-            '<td style="width:30%;padding:0!important;"><div class="bos-sec-cap">Transportation Details</div><div class="bos-sec-body">Delivery Date: ' + VX.u.esc(inv.deliveryDate ? VX.u.fmtDateDash(inv.deliveryDate) : '-') + '<br>Location: ' + VX.u.esc(inv.deliveryLocation || inv.route || '-') + '</div></td>' +
-            '<td style="width:32%;padding:0!important;text-align:right;"><div class="bos-sec-cap" style="text-align:right;">Invoice Details</div><div class="bos-sec-body" style="text-align:right;">No.: <b>' + VX.u.esc(inv.docNo) + '</b><br>Date: <b>' + VX.u.fmtDateDash(inv.date) + '</b><br>Time: ' + VX.u.esc(inv.time || VX.u.nowTimeStr()) + '</div></td>' +
-          '</tr>' +
-        '</table>' +
-        '<div class="bos-items-wrap">' +
+      const amtRowsHtml =
+        '<tr><td>Sub Total</td><td class="bos-num">' + VX.u.inr(inv.subTotal || inv.grandTotal) + '</td></tr>' +
+        (inv.billDiscount > 0 ? '<tr><td>Discount</td><td class="bos-num">-' + VX.u.inr(inv.billDiscount) + '</td></tr>' : '') +
+        (inv.roundOff && Math.abs(inv.roundOff) > 0.001 ? '<tr><td>Round Off</td><td class="bos-num">' + VX.u.inr(inv.roundOff) + '</td></tr>' : '') +
+        '<tr class="bos-amt-grand"><td>Total</td><td class="bos-num">' + VX.u.inr(inv.grandTotal) + '</td></tr>' +
+        (inv.paidTotal > 0 ? '<tr><td>Received</td><td class="bos-num">' + VX.u.inr(inv.paidTotal) + '</td></tr>' : '') +
+        '<tr><td><b>Balance</b></td><td class="bos-num"><b>' + VX.u.inr(inv.balanceDue) + '</b></td></tr>';
+      const html = '<table class="bos-sheet' + denseCls + '"><tbody>' +
+        '<tr><td class="bos-frame-cell">' +
+          '<div class="bos-top-title">' + VX.u.esc(title) + '</div>' +
+          '<div class="bos-firm-hdr">' +
+            '<div class="bos-firm-name">' + VX.u.esc(f.name) + '</div>' +
+            '<div class="bos-firm-sub">' + [f.address || '', f.phone ? ('Phone: ' + f.phone) : ''].filter(Boolean).map(x => VX.u.esc(x)).join(' • ') + '</div>' +
+          '</div>' +
+          '<table class="bos-box"><tbody><tr>' +
+            '<td style="width:35%;"><div class="bos-sec-cap">Bill To</div><div class="bos-sec-body"><div class="bos-party-nm">' + VX.u.esc(inv.billingName || inv.partyName) + '</div>' + (inv.partyPhone ? ('Ph: ' + VX.u.esc(inv.partyPhone)) : '') + '</div></td>' +
+            '<td style="width:32%;"><div class="bos-sec-cap">Transport Details</div><div class="bos-sec-body">Delivery Date: ' + VX.u.esc(inv.deliveryDate ? VX.u.fmtDateDash(inv.deliveryDate) : '-') + '<br>Location: ' + VX.u.esc(inv.deliveryLocation || inv.route || '-') + '</div></td>' +
+            '<td style="width:33%;"><div class="bos-sec-cap" style="text-align:right;">Invoice Details</div><div class="bos-sec-body" style="text-align:right;">No.: <b>' + VX.u.esc(inv.docNo) + '</b><br>Date: <b>' + VX.u.fmtDateDash(inv.date) + '</b><br>Time: ' + VX.u.esc(inv.time || VX.u.nowTimeStr()) + '</div></td>' +
+          '</tr></tbody></table>' +
+        '</td></tr>' +
+        '<tr><td class="bos-items-cell">' +
           '<table class="bos-items-tbl">' +
             '<thead><tr><th class="bos-mid" style="width:6%;">#</th><th style="text-align:left;width:41%;">Item Name</th><th class="bos-num" style="width:12%;">MRP</th><th class="bos-num" style="width:10%;">Qty</th><th class="bos-num" style="width:14%;">Rate</th><th class="bos-num" style="width:17%;">Amount</th></tr></thead>' +
-            '<tbody>' + itemRows + fillerRow +
+            '<tbody>' + itemRows + blankRow +
               '<tr class="bos-tot-row"><td></td><td>Total</td><td></td><td class="bos-num">' + totalQty + '</td><td></td><td class="bos-num">' + VX.u.inr(inv.subTotal || inv.grandTotal) + '</td></tr>' +
             '</tbody>' +
           '</table>' +
-        '</div>' +
-        '<table class="bos-foot-tbl"><tr>' +
-          '<td class="bos-foot-left">' +
-            '<div class="bos-words-hdr">Invoice Amount In Words</div>' +
-            '<div class="bos-words-val">' + VX.u.esc(words) + '</div>' +
-            '<div class="bos-sign-strip"><span>For ' + VX.u.esc(f.name) + '</span><span>Authorised Signatory</span></div>' +
-          '</td>' +
-          '<td class="bos-foot-right">' +
-            '<div class="bos-amt-row"><span>Sub Total</span><span class="bos-num">' + VX.u.inr(inv.subTotal || inv.grandTotal) + '</span></div>' +
-            (inv.billDiscount > 0 ? '<div class="bos-amt-row"><span>Discount</span><span class="bos-num">-' + VX.u.inr(inv.billDiscount) + '</span></div>' : '') +
-            (inv.roundOff && Math.abs(inv.roundOff) > 0.001 ? '<div class="bos-amt-row"><span>Round Off</span><span class="bos-num">' + VX.u.inr(inv.roundOff) + '</span></div>' : '') +
-            '<div class="bos-amt-row bos-amt-grand"><span>Total</span><span class="bos-num">' + VX.u.inr(inv.grandTotal) + '</span></div>' +
-            (inv.paidTotal > 0 ? '<div class="bos-amt-row"><span>Received</span><span class="bos-num">' + VX.u.inr(inv.paidTotal) + '</span></div>' : '') +
-            '<div class="bos-amt-row"><span><b>Balance</b></span><span class="bos-num"><b>' + VX.u.inr(inv.balanceDue) + '</b></span></div>' +
-          '</td>' +
-        '</tr></table>' +
-      '</div>';
+        '</td></tr>' +
+        '<tr><td class="bos-foot-cell">' +
+          '<table class="bos-foot-tbl"><tbody><tr>' +
+            '<td class="bos-foot-left">' +
+              '<div class="bos-words-hdr">Invoice Amount In Words</div>' +
+              '<div class="bos-words-val">' + VX.u.esc(words) + '</div>' +
+              '<table class="bos-sign-tbl"><tbody><tr><td style="width:60%;text-align:left;">For ' + VX.u.esc(f.name) + '</td><td style="width:40%;text-align:right;">Authorised Signatory</td></tr></tbody></table>' +
+            '</td>' +
+            '<td class="bos-foot-right"><table class="bos-amt-tbl"><tbody>' + amtRowsHtml + '</tbody></table></td>' +
+          '</tr></tbody></table>' +
+        '</td></tr>' +
+      '</tbody></table>';
       VX.u.printHTML(html, 'bos-sheet', 'q4', '1/4 A4 लैंडस्केप — ' + title + ' #' + inv.docNo);
     } else if (kind === 'payment') {
       const p = f.payments.find(x => x.id === id); if (!p) return;
-      VX.u.printHTML('<div class="bos-sheet"><div class="bos-top-title">Payment Receipt</div><div class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div><div class="bos-firm-sub">' + VX.u.esc(f.address || '') + (f.phone ? (' • Ph: ' + VX.u.esc(f.phone)) : '') + '</div></div><table class="bos-box"><tr><td style="width:55%;padding:0!important;"><div class="bos-sec-cap">Received From</div><div class="bos-sec-body"><div class="bos-party-nm">' + VX.u.esc(p.partyName) + '</div></div></td><td style="width:45%;padding:0!important;text-align:right;"><div class="bos-sec-cap" style="text-align:right;">Receipt Details</div><div class="bos-sec-body" style="text-align:right;">Receipt: <b>#' + VX.u.esc(p.refNo || '-') + '</b><br>Date: <b>' + VX.u.fmtDateDash(p.date) + '</b></div></td></tr></table><div class="bos-items-wrap" style="padding:4mm 3mm;justify-content:center;"><div style="font-size:15pt;font-weight:900;">Amount Received: ' + VX.u.inr(p.amount) + ' (' + VX.u.esc(p.mode || 'Cash') + ')</div><div style="font-size:12pt;font-weight:700;margin-top:2mm;">In Words: ' + VX.u.esc(VX.u.amountInWords(p.amount)) + '</div>' + (p.notes ? ('<div style="font-size:11pt;margin-top:2mm;">Note: ' + VX.u.esc(p.notes) + '</div>') : '') + '</div><div class="bos-sign-strip"><span>For ' + VX.u.esc(f.name) + '</span><span>Authorised Signatory</span></div></div>', 'bos-sheet', 'q4', '1/4 A4 लैंडस्केप — Payment Receipt');
+      const pHtml = '<table class="bos-sheet"><tbody>' +
+        '<tr><td class="bos-frame-cell"><div class="bos-top-title">Payment Receipt</div><div class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div><div class="bos-firm-sub">' + [f.address || '', f.phone ? ('Ph: ' + f.phone) : ''].filter(Boolean).map(x => VX.u.esc(x)).join(' • ') + '</div></div><table class="bos-box"><tbody><tr><td style="width:55%;"><div class="bos-sec-cap">Received From</div><div class="bos-sec-body"><div class="bos-party-nm">' + VX.u.esc(p.partyName) + '</div></div></td><td style="width:45%;"><div class="bos-sec-cap" style="text-align:right;">Receipt Details</div><div class="bos-sec-body" style="text-align:right;">Receipt: <b>#' + VX.u.esc(p.refNo || '-') + '</b><br>Date: <b>' + VX.u.fmtDateDash(p.date) + '</b></div></td></tr></tbody></table></td></tr>' +
+        '<tr><td class="bos-voucher-body" style="height:40mm;"><div style="font-size:15pt;font-weight:900;">Amount Received: ' + VX.u.inr(p.amount) + ' (' + VX.u.esc(p.mode || 'Cash') + ')</div><div style="font-size:11.5pt;font-weight:800;margin-top:2.5mm;">In Words: ' + VX.u.esc(VX.u.amountInWords(p.amount)) + '</div>' + (p.notes ? ('<div style="font-size:10.5pt;margin-top:2mm;">Note: ' + VX.u.esc(p.notes) + '</div>') : '') + '</td></tr>' +
+        '<tr><td class="bos-foot-cell"><table class="bos-sign-tbl" style="border-top:none;"><tbody><tr><td style="width:58%;text-align:left;padding:3mm 3mm;">For ' + VX.u.esc(f.name) + '</td><td style="width:42%;text-align:right;padding:3mm 3mm;">Authorised Signatory</td></tr></tbody></table></td></tr>' +
+      '</tbody></table>';
+      VX.u.printHTML(pHtml, 'bos-sheet', 'q4', '1/4 A4 लैंडस्केप — Payment Receipt');
     } else {
       const e = f.expenses.find(x => x.id === id); if (!e) return;
-      VX.u.printHTML('<div class="bos-sheet"><div class="bos-top-title">Expense Voucher</div><div class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div></div><div class="bos-items-wrap" style="padding:4mm 3mm;justify-content:center;"><div style="font-size:13pt;">Category: <b>' + VX.u.esc(e.category) + '</b> • Date: <b>' + VX.u.fmtDateDash(e.date) + '</b></div><div style="font-size:16pt;font-weight:900;margin-top:3mm;">Amount: ' + VX.u.inr(e.amount) + ' (' + VX.u.esc(e.mode || 'Cash') + ')</div><div style="font-size:11.5pt;margin-top:2mm;">' + VX.u.esc(e.notes || '') + '</div></div><div class="bos-sign-strip"><span>For ' + VX.u.esc(f.name) + '</span><span>Authorised Signatory</span></div></div>', 'bos-sheet', 'q4', '1/4 A4 लैंडस्केप — Expense Voucher');
+      const eHtml = '<table class="bos-sheet"><tbody>' +
+        '<tr><td class="bos-frame-cell"><div class="bos-top-title">Expense Voucher</div><div class="bos-firm-hdr"><div class="bos-firm-name">' + VX.u.esc(f.name) + '</div></div></td></tr>' +
+        '<tr><td class="bos-voucher-body" style="height:50mm;"><div style="font-size:12.5pt;">Category: <b>' + VX.u.esc(e.category) + '</b> • Date: <b>' + VX.u.fmtDateDash(e.date) + '</b></div><div style="font-size:16pt;font-weight:900;margin-top:3mm;">Amount: ' + VX.u.inr(e.amount) + ' (' + VX.u.esc(e.mode || 'Cash') + ')</div><div style="font-size:11pt;margin-top:2mm;">' + VX.u.esc(e.notes || '') + '</div></td></tr>' +
+        '<tr><td class="bos-foot-cell"><table class="bos-sign-tbl" style="border-top:none;"><tbody><tr><td style="width:58%;text-align:left;padding:3mm 3mm;">For ' + VX.u.esc(f.name) + '</td><td style="width:42%;text-align:right;padding:3mm 3mm;">Authorised Signatory</td></tr></tbody></table></td></tr>' +
+      '</tbody></table>';
+      VX.u.printHTML(eHtml, 'bos-sheet', 'q4', '1/4 A4 लैंडस्केप — Expense Voucher');
     }
   }
 
@@ -31674,12 +31691,12 @@ VX.app = (function() {
     if (VX.latePopup && VX.latePopup.checkAndShow) setTimeout(() => VX.latePopup.checkAndShow(), 550);
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => { if (VX.cloud.pollLiveSignals) VX.cloud.pollLiveSignals(); VX.cloud.pull(true); }, 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=81.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=82.0.0').catch(() => {});
     if (VX.updater && VX.updater.start) VX.updater.start();
     // Safe post-boot old cache cleanup (NEVER clears cache before app.js boots!)
     try {
-      localStorage.setItem('VX_EXACT_VER', '81.0.0');
-      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('rajvardhan-biz-') && k !== 'rajvardhan-biz-v81.0.0') caches.delete(k); })).catch(() => {});
+      localStorage.setItem('VX_EXACT_VER', '82.0.0');
+      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('rajvardhan-biz-') && k !== 'rajvardhan-biz-v82.0.0') caches.delete(k); })).catch(() => {});
     } catch (e) {}
   }
   window.addEventListener('DOMContentLoaded', boot);

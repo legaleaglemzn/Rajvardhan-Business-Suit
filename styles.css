@@ -4481,25 +4481,7 @@ body { background: var(--bg-grad) !important; color: var(--text) !important; }
   body > *:not(#print-root) { display: none !important; }
   #print-root { display: block !important; background: #ffffff !important; color: #000000 !important; width: 100%; }
 
-  /* 1. KACHCHA BILL OF SUPPLY — EXACT A5 LANDSCAPE (Matches 75889.jpg) */
-  .bos-sheet {
-    font-family: "Times New Roman", Georgia, "Segoe UI", "Noto Sans Devanagari", serif;
-    width: 100%; max-width: 198mm; margin: 0 auto; color: #000; font-size: 10.5pt; line-height: 1.32;
-  }
-  .bos-top-title { text-align: center; font-size: 13.5pt; font-weight: 600; margin: 0 0 6px 0; }
-  .bos-box { border: 1px solid #222; width: 100%; border-collapse: collapse; }
-  .bos-box td, .bos-box th { border: 1px solid #222; padding: 4px 6px; vertical-align: top; }
-  .bos-firm-hdr { text-align: center !important; padding: 6px 8px !important; }
-  .bos-firm-name { font-size: 12pt; font-weight: 700; }
-  .bos-items-tbl { width: 100%; border-collapse: collapse; margin-top: -1px; }
-  .bos-items-tbl th, .bos-items-tbl td { border: 1px solid #222; padding: 4px 6px; font-size: 9.8pt; }
-  .bos-items-tbl th { font-weight: 700; background: #ffffff !important; }
-  .bos-num { text-align: right !important; white-space: nowrap; }
-  .bos-mid { text-align: center !important; }
-  .bos-amt-row { display: flex; justify-content: space-between; padding: 3px 6px; border-bottom: 1px solid #222; font-size: 9.8pt; }
-  .bos-amt-row:last-child { border-bottom: none; }
-  .bos-words-hdr { text-align: center; padding: 3px 6px; border-bottom: 1px solid #222; font-size: 9.5pt; }
-  .bos-words-val { text-align: center; padding: 6px; font-size: 10pt; font-weight: 600; }
+  /* 1. Old v18 A5 .bos-sheet block removed in v82.0.0 — see authoritative 1/4 A4 Landscape section below */
 
   /* 2. PAKKA GST TAX INVOICE — FULL PAGE A4 PORTRAIT (CGST Rule 46 Compliant!) */
   .gst-a4-sheet {
@@ -11651,23 +11633,24 @@ body.staff-easy-mode *::after {
 }
 
 
-/* ==================== v81.0.0 — EXACT 1/4 A4 LANDSCAPE (148mm x 105mm / ISO A6 LANDSCAPE) EDGE-TO-EDGE FULL-FILL BILL ENGINE (APARAJITA & KOKILA) ==================== */
+/* ==================== v82.0.0 — ROCK-SOLID TABLE-LOCKED 1/4 A4 LANDSCAPE (148mm × 105mm = ISO A6 LANDSCAPE) BILL ENGINE ==================== */
+/* Exact mm-locked outer table + calibrated blank spacer -> ZERO flexbox collapse, 1-page fit (1 to 12 items), Aparajita & Kokila fonts */
+
 .bos-sheet {
   --bos-font: "Aparajita", "Kokila", "Tiro Devanagari Hindi", "Noto Serif Devanagari", Georgia, serif;
   font-family: var(--bos-font) !important;
   color: #000000 !important;
   background: #ffffff !important;
   width: 100% !important;
-  max-width: 100% !important;
-  min-height: 96.5mm;
+  max-width: 142.6mm !important;
   margin: 0 auto !important;
   padding: 0 !important;
+  border: 1.4pt solid #000000 !important;
+  border-collapse: collapse !important;
+  table-layout: fixed !important;
   box-sizing: border-box !important;
-  display: flex !important;
-  flex-direction: column !important;
-  border: 1.5pt solid #000000 !important;
-  font-size: 12pt !important;
-  line-height: 1.18 !important;
+  font-size: 10pt !important;
+  line-height: 1.12 !important;
   -webkit-print-color-adjust: exact !important;
   print-color-adjust: exact !important;
 }
@@ -11679,249 +11662,133 @@ body.staff-easy-mode *::after {
   color: #000000 !important;
   box-sizing: border-box !important;
 }
+.bos-frame-cell { padding: 0 !important; margin: 0 !important; border: none !important; vertical-align: top !important; }
 .bos-top-title {
-  text-align: center !important;
-  font-size: 13pt !important;
-  font-weight: 800 !important;
-  letter-spacing: 0.4px;
-  text-transform: uppercase;
-  margin: 0 !important;
-  padding: 1mm 2mm !important;
-  border-bottom: 1.1pt solid #000000 !important;
-  background: #f1f5f9 !important;
+  text-align: center !important; font-size: 11pt !important; font-weight: 900 !important;
+  letter-spacing: 0.6px; text-transform: uppercase; padding: 0.55mm 2mm !important;
+  border-bottom: 1pt solid #000000 !important; background: #f1f5f9 !important; line-height: 1.08 !important;
 }
 .bos-firm-hdr {
-  text-align: center !important;
-  padding: 1.5mm 3mm 1.7mm !important;
-  border-bottom: 1.1pt solid #000000 !important;
-  line-height: 1.14 !important;
+  text-align: center !important; padding: 1mm 2.5mm 1.1mm !important;
+  border-bottom: 1pt solid #000000 !important; line-height: 1.08 !important;
 }
-.bos-firm-name {
-  font-size: 16.5pt !important;
-  font-weight: 900 !important;
-  letter-spacing: 0.25px;
-  line-height: 1.06 !important;
+.bos-firm-name { font-size: 14.8pt !important; font-weight: 900 !important; letter-spacing: 0.2px; line-height: 1.05 !important; }
+.bos-firm-sub { font-size: 9.2pt !important; font-weight: 700 !important; margin-top: 0.3mm; line-height: 1.08 !important; }
+.bos-box { width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; border: none !important; margin: 0 !important; }
+.bos-box > tbody > tr > td {
+  border-right: 0.85pt solid #000000 !important; border-bottom: 1pt solid #000000 !important;
+  border-top: none !important; border-left: none !important; padding: 0 !important; vertical-align: top !important;
 }
-.bos-firm-sub {
-  font-size: 11.2pt !important;
-  font-weight: 600 !important;
-  margin-top: 0.5mm;
-}
-.bos-box {
-  width: 100% !important;
-  border-collapse: collapse !important;
-  table-layout: fixed !important;
-  border: none !important;
-}
-.bos-box td, .bos-box th {
-  border: 0.9pt solid #000000 !important;
-  padding: 1.2mm 2mm !important;
-  vertical-align: top !important;
-  font-size: 11.2pt !important;
-  line-height: 1.16 !important;
-  word-wrap: break-word !important;
-}
-.bos-box tr:first-child td { border-top: none !important; }
-.bos-box td:first-child { border-left: none !important; }
-.bos-box td:last-child { border-right: none !important; }
+.bos-box > tbody > tr > td:last-child { border-right: none !important; }
 .bos-sec-cap {
-  padding: 0.9mm 2mm !important;
-  border-bottom: 0.85pt solid #000000 !important;
-  font-size: 10.2pt !important;
-  font-weight: 800 !important;
-  background: #f8fafc !important;
-  letter-spacing: 0.2px;
+  padding: 0.6mm 1.8mm !important; border-bottom: 0.7pt solid #000000 !important;
+  font-size: 8.2pt !important; font-weight: 900 !important; background: #f8fafc !important;
+  white-space: nowrap !important; line-height: 1.08 !important;
 }
-.bos-sec-body {
-  padding: 1.2mm 2mm !important;
-  font-size: 11.2pt !important;
-  line-height: 1.18 !important;
-}
-.bos-party-nm {
-  font-size: 12.8pt !important;
-  font-weight: 900 !important;
-  line-height: 1.1 !important;
-}
-.bos-items-wrap {
-  flex: 1 1 auto !important;
-  display: flex !important;
-  flex-direction: column !important;
-  border-bottom: 1.1pt solid #000000 !important;
-}
-.bos-items-tbl {
-  width: 100% !important;
-  height: 100% !important;
-  border-collapse: collapse !important;
-  table-layout: fixed !important;
-  margin-top: 0 !important;
-}
+.bos-sec-body { padding: 0.85mm 1.8mm !important; font-size: 8.7pt !important; line-height: 1.15 !important; word-wrap: break-word !important; }
+.bos-party-nm { font-size: 10.4pt !important; font-weight: 900 !important; line-height: 1.1 !important; margin-bottom: 0.25mm; }
+.bos-items-cell { padding: 0 !important; margin: 0 !important; border: none !important; border-bottom: 1pt solid #000000 !important; vertical-align: top !important; }
+.bos-items-tbl { width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; margin: 0 !important; }
 .bos-items-tbl th, .bos-items-tbl td {
-  border-right: 0.9pt solid #000000 !important;
-  border-bottom: 0.65pt solid #444444 !important;
-  padding: 1.3mm 1.9mm !important;
-  font-size: 11.8pt !important;
-  line-height: 1.15 !important;
-  vertical-align: middle !important;
+  border-right: 0.8pt solid #000000 !important; border-bottom: 0.6pt solid #555555 !important;
+  padding: 0.9mm 1.5mm !important; font-size: 9.4pt !important; line-height: 1.12 !important; vertical-align: middle !important;
 }
 .bos-items-tbl th:last-child, .bos-items-tbl td:last-child { border-right: none !important; }
 .bos-items-tbl th {
-  font-weight: 900 !important;
-  font-size: 11pt !important;
-  background: #f1f5f9 !important;
-  border-bottom: 1.05pt solid #000000 !important;
-  padding: 1.2mm 1.7mm !important;
+  font-weight: 900 !important; font-size: 8.8pt !important; background: #f1f5f9 !important;
+  border-bottom: 0.9pt solid #000000 !important; padding: 0.8mm 1.4mm !important; white-space: nowrap !important;
 }
-.bos-items-tbl tr.bos-filler-row td {
-  border-bottom: none !important;
-  padding: 0 !important;
-  height: 100% !important;
-}
+.bos-items-tbl tr.bos-blank-row td { border-bottom: none !important; padding: 0 !important; }
 .bos-items-tbl tr.bos-tot-row td {
-  border-top: 1.05pt solid #000000 !important;
-  border-bottom: none !important;
-  background: #f8fafc !important;
-  font-weight: 900 !important;
-  font-size: 11.8pt !important;
-  padding: 1.3mm 1.9mm !important;
+  border-top: 0.9pt solid #000000 !important; border-bottom: none !important; background: #f8fafc !important;
+  font-weight: 900 !important; font-size: 9.4pt !important; padding: 0.9mm 1.5mm !important;
 }
 .bos-num { text-align: right !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important; }
 .bos-mid { text-align: center !important; }
-.bos-foot-tbl {
-  width: 100% !important;
-  border-collapse: collapse !important;
-  table-layout: fixed !important;
-}
-.bos-foot-tbl td {
-  vertical-align: top !important;
-  padding: 0 !important;
-}
-.bos-foot-left {
-  width: 53% !important;
-  border-right: 1pt solid #000000 !important;
-  vertical-align: bottom !important;
-}
-.bos-foot-right {
-  width: 47% !important;
-}
+.bos-foot-cell { padding: 0 !important; margin: 0 !important; border: none !important; vertical-align: bottom !important; }
+.bos-foot-tbl { width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; margin: 0 !important; }
+.bos-foot-tbl > tbody > tr > td { vertical-align: top !important; padding: 0 !important; }
+.bos-foot-left { width: 58% !important; border-right: 0.9pt solid #000000 !important; }
+.bos-foot-right { width: 42% !important; }
 .bos-words-hdr {
-  text-align: left !important;
-  padding: 1mm 2.2mm !important;
-  border-bottom: 0.8pt solid #000000 !important;
-  font-size: 10.2pt !important;
-  font-weight: 800 !important;
-  background: #f8fafc !important;
+  text-align: left !important; padding: 0.6mm 1.8mm !important; border-bottom: 0.7pt solid #000000 !important;
+  font-size: 8.1pt !important; font-weight: 900 !important; background: #f8fafc !important; white-space: nowrap !important;
 }
 .bos-words-val {
-  text-align: left !important;
-  padding: 1.5mm 2.2mm !important;
-  font-size: 11.5pt !important;
-  font-weight: 800 !important;
-  line-height: 1.16 !important;
+  text-align: left !important; padding: 1mm 1.8mm 0.9mm !important; font-size: 8.9pt !important;
+  font-weight: 800 !important; line-height: 1.15 !important; min-height: 6mm !important;
 }
-.bos-sign-strip {
-  padding: 1.4mm 2.2mm 1.1mm !important;
-  border-top: 0.7pt dashed #666666 !important;
-  font-size: 9.8pt !important;
-  font-weight: 700 !important;
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
+.bos-sign-tbl { width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; border-top: 0.65pt dashed #666666 !important; }
+.bos-sign-tbl td {
+  padding: 1mm 1.8mm 0.85mm !important; font-size: 7.5pt !important; font-weight: 800 !important;
+  vertical-align: bottom !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
 }
-.bos-amt-row {
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
-  padding: 1mm 2.2mm !important;
-  border-bottom: 0.8pt solid #000000 !important;
-  font-size: 11.3pt !important;
-  line-height: 1.14 !important;
+.bos-amt-tbl { width: 100% !important; border-collapse: collapse !important; table-layout: fixed !important; }
+.bos-amt-tbl td {
+  padding: 0.7mm 1.8mm !important; border-bottom: 0.65pt solid #000000 !important;
+  font-size: 8.9pt !important; line-height: 1.1 !important; vertical-align: middle !important;
 }
-.bos-amt-row:last-child { border-bottom: none !important; }
-.bos-amt-row.bos-amt-grand {
-  background: #f1f5f9 !important;
-  font-size: 12.6pt !important;
-  font-weight: 900 !important;
-  padding: 1.2mm 2.2mm !important;
-}
+.bos-amt-tbl tr:last-child td { border-bottom: none !important; }
+.bos-amt-tbl tr.bos-amt-grand td { background: #f1f5f9 !important; font-size: 9.8pt !important; font-weight: 900 !important; padding: 0.85mm 1.8mm !important; }
 
-/* Auto-Density Scaling for 6+ and 10+ Item Bills */
+/* Auto-Density Scaling for 5-8 Items (.bos-dense) and 9+ Items (.bos-xdense) */
 .bos-sheet.bos-dense .bos-items-tbl th,
-.bos-sheet.bos-dense .bos-items-tbl td { font-size: 10.2pt !important; padding: 0.85mm 1.6mm !important; }
-.bos-sheet.bos-dense .bos-firm-name { font-size: 14.5pt !important; }
-.bos-sheet.bos-dense .bos-top-title { font-size: 11.8pt !important; padding: 0.7mm 2mm !important; }
-.bos-sheet.bos-dense .bos-sec-body,
-.bos-sheet.bos-dense .bos-amt-row { font-size: 10.2pt !important; padding: 0.8mm 1.8mm !important; }
-.bos-sheet.bos-dense .bos-words-val { font-size: 10.2pt !important; padding: 1mm 1.8mm !important; }
+.bos-sheet.bos-dense .bos-items-tbl td { font-size: 7.8pt !important; padding: 0.45mm 1.2mm !important; line-height: 1.06 !important; }
+.bos-sheet.bos-dense .bos-firm-name { font-size: 12.2pt !important; }
+.bos-sheet.bos-dense .bos-firm-hdr { padding: 0.7mm 2mm !important; }
+.bos-sheet.bos-dense .bos-top-title { font-size: 9.4pt !important; padding: 0.35mm 2mm !important; }
+.bos-sheet.bos-dense .bos-sec-cap { padding: 0.4mm 1.5mm !important; font-size: 7.4pt !important; }
+.bos-sheet.bos-dense .bos-sec-body { font-size: 7.6pt !important; padding: 0.5mm 1.5mm !important; line-height: 1.08 !important; }
+.bos-sheet.bos-dense .bos-amt-tbl td { font-size: 7.8pt !important; padding: 0.45mm 1.5mm !important; }
+.bos-sheet.bos-dense .bos-words-hdr { padding: 0.4mm 1.5mm !important; font-size: 7.3pt !important; }
+.bos-sheet.bos-dense .bos-words-val { font-size: 7.9pt !important; padding: 0.6mm 1.5mm !important; min-height: 4.5mm !important; }
+.bos-sheet.bos-dense .bos-sign-tbl td { padding: 0.65mm 1.5mm !important; font-size: 7pt !important; }
 
 .bos-sheet.bos-xdense .bos-items-tbl th,
-.bos-sheet.bos-xdense .bos-items-tbl td { font-size: 9.2pt !important; padding: 0.6mm 1.3mm !important; }
-.bos-sheet.bos-xdense .bos-firm-name { font-size: 13pt !important; }
-.bos-sheet.bos-xdense .bos-top-title { font-size: 10.8pt !important; padding: 0.5mm 2mm !important; }
-.bos-sheet.bos-xdense .bos-sec-body,
-.bos-sheet.bos-xdense .bos-amt-row { font-size: 9.4pt !important; padding: 0.6mm 1.5mm !important; }
-.bos-sheet.bos-xdense .bos-words-val { font-size: 9.4pt !important; padding: 0.8mm 1.5mm !important; }
+.bos-sheet.bos-xdense .bos-items-tbl td { font-size: 6.5pt !important; padding: 0.28mm 0.9mm !important; line-height: 1.04 !important; }
+.bos-sheet.bos-xdense .bos-firm-name { font-size: 10.6pt !important; }
+.bos-sheet.bos-xdense .bos-firm-hdr { padding: 0.5mm 1.6mm !important; }
+.bos-sheet.bos-xdense .bos-firm-sub { font-size: 7.5pt !important; }
+.bos-sheet.bos-xdense .bos-top-title { font-size: 8.2pt !important; padding: 0.28mm 1.5mm !important; }
+.bos-sheet.bos-xdense .bos-sec-cap { padding: 0.3mm 1.2mm !important; font-size: 6.7pt !important; }
+.bos-sheet.bos-xdense .bos-party-nm { font-size: 8.4pt !important; }
+.bos-sheet.bos-xdense .bos-sec-body { font-size: 6.8pt !important; padding: 0.36mm 1.2mm !important; line-height: 1.05 !important; }
+.bos-sheet.bos-xdense .bos-amt-tbl td { font-size: 6.8pt !important; padding: 0.32mm 1.2mm !important; }
+.bos-sheet.bos-xdense .bos-amt-tbl tr.bos-amt-grand td { font-size: 7.4pt !important; padding: 0.42mm 1.2mm !important; }
+.bos-sheet.bos-xdense .bos-words-hdr { padding: 0.3mm 1.2mm !important; font-size: 6.6pt !important; }
+.bos-sheet.bos-xdense .bos-words-val { font-size: 6.9pt !important; padding: 0.4mm 1.2mm !important; min-height: 3.6mm !important; }
+.bos-sheet.bos-xdense .bos-sign-tbl td { padding: 0.48mm 1.2mm !important; font-size: 6.3pt !important; }
 
-/* In-App Screen Preview: Exact 148mm x 105mm (1.41:1) Landscape Quarter-A4 Ratio */
+.bos-voucher-body {
+  padding: 5mm 4mm !important; text-align: left !important; vertical-align: middle !important;
+  border-bottom: 1pt solid #000000 !important;
+}
+
+/* In-App Screen Preview: Quarter-A4 Landscape Ratio */
 .pz-paper.bos-preview-host {
-  width: 100% !important;
-  max-width: 590px !important;
-  aspect-ratio: 148 / 105;
-  padding: 10px !important;
-  background: #ffffff !important;
-  border-radius: 8px !important;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55) !important;
-  display: flex !important;
-  flex-direction: column !important;
+  width: 100% !important; max-width: 600px !important; padding: 10px !important;
+  background: #ffffff !important; border-radius: 8px !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55) !important; overflow-x: auto !important;
 }
 .pz-paper.bos-preview-host > .bos-sheet {
-  min-height: 100% !important;
-  flex: 1 1 auto !important;
+  width: 100% !important; max-width: 100% !important; min-width: 310px !important;
+  height: auto !important;
 }
 .pz-q4-guide {
-  background: linear-gradient(135deg, #0f172a, #1e3a8a);
-  color: #e0f2fe;
-  padding: 8px 12px;
-  font-size: 0.76rem;
-  font-weight: 800;
-  text-align: center;
-  border-top: 1px solid rgba(147, 197, 253, 0.35);
-  line-height: 1.38;
-  flex-shrink: 0;
+  background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #e0f2fe;
+  padding: 8px 12px; font-size: 0.76rem; font-weight: 800; text-align: center;
+  border-top: 1px solid rgba(147, 197, 253, 0.35); line-height: 1.4; flex-shrink: 0;
 }
 .pz-q4-guide b { color: #fde68a; }
 
-/* Physical Printer Output: Edge-to-Edge 148mm x 105mm (1/4 A4 Landscape) */
+/* Physical Printer Output: Exact 148mm × 105mm (ISO A6 Landscape = 1/4 A4 Sheet) */
 @media print {
-  html, body {
-    width: 100% !important;
-    height: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #ffffff !important;
-  }
-  #print-root {
-    display: block !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
+  html, body { margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
+  #print-root { display: block !important; margin: 0 !important; padding: 0 !important; width: 100% !important; }
   #print-root .bos-sheet {
-    width: 100% !important;
-    max-width: 100% !important;
-    min-height: 96.5mm !important;
-    margin: 0 !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
+    width: 142.6mm !important; max-width: 142.6mm !important;
+    margin: 0 auto !important; page-break-inside: avoid !important; break-inside: avoid !important;
   }
-  #print-root .bos-batch-item {
-    page-break-after: always !important;
-    break-after: page !important;
-    margin-bottom: 0 !important;
-    padding-bottom: 0 !important;
-    border-bottom: none !important;
-  }
-  #print-root .bos-batch-item:last-child {
-    page-break-after: auto !important;
-    break-after: auto !important;
-  }
+  #print-root .bos-batch-item { page-break-after: always !important; break-after: page !important; margin-bottom: 0 !important; }
+  #print-root .bos-batch-item:last-child { page-break-after: auto !important; break-after: auto !important; }
 }
