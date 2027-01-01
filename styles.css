@@ -13323,3 +13323,67 @@ html.vx-dark .v86-dpod {
   color: #38bdf8;
   border-color: rgba(56, 189, 248, 0.45);
 }
+
+
+/* ==================== v87.0.0 — OWNER PURCHASE COST PRIVACY BLUR + FIXED HOLD-TO-REVEAL STAR (★) ==================== */
+.vx-cost-blur {
+  display: inline-block;
+  filter: blur(7px) !important;
+  -webkit-filter: blur(7px) !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-touch-callout: none !important;
+  transition: filter 0.12s ease !important;
+}
+html.vx-cost-reveal .vx-cost-blur {
+  filter: none !important;
+  -webkit-filter: none !important;
+}
+#vx-cost-star-btn {
+  position: fixed !important;
+  top: 62px !important;
+  right: 12px !important;
+  z-index: 98 !important;
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 13px !important;
+  border: 1.5px solid rgba(147, 197, 253, 0.92) !important;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.97) 0%, #e0f2fe 100%) !important;
+  color: #1d4ed8 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+  touch-action: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  -webkit-touch-callout: none !important;
+  box-shadow:
+    0 8px 20px -8px rgba(15, 37, 87, 0.36),
+    0 3px 0 0 rgba(147, 197, 253, 0.72),
+    inset 0 1.8px 0 #ffffff !important;
+}
+#vx-cost-star-btn svg {
+  width: 19px;
+  height: 19px;
+  pointer-events: none;
+  display: block;
+}
+html.vx-cost-reveal #vx-cost-star-btn,
+#vx-cost-star-btn.active {
+  background: linear-gradient(145deg, #2563eb 0%, #0284c7 100%) !important;
+  border-color: #ffffff !important;
+  color: #ffffff !important;
+  transform: translateY(2px) scale(0.95) !important;
+  box-shadow:
+    0 2px 0 0 rgba(15, 56, 128, 0.45),
+    0 10px 22px -6px rgba(37, 99, 235, 0.58),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.45) !important;
+}
+html.vx-dark #vx-cost-star-btn {
+  background: linear-gradient(155deg, #1e293b 0%, #0f172a 100%) !important;
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  color: #38bdf8 !important;
+  box-shadow: 0 3px 0 rgba(2, 6, 23, 0.85), 0 8px 18px rgba(0, 0, 0, 0.60) !important;
+}
