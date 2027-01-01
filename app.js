@@ -3102,7 +3102,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '84.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '85.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -6145,7 +6145,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=84.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=85.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -6190,7 +6190,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v84.0.0';
+  const VERSION = 'v85.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -7339,7 +7339,7 @@ VX.ops = (function() {
     return '<div class="sup-wrap">' +
       '<div class="v78-sup-hdr">' +
         '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-          '<div class="sup-crest"><img src="./icon-192.png?v=84.0.0" alt=""></div>' +
+          '<div class="sup-crest"><img src="./icon-192.png?v=85.0.0" alt=""></div>' +
           '<div style="min-width:0;"><div style="font-size:1.08rem;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + grtSup + ', डिस्ट्रीब्यूटर सर</div><div style="font-size:0.73rem;opacity:0.90;display:flex;align-items:center;gap:5px;"><span class="vx-live-dot" style="width:7px!important;height:7px!important;"></span> ' + VX.u.esc(f.name) + ' • ' + VX.u.fmtDateDash(td) + (wkSup ? (' (' + wkSup + ')') : '') + '</div></div>' +
         '</div>' +
         '<div style="display:flex;gap:5px;flex-shrink:0;align-items:center;">' +
@@ -7432,7 +7432,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=84.0.0', badge: './icon-192.png?v=84.0.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=85.0.0', badge: './icon-192.png?v=85.0.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -10358,7 +10358,7 @@ VX.staff = (function() {
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
       '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=84.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+        '<img src="./icon-192.png?v=85.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:10px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें ' + VX.help.btn('st_req_after7') + '</div>' +
@@ -26723,7 +26723,7 @@ VX.summaryImg = (function() {
 
 /* ==================== 11. ZERO-LOOP SAFE GITHUB AUTO-UPDATER (`VX.updater` — v75.0.0) ==================== */
 VX.updater = (function() {
-  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '84.0.0';
+  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '85.0.0';
   let pendingNewVer = '', checking = false, started = false;
 
   function isStrictlyNewer(rem, cur) {
@@ -28802,7 +28802,7 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=84.0.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=85.0.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
     const staffBar = inStaff
       ? '<div class="staff-banner-mode sf-silk-ribbon' + (isTestS ? ' test-sandbox-bar' : '') + '">' +
@@ -30412,11 +30412,10 @@ VX.app = (function() {
         ['📦 ऑर्डर', "VX.app.openTxnForm('Sale Order')"],
         ['🛒 खरीद', "VX.app.openTxnForm('Purchase')"],
         ['📸 बिल OCR', "VX.intel.openPurchaseOcrModal('kachcha')"],
-        ['🛡️ पक्का GST', "VX.app.goRoot('gst')"],
-        ['🧾 खर्च', "VX.app.navTo('expenses')"]
+        ['🛡️ पक्का GST', "VX.app.goRoot('gst')"]
       ]) +
       grp('team', 'users', 'टीम, फील्ड, रिपोर्ट्स व एंटरप्राइज़', 'सेल्समैन, डिस्ट्रीब्यूटर, बीट, डेमो व 40 रिपोर्ट', '<span class="mn-pill">' + (f.staff || []).length + ' स्टाफ</span>', teamBody, [
-        ['👥 सेल्समैन/सैलरी', "VX.app.goRoot('staff')", 'hi'],
+        ['👥 सेल्समैन', "VX.app.goRoot('staff')", 'hi'],
         ['🎬 24×7 डेमो', "VX.demo.openStudioModal()", 'hi'],
         ['🗓️ पुरानी तारीख़', "VX.reopen.openOwnerBackdateGrantModal('','')"],
         ['🏢 डिस्ट्रीब्यूटर', "VX.ops.openDistributorLinkModal()"],
@@ -30424,24 +30423,19 @@ VX.app = (function() {
         ['📑 40 रिपोर्ट', "VX.app.navTo('reports')"]
       ]) +
       grp('finance', 'cash', 'कैश, डिस्ट्रीब्यूटर बैलेंस, बैंक व लोन', 'नकद गल्ला, पिताजी पर बैलेंस, बैंक व चेक', '<span class="mn-pill mn-pill-g num">' + VX.u.inr(cashVal) + '</span>', financeBody, [
-        ['🏦 डिस्ट्री. बैलेंस' + (distBalAmt > 0 ? (': ' + VX.u.inr(distBalAmt)) : ''), "VX.staff.openOwnerCashPendencyModal()", distBalAmt > 0 ? 'warn' : ''],
+        ['🏦 डिस्ट्री. बैलेंस', "VX.staff.openOwnerCashPendencyModal()", distBalAmt > 0 ? 'warn' : ''],
         ['💵 नकद गल्ला', "VX.app.navTo('cashbook')", 'hi'],
-        ['🏦 बैंक खाते', "VX.app.navTo('banks')"],
-        ['🧾 चेक', "VX.app.navTo('cheques')"],
-        ['📊 लोन', "VX.app.navTo('loans')"]
+        ['🏦 बैंक / चेक', "VX.app.navTo('banks')"]
       ]) +
       grp('tools', 'sync', 'सिंक, बैकअप, ट्रैश व टूल्स', 'क्लाउड सिंक, बैकअप, रीसायकल बिन व Undo', '<span class="' + (cl.enabled ? 'vy-on-pill' : 'vy-off-pill') + '">' + (cl.enabled ? 'ON' : 'OFF') + '</span>', toolsBody, [
         ['☁️ क्लाउड सिंक', "VX.app.goRoot('sync')", 'hi'],
         ['💾 बैकअप लें', "VX.db.downloadBackup()"],
-        ['🗑️ ट्रैश (' + trCnt + ')', "VX.app.navTo('trash')"],
-        ['↩️ Undo', "VX.diary.openUndoCenterModal()"],
-        ['🖨️ बीट शीट', "VX.app.printBeatSheet()"]
+        ['🗑️ ट्रैश (' + trCnt + ')', "VX.app.navTo('trash')"]
       ]) +
       grp('prefs', 'gear', 'सेटिंग्स, थीम, PIN व ऐप', 'थीम, 4-अंक PIN, प्रिंट/फ़ोटो सेटिंग्स', pinOn ? '<span class="vy-on-pill">PIN</span>' : '', prefsBody, [
         ['🎨 थीम/फ़ॉन्ट', "VX.app.openThemePicker()", 'hi'],
         ['🔐 Owner PIN', "VX.sec.openPinModal()"],
-        ['⚙️ सभी सेटिंग्स', "VX.app.navTo('settings')"],
-        ['📲 इंस्टॉल', "VX.pwa.triggerInstall()"]
+        ['⚙️ सेटिंग्स', "VX.app.navTo('settings')"]
       ]) +
 
       '<div class="mn-ver-strip">' +
@@ -32473,12 +32467,12 @@ VX.app = (function() {
     if (VX.latePopup && VX.latePopup.checkAndShow) setTimeout(() => VX.latePopup.checkAndShow(), 550);
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => { if (VX.cloud.pollLiveSignals) VX.cloud.pollLiveSignals(); VX.cloud.pull(true); }, 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=84.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=85.0.0').catch(() => {});
     if (VX.updater && VX.updater.start) VX.updater.start();
     // Safe post-boot old cache cleanup (NEVER clears cache before app.js boots!)
     try {
-      localStorage.setItem('VX_EXACT_VER', '84.0.0');
-      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('rajvardhan-biz-') && k !== 'rajvardhan-biz-v84.0.0') caches.delete(k); })).catch(() => {});
+      localStorage.setItem('VX_EXACT_VER', '85.0.0');
+      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('rajvardhan-biz-') && k !== 'rajvardhan-biz-v85.0.0') caches.delete(k); })).catch(() => {});
     } catch (e) {}
   }
   window.addEventListener('DOMContentLoaded', boot);
