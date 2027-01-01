@@ -3102,7 +3102,7 @@ VX.db = (function() {
   function cleanState() {
     const f = emptyFirm('My Business');
     return {
-      version: '85.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
+      version: '86.0.0', setupDone: false, activeFirmId: f.id, firms: [f],
       cloud: { enabled: false, firebaseUrl: '', syncKey: '', lastSyncAt: 0, lastDailyBackupDate: '', lastDailyBackupAt: 0, autoBackupTime: '18:00' },
       ui: { theme: 'vyapar_exact', font: 'large', lang: 'hi', currency: '₹', gstEnabled: false, autoRoundOff: true, smsTemplate: 'नमस्ते {party}, {firm} का बिल #{doc} राशि {total} (बकाया {bal}) है।', reminderTemplate: 'नमस्ते {party}, {firm} पर आपका बकाया {bal} है। कृपया शीघ्र भुगतान करें।' }
     };
@@ -6145,7 +6145,7 @@ VX.sec = (function() {
   function renderPinLockScreen() {
     return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#0f2557,#1d4ed8,#0891b2);">' +
       '<div class="vy-card" style="width:100%;max-width:340px;text-align:center;padding:26px 20px;">' +
-        '<img src="./icon-192.png?v=85.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
+        '<img src="./icon-192.png?v=86.0.0" alt="" style="width:68px;height:68px;border-radius:18px;margin-bottom:10px;box-shadow:0 8px 20px rgba(0,0,0,0.2);">' +
         '<h2 style="margin:0 0 4px;font-size:1.15rem;">Rajvardhan Business App</h2>' +
         '<div class="text-muted" style="font-size:0.82rem;margin-bottom:16px;">Enter 4-Digit Owner PIN to Unlock</div>' +
         '<input id="pin-in" type="password" inputmode="numeric" maxlength="4" class="vy-input" style="text-align:center;font-size:1.5rem;letter-spacing:12px;font-weight:800;margin-bottom:12px;" placeholder="••••" onkeydown="if(event.key===\'Enter\')VX.sec.verifyPin()" autofocus>' +
@@ -6190,7 +6190,7 @@ VX.sec = (function() {
 
 /* ==================== 6. PWA INSTALLER & SAFE CACHE CLEAR ==================== */
 VX.pwa = (function() {
-  const VERSION = 'v85.0.0';
+  const VERSION = 'v86.0.0';
   function isInstalled() { return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true; }
   async function triggerInstall() {
     if (isInstalled()) { VX.u.toast('ऐप पहले से इंस्टॉल है!', 'ok'); return; }
@@ -7299,89 +7299,104 @@ VX.ops = (function() {
     const grtSup = hr < 12 ? 'सुप्रभात' : (hr < 17 ? 'नमस्ते' : 'शुभ संध्या');
     const wkSup = VX.staff && VX.staff.weekdayHindi ? VX.staff.weekdayHindi(td) : '';
     let onDutySupCnt = 0;
+    const digitPods = String(todayCode || '0000').split('').map(ch => '<span class="v86-dpod">' + VX.u.esc(ch) + '</span>').join('');
     const staffCards = staffList.map(st => {
       const sm = VX.staff.computeDailyStaffSummary(st, td);
       if (sm.duty && sm.duty.startTime) onDutySupCnt++;
       const evS = sm.evShift;
-      return '<div class="vy-card sup-staff-card vx-fg-rise" style="border-left:4px solid ' + (sm.activeVis ? 'var(--green)' : (sm.duty && sm.duty.startTime ? 'var(--blue)' : 'var(--border-strong)')) + ';">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px;">' +
-          '<div style="display:flex;align-items:center;gap:9px;min-width:0;">' +
-            '<div class="sup-avatar">' + VX.u.esc((st.name || 'S').slice(0, 1).toUpperCase()) + '</div>' +
-            '<div style="min-width:0;"><strong style="font-size:1.05rem;display:block;line-height:1.15;">' + VX.u.esc(st.name) + '</strong><span class="text-muted" style="font-size:0.72rem;">' + VX.u.esc(st.role || 'फील्ड प्रतिनिधि') + ' • 🌅 ' + VX.u.esc((sm.duty && sm.duty.startTime) || 'प्रतीक्षा') + (evS && evS.startTime ? (' • 🌆 ' + VX.u.esc(evS.startTime)) : '') + '</span></div>' +
+      const hasCashDue = sm.netCashHandover > 0.01;
+      return '<div class="vy-card sup-staff-card vx-fg-rise">' +
+        '<div class="v86-sup-st-hdr">' +
+          '<div class="v86-sup-st-top">' +
+            '<div class="v86-sup-av">' + VX.u.esc((st.name || 'S').slice(0, 1).toUpperCase()) + '</div>' +
+            '<div class="v86-sup-st-meta">' +
+              '<div class="v86-sup-st-nm"><strong>' + VX.u.esc(st.name) + '</strong><span class="v84-cmd-role">' + VX.u.esc(st.role || 'फील्ड प्रतिनिधि') + '</span></div>' +
+              '<div class="v86-sup-st-sub">🌅 शुरू: ' + VX.u.esc((sm.duty && sm.duty.startTime) || 'प्रतीक्षा') + (evS && evS.startTime ? (' • 🌆 शाम: ' + VX.u.esc(evS.startTime)) : '') + '</div>' +
+            '</div>' +
           '</div>' +
-          '<span class="live-status-pill ' + sm.statusCls + '"><span class="vx-live-dot" style="width:7px!important;height:7px!important;"></span> ' + VX.u.esc(sm.statusTxt) + '</span>' +
+          '<div class="v84-cmd-status-bar ' + sm.statusCls + '"><span class="vx-live-dot" style="width:7px!important;height:7px!important;flex-shrink:0;"></span><span style="flex:1;min-width:0;">' + VX.u.esc(sm.statusTxt) + '</span></div>' +
         '</div>' +
-        '<div class="sup-staff-metrics">' +
-          '<div class="sup-sm-well"><div class="sup-sm-l">आज बिक्री</div><div class="sup-sm-v num text-blue">' + VX.u.inr(sm.totalSales) + '</div></div>' +
-          '<div class="sup-sm-well"><div class="sup-sm-l">नकद जमा योग्य</div><div class="sup-sm-v num text-green">' + VX.u.inr(sm.netCashHandover) + '</div></div>' +
-          '<div class="sup-sm-well"><div class="sup-sm-l">दुकान / KM</div><div class="sup-sm-v num">' + sm.visits.length + ' • ' + sm.totalKm + 'km</div></div>' +
+        '<div class="v86-sup-metrics">' +
+          '<div class="v86-sup-mwell"><div class="l">आज बिक्री</div><div class="v num text-blue">' + VX.u.inr(sm.totalSales) + '</div></div>' +
+          '<div class="v86-sup-mwell"><div class="l">नकद जमा योग्य</div><div class="v num text-green">' + VX.u.inr(sm.netCashHandover) + '</div></div>' +
+          '<div class="v86-sup-mwell"><div class="l">दुकान / KM</div><div class="v num">' + sm.visits.length + ' • ' + sm.totalKm + 'km</div></div>' +
         '</div>' +
-        (evS && (evS.permitted || evS.startTime) ? '<div style="margin-top:7px;padding:6px 9px;border-radius:10px;background:#f5f3ff;border:1px solid #c4b5fd;font-size:0.74rem;font-weight:850;color:#5b21b6;">🌆 शाम शिफ्ट-2: ' + VX.u.esc(evS.startTime || 'अनुमति सक्रिय') + (evS.endTime ? (' → ' + VX.u.esc(evS.endTime)) : '') + ' • ' + (evS.verifiedKm != null ? evS.verifiedKm : evS.roundedKm) + ' km</div>' : '') +
+        (evS && (evS.permitted || evS.startTime) ? '<div style="margin-bottom:8px;padding:6px 10px;border-radius:11px;background:#f5f3ff;border:1.2px solid #c4b5fd;font-size:0.74rem;font-weight:850;color:#5b21b6;">🌆 शाम शिफ्ट-2: ' + VX.u.esc(evS.startTime || 'अनुमति सक्रिय') + (evS.endTime ? (' → ' + VX.u.esc(evS.endTime)) : '') + ' • ' + (evS.verifiedKm != null ? evS.verifiedKm : evS.roundedKm) + ' km</div>' : '') +
         (function(){
           const stg = VX.staff.getSettlementStatusObj ? VX.staff.getSettlementStatusObj(sm.settlement) : { caretakerOk: false, ownerOk: false };
-          const boxCls = stg.ownerOk ? 'done-both' : (stg.caretakerOk ? 'with-dist' : '');
-          return '<div class="v79-sup-cash-box ' + boxCls + '">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;font-size:0.78rem;">' +
+          const boxCls = stg.ownerOk ? 'done-both' : (stg.caretakerOk ? 'with-dist' : (!hasCashDue ? 'zero-due' : ''));
+          const pillCls = stg.ownerOk ? 'st-verified' : (stg.caretakerOk ? 'st-frozen' : (!hasCashDue ? 'st-open' : 'st-rejected'));
+          const pillTxt = stg.ownerOk ? '✅ मालिक को प्राप्त' : (stg.caretakerOk ? '✅ आपने लिया (मालिक बाकी)' : (!hasCashDue ? '₹0 देय' : '🔴 लेना बाकी'));
+          return '<div class="v86-cash-vault ' + boxCls + '">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:' + (!hasCashDue && !stg.caretakerOk && !stg.ownerOk ? '2px' : '6px') + ';font-size:0.78rem;">' +
               '<b>💵 शाम गल्ला जमा (स्टेप 1)</b>' +
-              '<span class="status-pill ' + (stg.ownerOk ? 'st-verified' : (stg.caretakerOk ? 'st-frozen' : 'st-rejected')) + '">' + (stg.ownerOk ? '✅ मालिक को मिल गया' : (stg.caretakerOk ? '✅ आपने लिया (मालिक बाकी)' : '🔴 लेना बाकी')) + '</span>' +
+              '<span class="status-pill ' + pillCls + '">' + pillTxt + '</span>' +
             '</div>' +
             (stg.ownerOk
-              ? '<div style="font-size:0.75rem;color:var(--green);font-weight:800;">✅ मालिक ने ' + VX.u.inr(sm.settlement.ownerReceivedCash != null ? sm.settlement.ownerReceivedCash : sm.settlement.receivedCash) + ' प्राप्त कर लिए (हिसाब पूर्ण ✓)</div>'
+              ? '<div style="font-size:0.75rem;color:var(--green);font-weight:850;">✅ मालिक ने ' + VX.u.inr(sm.settlement.ownerReceivedCash != null ? sm.settlement.ownerReceivedCash : sm.settlement.receivedCash) + ' प्राप्त कर लिए (हिसाब पूर्ण ✓)</div>'
               : (stg.caretakerOk
-                  ? '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span style="font-size:0.75rem;color:#92400e;font-weight:800;">आपने ' + VX.u.inr(sm.settlement.caretakerReceivedCash != null ? sm.settlement.caretakerReceivedCash : sm.settlement.receivedCash) + ' लिए (' + VX.u.esc(sm.settlement.caretakerTime || '') + ') — मालिक को सौंपना बाकी</span><button type="button" class="btn btn-outline btn-xs" onclick="VX.staff.openDistributorReceiveModal(\'' + st.id + '\',\'' + td + '\')">✏️</button></div>'
-                  : '<button type="button" class="btn btn-green btn-xs btn-block" style="font-weight:900;min-height:36px;" onclick="VX.staff.openDistributorReceiveModal(\'' + st.id + '\',\'' + td + '\')">✅ स्टेप 1 OK: ' + VX.u.esc(st.name) + ' से नकद प्राप्त करें (' + VX.u.inr(sm.netCashHandover) + ')</button>')) +
+                  ? '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span style="font-size:0.75rem;color:#0369a1;font-weight:850;">आपने ' + VX.u.inr(sm.settlement.caretakerReceivedCash != null ? sm.settlement.caretakerReceivedCash : sm.settlement.receivedCash) + ' लिए (' + VX.u.esc(sm.settlement.caretakerTime || '') + ') — मालिक को सौंपना बाकी</span><button type="button" class="btn btn-outline btn-xs" onclick="VX.staff.openDistributorReceiveModal(\'' + st.id + '\',\'' + td + '\')">✏️</button></div>'
+                  : (hasCashDue
+                      ? '<button type="button" class="btn btn-green btn-xs btn-block" style="font-weight:950;min-height:38px;" onclick="VX.staff.openDistributorReceiveModal(\'' + st.id + '\',\'' + td + '\')">✅ स्टेप 1 OK: ' + VX.u.esc(st.name) + ' से ' + VX.u.inr(sm.netCashHandover) + ' प्राप्त करें</button>'
+                      : '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:0.73rem;color:var(--text-muted);font-weight:800;"><span>आज अभी कोई नकद जमा योग्य नहीं है।</span><button type="button" class="btn btn-outline btn-xs" style="min-height:24px;padding:2px 8px;font-size:0.68rem;" onclick="VX.staff.openDistributorReceiveModal(\'' + st.id + '\',\'' + td + '\')">+ दर्ज</button></div>'))) +
           '</div>';
         })() +
-        (sm.places.length ? '<div class="sup-places-strip"><span>📍 क्षेत्र:</span> ' + sm.places.map(pl => '<span class="sup-place-chip">' + VX.u.esc(pl) + '</span>').join('') + '</div>' : '') +
+        (sm.places.length ? '<div class="sup-places-strip" style="margin-top:8px;"><span>📍 क्षेत्र:</span> ' + sm.places.map(pl => '<span class="sup-place-chip">' + VX.u.esc(pl) + '</span>').join('') + '</div>' : '') +
       '</div>';
     }).join('');
 
+    const inDemoSup = Boolean(VX.demo && VX.demo.isActive && VX.demo.isActive());
     return '<div class="sup-wrap">' +
-      '<div class="v78-sup-hdr">' +
-        '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-          '<div class="sup-crest"><img src="./icon-192.png?v=85.0.0" alt=""></div>' +
-          '<div style="min-width:0;"><div style="font-size:1.08rem;font-weight:950;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + grtSup + ', डिस्ट्रीब्यूटर सर</div><div style="font-size:0.73rem;opacity:0.90;display:flex;align-items:center;gap:5px;"><span class="vx-live-dot" style="width:7px!important;height:7px!important;"></span> ' + VX.u.esc(f.name) + ' • ' + VX.u.fmtDateDash(td) + (wkSup ? (' (' + wkSup + ')') : '') + '</div></div>' +
+      '<div class="v86-sup-hdr">' +
+        '<div class="v86-sh-row1">' +
+          '<div class="v86-sh-brand">' +
+            '<div class="v86-sh-crest"><img src="./icon-192.png?v=86.0.0" alt=""></div>' +
+            '<div class="v86-sh-greet">' + grtSup + ', डिस्ट्रीब्यूटर सर</div>' +
+          '</div>' +
+          '<div class="v86-sh-acts">' +
+            '<button type="button" class="v86-sh-btn" onclick="VX.app.openThemePicker()" title="थीम बदलें">🎨</button>' +
+            '<button type="button" class="v86-sh-btn" onclick="VX.cloud.pull(false)">🔄 ताज़ा</button>' +
+            (!VX.pwa.isInstalled() && !inDemoSup ? '<button type="button" class="v86-sh-btn" style="background:linear-gradient(135deg,#10b981,#059669)!important;" onclick="VX.pwa.triggerInstall()">📲</button>' : '') +
+            (!inDemoSup ? (supPreview ? '<button type="button" class="v86-sh-btn exit" onclick="VX.ops.exitSupervisorMode()">← सर</button>' : '<button type="button" class="v86-sh-btn" onclick="VX.ops.exitSupervisorMode()" title="सर मोड">⚙️</button>') : '') +
+          '</div>' +
         '</div>' +
-        '<div style="display:flex;gap:5px;flex-shrink:0;align-items:center;">' +
-          '<button class="btn btn-xs sup-hbtn" onclick="VX.fx.toggle()" title="एनीमेशन ON/OFF">✨</button>' +
-          '<button class="btn btn-xs sup-hbtn" onclick="VX.app.openThemePicker()" title="थीम बदलें">🎨</button>' +
-          '<button class="btn btn-xs sup-hbtn" onclick="VX.cloud.pull(false)">🔄 ताज़ा</button>' +
-          (!VX.pwa.isInstalled() ? '<button class="btn btn-xs" style="background:linear-gradient(135deg,#059669,#0d9488);color:#fff;" onclick="VX.pwa.triggerInstall()">📲</button>' : '') +
-          (supPreview ? '<button class="btn btn-xs" style="background:linear-gradient(135deg,#e11d48,#be123c);color:#fff;font-weight:900;" onclick="VX.ops.exitSupervisorMode()">← सर</button>' : '<button class="btn btn-xs sup-hbtn" onclick="VX.ops.exitSupervisorMode()" title="सर मोड">⚙️</button>') +
+        '<div class="v86-sh-substrip">' +
+          '<span><span class="vx-live-dot" style="width:7px!important;height:7px!important;display:inline-block;margin-right:4px;"></span>' + VX.u.esc(f.name) + '</span>' +
+          '<span style="flex-shrink:0;">📅 ' + VX.u.fmtDateDash(td) + (wkSup ? (' (' + wkSup + ')') : '') + '</span>' +
         '</div>' +
       '</div>' +
-      '<main class="vy-content" style="max-width:580px;margin:0 auto;padding-top:14px;">' +
-        '<div class="v78-sup-code-vault vx-sheen vx-fg-rise">' +
-          '<div class="sup-vault-pill"><span class="vx-live-dot"></span> आज का सुरक्षित ड्यूटी शुरू कोड • ' + VX.u.fmtDateDash(td) + ' ' + VX.help.btn('supervisor_mode', 'hb-dark') + '</div>' +
+      '<main class="vy-content" style="max-width:580px;margin:0 auto;padding-top:12px;">' +
+        '<div class="v86-code-vault vx-fg-rise">' +
+          '<div class="v86-cv-pill"><span class="vx-live-dot" style="width:7px!important;height:7px!important;"></span> आज का सुरक्षित ड्यूटी शुरू कोड ' + VX.help.btn('supervisor_mode', 'hb-dark') + '</div>' +
           (codeReady
-            ? ('<div class="v78-code-digits" style="cursor:pointer;" onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + todayCode + '\').then(()=>VX.u.toast(\'🔐 आज का कोड ' + todayCode + ' कॉपी हुआ ✓\',\'ok\'))" title="कॉपी करने के लिए टैप करें">' + todayCode + '</div>' +
-               '<div style="font-size:0.78rem;opacity:0.92;line-height:1.42;margin-bottom:10px;">सुबह व शाम दोनों शिफ्ट की ड्यूटी प्रारंभ करने हेतु यह 4-अंक कोड सेल्समैन को बताएँ।</div>' +
-               '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-                 '<button type="button" class="btn btn-xs" style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.34);font-weight:900;" onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + todayCode + '\').then(()=>VX.u.toast(\'🔐 कोड ' + todayCode + ' कॉपी हो गया ✓\',\'ok\'))">📋 कोड कॉपी करें</button>' +
-                 '<button type="button" class="btn btn-xs" style="background:linear-gradient(135deg,#16a34a,#059669);color:#fff;font-weight:900;" onclick="VX.u.wa(\'\',\'🔐 आज (' + VX.u.fmtDateDash(td) + ') का ऑफिस ड्यूटी शुरू कोड: *' + todayCode + '*\')">📲 WhatsApp भेजें</button>' +
+            ? ('<div class="v86-digit-pods" onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + todayCode + '\').then(()=>VX.u.toast(\'🔐 आज का कोड ' + todayCode + ' कॉपी हुआ ✓\',\'ok\'))" title="कॉपी करने के लिए टैप करें">' + digitPods + '</div>' +
+               '<div class="v86-cv-note">सुबह व शाम दोनों शिफ्ट की ड्यूटी प्रारंभ करने हेतु यह 4-अंक कोड सेल्समैन को बताएँ।</div>' +
+               '<div class="v86-cv-acts">' +
+                 '<button type="button" class="v86-cv-btn copy" onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' + todayCode + '\').then(()=>VX.u.toast(\'🔐 कोड ' + todayCode + ' कॉपी हो गया ✓\',\'ok\'))">📋 कोड कॉपी करें</button>' +
+                 '<button type="button" class="v86-cv-btn wa" onclick="VX.u.wa(\'\',\'🔐 आज (' + VX.u.fmtDateDash(td) + ') का ऑफिस ड्यूटी शुरू कोड: *' + todayCode + '*\')">📲 WhatsApp भेजें</button>' +
                '</div>')
-            : '<div style="font-size:1.12rem;font-weight:900;margin:14px 0 6px;">⏰ सुबह 8:00 बजे आज का कोड स्वतः सक्रिय होगा</div><div style="font-size:0.80rem;opacity:0.88;">वर्तमान समय: ' + VX.u.nowTimeStr() + '</div>') +
+            : '<div style="font-size:1.08rem;font-weight:900;margin:12px 0 6px;">⏰ सुबह 8:00 बजे आज का कोड स्वतः सक्रिय होगा</div><div style="font-size:0.78rem;opacity:0.88;">वर्तमान समय: ' + VX.u.nowTimeStr() + '</div>') +
         '</div>' +
-        '<div class="v78-sup-kpi3">' +
-          '<div class="v78-sup-kbox"><div>📊</div><div class="kv num text-blue">' + VX.u.inr(todaySales) + '</div><div class="kl">आज बिक्री</div></div>' +
-          '<div class="v78-sup-kbox"><div>💵</div><div class="kv num text-green">' + VX.u.inr(cashGalla) + '</div><div class="kl">नकद गल्ला</div></div>' +
-          '<div class="v78-sup-kbox"><div>👷</div><div class="kv num">' + onDutySupCnt + ' / ' + staffList.length + '</div><div class="kl">ऑन-ड्यूटी</div></div>' +
+        '<div class="v86-sup-kpi3">' +
+          '<div class="v86-kpi-pod"><div class="v86-kpi-med">' + VX.sico('chart', 16) + '</div><div class="v86-kpi-val num text-blue">' + VX.u.inr(todaySales) + '</div><div class="v86-kpi-lbl">आज बिक्री</div></div>' +
+          '<div class="v86-kpi-pod k-g"><div class="v86-kpi-med">' + VX.sico('rupee', 16) + '</div><div class="v86-kpi-val num text-green">' + VX.u.inr(cashGalla) + '</div><div class="v86-kpi-lbl">नकद गल्ला</div></div>' +
+          '<div class="v86-kpi-pod k-v"><div class="v86-kpi-med">' + VX.sico('users', 16) + '</div><div class="v86-kpi-val num">' + onDutySupCnt + ' / ' + staffList.length + '</div><div class="v86-kpi-lbl">ऑन-ड्यूटी</div></div>' +
         '</div>' +
         (function(){
           const hp = VX.staff.getOwnerCashHandoverPendency ? VX.staff.getOwnerCashHandoverPendency() : null;
           if (!hp || !hp.withDistList.length) return '';
           return '<div class="v84-dist-bal-card" style="cursor:default;margin-bottom:11px;">' +
             '<div class="v84-dbc-top">' +
-              '<div><div style="font-size:0.75rem;font-weight:900;color:#92400e;">🏦 आपके पास मालिक का कुल बकाया बैलेंस (' + hp.withDistDaysCount + ' दिन)</div><div class="v84-dbc-amt num">' + VX.u.inr(hp.totalWithDistAmt) + '</div></div>' +
+              '<div><div style="font-size:0.75rem;font-weight:900;color:#0369a1;">🏦 आपके पास मालिक का कुल बकाया बैलेंस (' + hp.withDistDaysCount + ' दिन)</div><div class="v84-dbc-amt num">' + VX.u.inr(hp.totalWithDistAmt) + '</div></div>' +
               '<span class="status-pill st-frozen">सौंपना बाकी</span>' +
             '</div>' +
-            '<div style="margin-top:7px;padding-top:6px;border-top:1px dashed #f59e0b;font-size:0.74rem;line-height:1.5;color:#78350f;">' +
+            '<div style="margin-top:7px;padding-top:6px;border-top:1px dashed #38bdf8;font-size:0.74rem;line-height:1.5;color:#0c4a6e;">' +
               hp.withDistList.map(x => '<div>• 📅 <b>' + VX.u.fmtDateDash(x.date) + '</b> (' + VX.u.esc(x.staffName) + '): <b>' + VX.u.inr(x.amt) + '</b>' + (x.partialPaid > 0.01 ? (' <span class="text-muted">(आंशिक शेष)</span>') : '') + '</div>').join('') +
             '</div>' +
           '</div>';
         })() +
-        ((poCnt || prCnt) ? '<div class="vy-card sup-alert-strip">' + (poCnt ? '<span class="vpill vp-none">📦 पेंडिंग ऑर्डर: ' + poCnt + '</span>' : '') + (prCnt ? '<span class="vpill vp-amber">↩️ पेंडिंग रिटर्न: ' + prCnt + '</span>' : '') + '</div>' : '') +
-        '<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 2px 10px;"><h3 style="font-size:1.02rem;font-weight:950;margin:0;">📋 आज की लाइव फील्ड टीम (' + staffList.length + ')</h3><span class="text-muted" style="font-size:0.74rem;font-weight:750;">सुरक्षित लाइव व्यू ✓</span></div>' +
+        ((poCnt || prCnt) ? '<div class="v86-sup-alertbar">' + (poCnt ? '<span class="vpill vp-none">📦 पेंडिंग ऑर्डर: ' + poCnt + '</span>' : '') + (prCnt ? '<span class="vpill vp-amber">↩️ पेंडिंग रिटर्न: ' + prCnt + '</span>' : '') + '</div>' : '') +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin:4px 2px 9px;"><h3 style="font-size:0.98rem;font-weight:950;margin:0;color:var(--text);">📋 आज की लाइव फील्ड टीम (' + staffList.length + ')</h3><span class="status-pill st-verified" style="font-size:0.68rem;">लाइव व्यू ✓</span></div>' +
         (staffCards || '<div class="vy-card text-muted" style="text-align:center;padding:24px;">अभी कोई स्टाफ नहीं जुड़ा है।</div>') +
       '</main>' +
     '</div>';
@@ -7432,7 +7447,7 @@ VX.ops = (function() {
     } catch (e) {}
   }
   function sendBrowserNotif(title, body) {
-    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=85.0.0', badge: './icon-192.png?v=85.0.0' }); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: './icon-192.png?v=86.0.0', badge: './icon-192.png?v=86.0.0' }); } catch (e) {}
   }
   function requestNotifPermission() {
     if (!('Notification' in window)) { VX.u.toast('इस ब्राउज़र में Notification सपोर्ट नहीं है।', 'warn'); return; }
@@ -10356,9 +10371,9 @@ VX.staff = (function() {
   function renderStaffLoginScreen() {
     const devId = localStorage.getItem('RBA_STAFF_DEVICE_ID') || '', f = VX.db.firm(), st = (f.staff || []).find(x => x && x.id === devId);
     const title = st ? ('स्वागत है, ' + st.name) : 'Staff Duty Login';
-    return '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#064e3b,#059669,#0284c7);">' +
-      '<div class="vy-card" style="width:100%;max-width:365px;text-align:center;padding:24px 18px;">' +
-        '<img src="./icon-192.png?v=85.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
+    return '<div class="v86-login-bg">' +
+      '<div class="v86-login-card">' +
+        '<img src="./icon-192.png?v=86.0.0" alt="" style="width:66px;height:66px;border-radius:16px;margin-bottom:10px;">' +
         '<h2 style="margin:0 0 4px;font-size:1.18rem;">' + VX.u.esc(f.name) + '</h2>' +
         '<div style="font-weight:850;color:var(--blue);margin-bottom:6px;font-size:1rem;">' + VX.u.esc(title) + '</div>' +
         '<div class="text-muted" style="font-size:0.86rem;margin-bottom:10px;">अपना 4-अंक Staff PIN डालकर ड्यूटी शुरू करें ' + VX.help.btn('st_req_after7') + '</div>' +
@@ -18082,7 +18097,7 @@ VX.staff = (function() {
         '<div class="st-cal-grid">' + blanks + dayCells.join('') + '</div>' +
       '</div>' +
       '<div class="vy-card ' + dayTint + '">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><span class="day-date-badge">📅 ' + VX.u.fmtDateDash(staffCalDay) + ' • ' + weekdayHindi(staffCalDay) + '</span><span class="live-status-pill ' + sm.statusCls + '">' + VX.u.esc(sm.statusTxt) + '</span></div>' +
+        '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:9px;"><span class="day-date-badge" style="align-self:flex-start;">📅 ' + VX.u.fmtDateDash(staffCalDay) + ' • ' + weekdayHindi(staffCalDay) + '</span><div class="v84-cmd-status-bar ' + sm.statusCls + '">' + VX.u.esc(sm.statusTxt) + '</div></div>' +
         '<div class="rep-kpi-grid">' +
           '<div class="rep-kpi-tile sf-hist-tile" onclick="VX.staff.openMyDayDrill(\'visits\',\'' + staffCalDay + '\')"><div class="sf-ht-ic st-ic-blue">' + VX.sico('store', 16) + '</div><div class="rep-kpi-v num">' + sm.visits.length + '</div><div class="rep-kpi-l">दुकान विजिट ›</div></div>' +
           '<div class="rep-kpi-tile sf-hist-tile" onclick="VX.staff.openMyDayDrill(\'sales\',\'' + staffCalDay + '\')"><div class="sf-ht-ic st-ic-vio">' + VX.sico('receipt', 16) + '</div><div class="rep-kpi-v num">' + VX.u.inr(sm.totalSales) + '</div><div class="rep-kpi-l">' + sm.sales.length + ' बिल • ' + dayOrders.length + ' ऑर्डर ›</div></div>' +
@@ -26723,7 +26738,7 @@ VX.summaryImg = (function() {
 
 /* ==================== 11. ZERO-LOOP SAFE GITHUB AUTO-UPDATER (`VX.updater` — v75.0.0) ==================== */
 VX.updater = (function() {
-  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '85.0.0';
+  const CUR_VER = (VX.pwa && VX.pwa.VERSION) ? String(VX.pwa.VERSION).replace(/^v/i, '') : '86.0.0';
   let pendingNewVer = '', checking = false, started = false;
 
   function isStrictlyNewer(rem, cur) {
@@ -28802,9 +28817,9 @@ VX.app = (function() {
   function renderTopHeader() {
     const f = VX.db.firm(), lowCnt = VX.db.getLowStockItems().length, inStaff = VX.staff.isStaffMode(), sess = VX.staff.getSession();
     const pendStaff = (f.staffDutyLogs || []).filter(d => d.status === 'Frozen').length + (f.staffChangeRequests || []).filter(r => r.status === 'Pending').length;
-    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=85.0.0" alt="" class="vx-diamond-crest">';
+    const shopInner = f.logoDataUrl ? '<img src="' + f.logoDataUrl + '" alt="">' : '<img src="./icon-192.png?v=86.0.0" alt="" class="vx-diamond-crest">';
     const isTestS = inStaff && VX.staff.isTestMode && VX.staff.isTestMode();
-    const staffBar = inStaff
+    const staffBar = (inStaff && !(VX.demo && VX.demo.isActive && VX.demo.isActive()))
       ? '<div class="staff-banner-mode sf-silk-ribbon' + (isTestS ? ' test-sandbox-bar' : '') + '">' +
           '<div class="sf-sr-left">' +
             '<span class="vx-live-dot" style="width:7px!important;height:7px!important;flex-shrink:0;"></span>' +
@@ -29537,13 +29552,19 @@ VX.app = (function() {
     ) : '';
     return renderTopHeader() + '<main class="vy-content">' +
       stockSummaryStrip +
-      '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">त्वरित विकल्प</h3></div>' +
-        '<div class="vy-qlinks">' +
-          '<div class="vy-ql-item" onclick="VX.app.shareOnlineStore()">' + VX.help.corner('online_store') + '<div class="vy-ql-ico qi-blue">' + VX.ico('shop') + '</div><div class="vy-ql-lbl">कैटलॉग भेजें</div></div>' +
-          (!inS ? '<div class="vy-ql-item" onclick="VX.app.openDrill(\'stock_val\',\'स्टॉक समरी\',\'\')">' + VX.help.corner('stock_val') + '<div class="vy-ql-ico qi-green">' + VX.ico('items') + '</div><div class="vy-ql-lbl">स्टॉक समरी</div></div>' : '<div class="vy-ql-item" onclick="VX.app.setItemFilter(\'LOW\')"><div class="vy-ql-ico qi-green">' + VX.ico('items') + '</div><div class="vy-ql-lbl">कम स्टॉक</div></div>') +
-          '<div class="vy-ql-item" onclick="VX.app.openSetting(\'item\')"><div class="vy-ql-ico qi-purple">' + VX.ico('gear') + '</div><div class="vy-ql-lbl">सामान सेटिंग</div></div>' +
-          '<div class="vy-ql-item" onclick="VX.app.openItemsShowAll()"><div class="vy-ql-ico qi-blue">' + VX.ico('chevR') + '</div><div class="vy-ql-lbl">अन्य विकल्प</div></div>' +
-        '</div></div>' +
+      (inS
+        ? '<div class="v86-st-items-ql">' +
+            '<button type="button" class="v86-st-iq-btn" onclick="VX.app.shareOnlineStore()"><span class="v86-st-iq-ic qi-blue">' + VX.ico('shop', 'svg-sm') + '</span><span>कैटलॉग भेजें</span></button>' +
+            '<button type="button" class="v86-st-iq-btn" onclick="VX.app.setItemFilter(\'LOW\')"><span class="v86-st-iq-ic qi-green">' + VX.ico('items', 'svg-sm') + '</span><span>कम स्टॉक (' + lowCnt + ')</span></button>' +
+            '<button type="button" class="v86-st-iq-btn" onclick="VX.app.setItemFilter(\'ALL\')"><span class="v86-st-iq-ic qi-purple">' + VX.ico('filter', 'svg-sm') + '</span><span>सभी (' + (f.items || []).length + ')</span></button>' +
+          '</div>'
+        : '<div class="vy-card"><div class="vy-card-head"><h3 class="vy-card-title">त्वरित विकल्प</h3></div>' +
+            '<div class="vy-qlinks">' +
+              '<div class="vy-ql-item" onclick="VX.app.shareOnlineStore()">' + VX.help.corner('online_store') + '<div class="vy-ql-ico qi-blue">' + VX.ico('shop') + '</div><div class="vy-ql-lbl">कैटलॉग भेजें</div></div>' +
+              '<div class="vy-ql-item" onclick="VX.app.openDrill(\'stock_val\',\'स्टॉक समरी\',\'\')">' + VX.help.corner('stock_val') + '<div class="vy-ql-ico qi-green">' + VX.ico('items') + '</div><div class="vy-ql-lbl">स्टॉक समरी</div></div>' +
+              '<div class="vy-ql-item" onclick="VX.app.openSetting(\'item\')"><div class="vy-ql-ico qi-purple">' + VX.ico('gear') + '</div><div class="vy-ql-lbl">सामान सेटिंग</div></div>' +
+              '<div class="vy-ql-item" onclick="VX.app.openItemsShowAll()"><div class="vy-ql-ico qi-blue">' + VX.ico('chevR') + '</div><div class="vy-ql-lbl">अन्य विकल्प</div></div>' +
+            '</div></div>') +
       '<div class="vy-search-row">' +
         '<div class="vy-search-box">' + VX.ico('search', 'svg-sm') + '<input placeholder="सामान का नाम या कोड खोजें..." value="' + VX.u.esc(itemQ) + '" oninput="VX.app.setItemQ(this.value)"><button class="vy-inline-filter" onclick="VX.app.setItemFilter(itemFilter===\'ALL\'?\'LOW\':(itemFilter===\'LOW\'?\'NEG\':\'ALL\'))" title="स्टॉक फ़िल्टर">' + VX.ico('filter', 'svg-sm') + '</button></div>' +
         '<button class="vy-more-sq" onclick="VX.app.openItemsShowAll()" title="अन्य विकल्प">' + VX.ico('more', 'svg-sm') + '</button>' +
@@ -30967,7 +30988,34 @@ VX.app = (function() {
   function renderSync() {
     const cl = VX.db.state.cloud || {}, f = VX.db.firm();
     return renderTopHeader() + '<main class="vy-content">' +
-      (VX.staff.isStaffMode() ? '<div class="vy-card" style="border-left:4px solid var(--blue);"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><h3 class="vy-card-title" style="margin-bottom:3px;">🛡️ MDM / EMI फ़ोन जाँच</h3><div class="text-muted" style="font-size:0.8rem;">🔋 स्मार्ट एडेप्टिव GPS (कम बैटरी • 100% लाइव रिपोर्टिंग) + फ्रंट सेल्फी</div></div><button class="btn btn-blue btn-sm" onclick="VX.mdm.openDiagnosticModal()">🔍 जाँचें</button></div></div><div class="vy-card" style="border-left:4px solid var(--green);"><h3 class="vy-card-title" style="margin-bottom:6px;">🔄 स्टाफ लाइव क्लाउड सिंक</h3><p class="text-muted" style="font-size:0.82rem;margin:0 0 10px;">आपके द्वारा बनाए गए बिल, उगाही, वॉइस नोट व बाइक मीटर फोटो सीधे Owner के फोन में सिंक होते हैं।</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;"><button class="btn btn-blue btn-sm" onclick="VX.cloud.push(false)">⬆️ Push My Work</button><button class="btn btn-green btn-sm" onclick="VX.cloud.pull(false)">⬇️ Pull Latest</button></div>' + (function(){ const pc = (VX.cloud.getPendingUploadCount && VX.cloud.getPendingUploadCount()) || 0; return '<div style="font-size:0.78rem;font-weight:850;margin-bottom:7px;padding:6px 9px;border-radius:9px;background:' + (pc > 0 ? 'var(--amber-soft);color:#92400e;' : 'var(--green-soft);color:var(--green);') + '">' + (pc > 0 ? ('⏳ ' + pc + ' फ़ोटो अपलोड कतार में हैं (नेटवर्क मिलते ही अपने-आप जाएँगी)') : '✅ आज की सभी फ़ोटो क्लाउड पर सुरक्षित अपलोड ✓') + '</div>'; })() + '<button class="btn btn-outline btn-xs btn-block" style="color:var(--green);border-color:var(--green);" onclick="VX.cloud.rescueMissingPhotos(false)">🛟 फ़ोटो सिंक व रिकवरी जाँचें</button></div>' : '<div class="vy-card" style="border-left:4px solid var(--blue);"><h3 class="vy-card-title" style="margin-bottom:6px;">📥 Restore Vyapar Backup (.vyb / .vxbackup) ' + VX.help.btn('backup_sync') + '</h3><p class="text-muted" style="font-size:0.82rem;margin:0 0 12px;">अपनी Vyapar की <b>.vyb</b> फाइल या <b>.vxbackup</b> फाइल चुनें — पूरा डेटा 100% सटीक लोड हो जाएगा!</p><label class="btn btn-red btn-block" style="margin-bottom:8px;">📂 Select .vyb or .vxbackup File<input type="file" accept=".vyb,.vyp,.db,.sqlite,.vxbackup,.json" style="display:none;" onchange="VX.imp.importFile(this.files[0])"></label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-outline btn-sm" onclick="VX.db.downloadBackup()">💾 Save .vxbackup</button><button class="btn btn-blue btn-sm" onclick="VX.sec.downloadEncryptedBackup()">🔐 AES Lock Backup ' + VX.help.btn('aes_backup','hb-dark') + '</button></div>' + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><button class="btn btn-outline btn-xs" onclick="VX.bell.ringTempleBell(true);VX.u.toast(\'🔔 मंदिर की घंटी (केवल स्क्रीन ON पर बजेगी)\', \'ok\');">🔔 टेस्ट मंदिर घंटी</button><button class="btn btn-outline btn-xs" onclick="VX.ops.archiveOldMedia(60,false)">🧹 60-Day Meter Clean</button></div>' + '<label class="perm-item" style="margin-top:9px;"><span>शाम 6:30 बजे हल्का बैकअप रिमाइंडर (बिना किसी लॉक के) ' + VX.help.btn('backup_freeze') + '</span><span class="vy-sw" style="transform:scale(0.84);"><input type="checkbox" ' + (f.backupFreezeEnabled === true ? 'checked' : '') + ' onchange="VX.db.firm().backupFreezeEnabled=this.checked;VX.db.save();VX.u.toast(this.checked?\'शाम 6:30 बैकअप रिमाइंडर ON (कोई लॉक नहीं) ✓\':\'बैकअप रिमाइंडर OFF ✓\',\'ok\');VX.app.render();"><span class="vy-sl"></span></span></label></div>') +
+      (VX.staff.isStaffMode() ? (function(){
+        const pc = (VX.cloud.getPendingUploadCount && VX.cloud.getPendingUploadCount()) || 0;
+        const onl = navigator.onLine;
+        return '<div class="v86-sync-hero vx-fg-rise">' +
+          '<div class="v86-sync-top">' +
+            '<div><div style="font-size:1.02rem;font-weight:950;">☁️ लाइव क्लाउड सिंक केंद्र</div><div style="font-size:0.72rem;color:#bae6fd;margin-top:2px;">बिल, उगाही, वॉइस नोट व मीटर फ़ोटो सीधे सर तक</div></div>' +
+            '<span class="v86-sync-pill ' + (onl ? '' : 'off') + '">' + (onl ? '● ऑनलाइन ✓' : '● ऑफलाइन') + '</span>' +
+          '</div>' +
+          '<div style="padding:7px 10px;border-radius:11px;background:rgba(255,255,255,0.12);border:1px solid rgba(186,230,253,0.26);font-size:0.75rem;font-weight:850;margin-bottom:11px;">' +
+            (pc > 0 ? ('⏳ ' + pc + ' फ़ोटो अपलोड कतार में हैं (नेटवर्क मिलते ही जाएँगी)') : '✅ आज की सभी फ़ोटो क्लाउड पर सुरक्षित अपलोड हैं ✓') +
+          '</div>' +
+          '<div class="v86-cv-acts" style="margin-bottom:8px;">' +
+            '<button type="button" class="v86-cv-btn copy" onclick="VX.cloud.push(false)">⬆️ मेरा काम भेजें</button>' +
+            '<button type="button" class="v86-cv-btn wa" onclick="VX.cloud.pull(false)">⬇️ ताज़ा डेटा लाएँ</button>' +
+          '</div>' +
+          '<button type="button" class="v86-cv-btn copy" style="width:100%;" onclick="VX.cloud.rescueMissingPhotos(false)">🛟 फ़ोटो सिंक व रिकवरी जाँचें</button>' +
+        '</div>' +
+        '<div class="v86-sync-grid3">' +
+          '<button type="button" class="v86-sync-tile" onclick="VX.mdm.openDiagnosticModal()"><span class="v86-sync-ico qi-blue">🛡️</span><span>MDM / GPS<br>फ़ोन जाँच</span></button>' +
+          '<button type="button" class="v86-sync-tile" onclick="VX.pwa.triggerInstall()"><span class="v86-sync-ico qi-green">📲</span><span>ऐप<br>इंस्टॉल करें</span></button>' +
+          '<button type="button" class="v86-sync-tile" onclick="VX.pwa.clearCache()"><span class="v86-sync-ico qi-purple">🔄</span><span>कैश<br>रिफ़्रेश करें</span></button>' +
+        '</div>' +
+        '<div class="v86-app-crest-card">' +
+          '<div class="v86-sh-crest"><img src="./icon-192.png?v=86.0.0" alt=""></div>' +
+          '<div style="min-width:0;flex:1;"><div style="font-weight:950;font-size:0.90rem;">Rajvardhan Business App ' + VX.pwa.VERSION + '</div><div class="text-muted" style="font-size:0.72rem;margin-top:2px;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' दुकानें • ' + f.items.length + ' आइटम</div></div>' +
+          '<span class="status-pill st-verified" style="font-size:0.68rem;">सुरक्षित ✓</span>' +
+        '</div>';
+      })() : '<div class="vy-card" style="border-left:4px solid var(--blue);"><h3 class="vy-card-title" style="margin-bottom:6px;">📥 Restore Vyapar Backup (.vyb / .vxbackup) ' + VX.help.btn('backup_sync') + '</h3><p class="text-muted" style="font-size:0.82rem;margin:0 0 12px;">अपनी Vyapar की <b>.vyb</b> फाइल या <b>.vxbackup</b> फाइल चुनें — पूरा डेटा 100% सटीक लोड हो जाएगा!</p><label class="btn btn-red btn-block" style="margin-bottom:8px;">📂 Select .vyb or .vxbackup File<input type="file" accept=".vyb,.vyp,.db,.sqlite,.vxbackup,.json" style="display:none;" onchange="VX.imp.importFile(this.files[0])"></label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-outline btn-sm" onclick="VX.db.downloadBackup()">💾 Save .vxbackup</button><button class="btn btn-blue btn-sm" onclick="VX.sec.downloadEncryptedBackup()">🔐 AES Lock Backup ' + VX.help.btn('aes_backup','hb-dark') + '</button></div>' + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><button class="btn btn-outline btn-xs" onclick="VX.bell.ringTempleBell(true);VX.u.toast(\'🔔 मंदिर की घंटी (केवल स्क्रीन ON पर बजेगी)\', \'ok\');">🔔 टेस्ट मंदिर घंटी</button><button class="btn btn-outline btn-xs" onclick="VX.ops.archiveOldMedia(60,false)">🧹 60-Day Meter Clean</button></div>' + '<label class="perm-item" style="margin-top:9px;"><span>शाम 6:30 बजे हल्का बैकअप रिमाइंडर (बिना किसी लॉक के) ' + VX.help.btn('backup_freeze') + '</span><span class="vy-sw" style="transform:scale(0.84);"><input type="checkbox" ' + (f.backupFreezeEnabled === true ? 'checked' : '') + ' onchange="VX.db.firm().backupFreezeEnabled=this.checked;VX.db.save();VX.u.toast(this.checked?\'शाम 6:30 बैकअप रिमाइंडर ON (कोई लॉक नहीं) ✓\':\'बैकअप रिमाइंडर OFF ✓\',\'ok\');VX.app.render();"><span class="vy-sl"></span></span></label></div>') +
       (VX.staff.isStaffMode() ? '' : '<div class="vy-card" style="border-left:5px solid var(--green);"><h3 class="vy-card-title" style="margin-bottom:8px;">☁️ ₹0 Google Firebase Live Cloud Sync व 1-क्लिक रिस्टोर</h3>' +
         '<div style="padding:10px 11px;border-radius:12px;background:var(--blue-soft);border:1.3px solid var(--blue-border);margin-bottom:11px;">' +
           '<div style="font-size:0.80rem;font-weight:900;color:var(--blue);margin-bottom:5px;">⚡ शॉर्टकट: डिस्ट्रीब्यूटर या स्टाफ का लंबा लिंक (?d=... या ?s=...) पेस्ट करके ऑटो-रिस्टोर करें</div>' +
@@ -30979,7 +31027,7 @@ VX.app = (function() {
         (function(){ const sh = (VX.cloud.getStorageHealth && VX.cloud.getStorageHealth()) || { textKB: 0, totalPhotos: 0, protectedPhotos: 0, estMB: 0, pctOfFree1GB: 0 }; return '<div style="font-size:0.76rem;margin-bottom:9px;padding:9px 11px;border-radius:10px;background:var(--green-soft);border:1.2px solid var(--green-border);color:var(--green);font-weight:800;line-height:1.5;">🛡️ <b>Zero-Overflow Space Guard (v75.0.0 — 350 MB सीलिंग गारंटी)</b><br>• मुख्य खाता टेक्स्ट: <b>~' + sh.textKB + ' KB</b> • कुल क्रिस्प फ़ोटो: <b>' + sh.totalPhotos + '</b> (सुरक्षित: <b>' + sh.protectedPhotos + '</b>)<br>• अनुमानित क्लाउड स्पेस: <b>~' + sh.estMB + ' MB / 1000 MB मुफ़्त (' + sh.pctOfFree1GB + '%)</b><br>• <b>🏪 हर दुकान की 3 ताज़ा फ़ोटो सदा सुरक्षित</b> • <b>🏍️ मीटर फ़ोटो 30 दिन</b> व <b>🎙️ वॉइस 45 दिन</b> बाद ऑटो-सफ़ाई (डेटा/किमी/नोट सदा सुरक्षित) — क्लाउड व फ़ोन कभी नहीं भरेगा!</div>'; })() +
         '<button class="btn btn-outline btn-sm btn-block" style="margin-bottom:8px;border-color:var(--green);color:var(--green);" onclick="VX.cloud.runAutoCloudDiet(true)">🧹 स्मार्ट स्टोरेज सफाई (खास फ़ोटो सुरक्षित रखकर हल्का करें)</button>' +
         '<div class="vx-grid-3"><button class="btn btn-blue btn-sm" onclick="VX.app.saveCloud()">Save &amp; Sync</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.pull(false)">Pull Cloud</button><button class="btn btn-outline btn-sm" onclick="VX.cloud.push(false,true)">Full Compact</button></div></div>') +
-      '<div class="vy-card"><div style="margin-bottom:10px;"><strong>Rajvardhan Business App ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div></div>' +
+      (VX.staff.isStaffMode() ? '' : '<div class="vy-card"><div style="margin-bottom:10px;"><strong>Rajvardhan Business App ' + VX.pwa.VERSION + '</strong><div class="text-muted" style="font-size:0.78rem;">' + VX.u.esc(f.name) + ' • ' + f.parties.length + ' Parties • ' + f.items.length + ' Items</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="btn btn-blue btn-sm" onclick="VX.pwa.triggerInstall()">📲 Install App</button><button class="btn btn-outline btn-sm" onclick="VX.pwa.clearCache()">🔄 Clear Cache</button></div></div>') +
     '</main>' + renderBottomNav();
   }
 
@@ -32467,12 +32515,12 @@ VX.app = (function() {
     if (VX.latePopup && VX.latePopup.checkAndShow) setTimeout(() => VX.latePopup.checkAndShow(), 550);
     if (VX.cloud.ready() && navigator.onLine) setTimeout(() => { if (VX.cloud.pollLiveSignals) VX.cloud.pollLiveSignals(); VX.cloud.pull(true); }, 600);
     VX.ops.startReminderScheduler();
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=85.0.0').catch(() => {});
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js?v=86.0.0').catch(() => {});
     if (VX.updater && VX.updater.start) VX.updater.start();
     // Safe post-boot old cache cleanup (NEVER clears cache before app.js boots!)
     try {
-      localStorage.setItem('VX_EXACT_VER', '85.0.0');
-      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('rajvardhan-biz-') && k !== 'rajvardhan-biz-v85.0.0') caches.delete(k); })).catch(() => {});
+      localStorage.setItem('VX_EXACT_VER', '86.0.0');
+      if ('caches' in window) caches.keys().then(ks => ks.forEach(k => { if (k.startsWith('rajvardhan-biz-') && k !== 'rajvardhan-biz-v86.0.0') caches.delete(k); })).catch(() => {});
     } catch (e) {}
   }
   window.addEventListener('DOMContentLoaded', boot);

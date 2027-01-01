@@ -12679,3 +12679,647 @@ html.vx-dark.vx-anim-off .vy-bottom-nav {
   background: linear-gradient(180deg, #0f172a, #090e1a) !important;
   border-top-color: rgba(56, 189, 248, 0.24) !important;
 }
+
+
+/* ==================== v86.0.0 — 8K ROYAL SILK-PEARL 3D CRYSTAL EMBOSS ARCHITECTURE (DISTRIBUTOR PORTAL + EVERY SALESMAN SCREEN & INNER PAGE) ==================== */
+/* Pure static 3D crystal optics (ZERO blur/canvas/idle-animation battery drain, ZERO golden palette, delicate royal porcelain-sapphire luxury!) */
+
+/* ---------- A. DISTRIBUTOR PORTAL (8K ROYAL PORCELAIN-SAPPHIRE LUXURY — ZERO CRUSH, ZERO GOLDEN!) ---------- */
+.sup-wrap {
+  min-height: 100vh;
+  background: linear-gradient(165deg, #eef6ff 0%, #f6f9ff 42%, #eef2ff 78%, #f0fdfa 100%) !important;
+  padding-bottom: 34px;
+}
+.v86-sup-hdr {
+  background: linear-gradient(145deg, #0b1e47 0%, #163a7a 52%, #0c4a6e 100%) !important;
+  color: #ffffff !important;
+  padding: 12px 12px 11px !important;
+  border-bottom: 1.6px solid rgba(125, 211, 252, 0.36) !important;
+  box-shadow: 0 12px 28px -12px rgba(11, 30, 71, 0.55), inset 0 1.5px 0 rgba(255, 255, 255, 0.18) !important;
+}
+.v86-sh-row1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.v86-sh-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+.v86-sh-crest {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  overflow: hidden;
+  border: 1.6px solid rgba(186, 230, 253, 0.72);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.30), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+  flex-shrink: 0;
+  background: #0f172a;
+}
+.v86-sh-crest img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v86-sh-greet {
+  font-size: 1.02rem;
+  font-weight: 950;
+  color: #ffffff;
+  line-height: 1.18;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v86-sh-acts {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.v86-sh-btn {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 9px !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #f0f9ff !important;
+  border: 1px solid rgba(186, 230, 253, 0.32) !important;
+  font-size: 0.73rem !important;
+  font-weight: 900 !important;
+  box-shadow: 0 2.5px 0 rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  white-space: nowrap;
+}
+.v86-sh-btn.exit {
+  background: linear-gradient(135deg, #f43f5e, #e11d48) !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+  color: #ffffff !important;
+}
+.v86-sh-substrip {
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(186, 230, 253, 0.20);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #e0f2fe;
+}
+.v86-sh-substrip > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 8K Sculpted Crystal Code Vault (Ice-Sapphire-Diamond — ZERO Golden!) */
+.v86-code-vault {
+  background: linear-gradient(148deg, #0c224d 0%, #1d4ed8 54%, #0284c7 100%) !important;
+  color: #ffffff !important;
+  border-radius: 22px !important;
+  padding: 16px 14px 14px !important;
+  text-align: center;
+  border: 1.5px solid rgba(186, 230, 253, 0.50) !important;
+  box-shadow:
+    0 18px 34px -16px rgba(15, 45, 110, 0.55),
+    0 4.5px 0 0 rgba(11, 30, 71, 0.42),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.18) !important;
+  margin-bottom: 12px !important;
+}
+.v86-cv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(186, 230, 253, 0.38);
+  color: #e0f2fe;
+  font-size: 0.72rem;
+  font-weight: 850;
+  margin-bottom: 11px;
+}
+.v86-digit-pods {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  margin: 2px 0 10px;
+  cursor: pointer;
+}
+.v86-dpod {
+  width: 50px;
+  height: 54px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, #e0f2fe 100%);
+  color: #0b2256;
+  font-size: 1.72rem;
+  font-weight: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #ffffff;
+  box-shadow:
+    0 5px 0 0 rgba(11, 30, 71, 0.38),
+    0 12px 20px -8px rgba(0, 0, 0, 0.38),
+    inset 0 2px 0 #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+.v86-cv-note {
+  font-size: 0.75rem;
+  color: #dbeafe;
+  line-height: 1.38;
+  margin-bottom: 11px;
+}
+.v86-cv-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.v86-cv-btn {
+  min-height: 38px !important;
+  border-radius: 12px !important;
+  font-size: 0.78rem !important;
+  font-weight: 900 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  cursor: pointer;
+  border: 1.2px solid rgba(255, 255, 255, 0.36) !important;
+  box-shadow: 0 3.5px 0 rgba(7, 23, 52, 0.34), inset 0 1.5px 0 rgba(255, 255, 255, 0.32) !important;
+}
+.v86-cv-btn.copy { background: rgba(255, 255, 255, 0.16) !important; color: #ffffff !important; }
+.v86-cv-btn.wa { background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important; color: #ffffff !important; }
+
+/* 8K Porcelain 3D KPI Trio (Zero Number Wrapping!) */
+.v86-sup-kpi3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 11px;
+}
+.v86-kpi-pod {
+  border-radius: 17px;
+  padding: 10px 5px 9px;
+  text-align: center;
+  background: linear-gradient(165deg, #ffffff 0%, #f1f7ff 100%);
+  border: 1.4px solid #ffffff;
+  box-shadow:
+    0 10px 22px -12px rgba(15, 37, 87, 0.24),
+    0 3.5px 0 0 rgba(176, 204, 236, 0.68),
+    inset 0 2px 0 #ffffff;
+}
+.v86-kpi-pod.k-g { background: linear-gradient(165deg, #ffffff 0%, #ecfdf5 100%); box-shadow: 0 10px 22px -12px rgba(5, 150, 105, 0.22), 0 3.5px 0 0 rgba(167, 243, 208, 0.85), inset 0 2px 0 #ffffff; }
+.v86-kpi-pod.k-v { background: linear-gradient(165deg, #ffffff 0%, #f5f3ff 100%); box-shadow: 0 10px 22px -12px rgba(99, 102, 241, 0.22), 0 3.5px 0 0 rgba(199, 210, 254, 0.85), inset 0 2px 0 #ffffff; }
+.v86-kpi-med {
+  width: 30px;
+  height: 30px;
+  margin: 0 auto 5px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #eff6ff, #dbeafe);
+  color: #1d4ed8;
+  border: 1px solid #ffffff;
+  box-shadow: 0 3px 8px -3px rgba(37, 99, 235, 0.28), inset 0 1.5px 0 #ffffff;
+}
+.v86-kpi-pod.k-g .v86-kpi-med { background: linear-gradient(145deg, #ecfdf5, #d1fae5); color: #059669; }
+.v86-kpi-pod.k-v .v86-kpi-med { background: linear-gradient(145deg, #f5f3ff, #e0e7ff); color: #4f46e5; }
+.v86-kpi-val {
+  font-size: clamp(0.74rem, 3.3vw, 0.94rem);
+  font-weight: 950;
+  white-space: nowrap;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.v86-kpi-lbl {
+  font-size: 0.67rem;
+  font-weight: 850;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* Sleek Distributor Alert Pill Strip */
+.v86-sup-alertbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 11px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #ffffff 0%, #fff1f2 100%);
+  border: 1.3px solid #fecdd3;
+  box-shadow: 0 3px 0 rgba(251, 113, 133, 0.24), inset 0 1.5px 0 #ffffff;
+  margin-bottom: 11px;
+}
+
+/* Distributor Staff Card — ZERO Vertical Crush + Delicate 8K Crystal Emboss */
+.sup-staff-card {
+  padding: 12px 12px !important;
+  margin-bottom: 11px !important;
+  border-radius: 20px !important;
+  border-left: none !important;
+}
+.v86-sup-st-hdr {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 9px;
+}
+.v86-sup-st-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.v86-sup-av {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #1d4ed8 0%, #0ea5e9 100%);
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 5px 12px -4px rgba(29, 78, 216, 0.40), 0 2.5px 0 rgba(15, 56, 128, 0.34);
+}
+.v86-sup-st-meta {
+  min-width: 0;
+  flex: 1;
+}
+.v86-sup-st-nm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.v86-sup-st-nm strong {
+  font-size: 1.02rem;
+  font-weight: 950;
+  color: var(--text);
+  line-height: 1.15;
+}
+.v86-sup-st-sub {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v86-sup-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 9px;
+}
+.v86-sup-mwell {
+  padding: 7px 5px;
+  border-radius: 12px;
+  text-align: center;
+  background: linear-gradient(180deg, #f8fbff 0%, #edf4ff 100%);
+  border: 1.2px solid rgba(191, 219, 254, 0.90);
+  box-shadow: inset 0 1.5px 0 #ffffff, 0 2px 0 rgba(165, 194, 230, 0.35);
+}
+.v86-sup-mwell .l { font-size: 0.65rem; font-weight: 850; color: var(--text-muted); }
+.v86-sup-mwell .v { font-size: 0.88rem; font-weight: 950; margin-top: 2px; white-space: nowrap; }
+.v86-cash-vault {
+  padding: 9px 10px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #f8fbff 0%, #eef6ff 100%);
+  border: 1.3px solid rgba(186, 216, 255, 0.90);
+  box-shadow: inset 0 1.5px 0 #ffffff, 0 2.5px 0 rgba(165, 194, 230, 0.35);
+}
+.v86-cash-vault.done-both {
+  background: linear-gradient(160deg, #f0fdf4 0%, #ecfdf5 100%);
+  border-color: #86efac;
+}
+.v86-cash-vault.with-dist {
+  background: linear-gradient(160deg, #f0f9ff 0%, #e0f2fe 100%);
+  border-color: #7dd3fc;
+}
+.v86-cash-vault.zero-due {
+  background: linear-gradient(160deg, #f8fafc 0%, #f1f5f9 100%);
+  border-color: #cbd5e1;
+}
+
+/* ---------- B. SALESMAN PORTAL — 8K DELICATE SILK-PEARL 3D LUXURY ON EVERY SCREEN & INNER PAGE ---------- */
+
+/* 1. Sculpted 4-Tab Staff Dock & Phase Stepper */
+.aura-subnav {
+  padding: 6px !important;
+  border-radius: 20px !important;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.97) 0%, rgba(239, 246, 255, 0.94) 100%) !important;
+  border: 1.5px solid #ffffff !important;
+  box-shadow:
+    0 12px 24px -14px rgba(15, 37, 87, 0.24),
+    0 3.5px 0 0 rgba(176, 204, 236, 0.68),
+    inset 0 2px 0 #ffffff !important;
+  gap: 6px !important;
+  margin-bottom: 10px !important;
+}
+.aura-tab {
+  border-radius: 14px !important;
+  padding: 8px 4px !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f7ff 100%) !important;
+  border: 1.2px solid rgba(203, 222, 248, 0.85) !important;
+  box-shadow: 0 2.5px 0 rgba(176, 204, 236, 0.44), inset 0 1.5px 0 #ffffff !important;
+}
+.aura-tab.active {
+  background: linear-gradient(145deg, #2563eb 0%, #4f46e5 55%, #0284c7 100%) !important;
+  border-color: rgba(186, 230, 253, 0.72) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 4px 0 0 rgba(30, 58, 138, 0.42),
+    0 12px 22px -10px rgba(37, 99, 235, 0.56),
+    inset 0 2px 0 rgba(255, 255, 255, 0.40) !important;
+}
+.aura-phase-track {
+  border-radius: 17px !important;
+  padding: 7px 10px !important;
+  background: linear-gradient(165deg, #ffffff 0%, #f3f8ff 100%) !important;
+  border: 1.4px solid #ffffff !important;
+  box-shadow: 0 8px 18px -12px rgba(15, 37, 87, 0.22), 0 3px 0 rgba(176, 204, 236, 0.58), inset 0 2px 0 #ffffff !important;
+  margin-bottom: 10px !important;
+}
+
+/* 2. Inside Shop Workspace (81517.jpg) — Delicate Royal Porcelain Shell */
+.sf-shop-shell {
+  border-radius: 22px !important;
+  background: linear-gradient(165deg, #ffffff 0%, #f5faff 100%) !important;
+  border: 1.5px solid #ffffff !important;
+  box-shadow:
+    0 16px 32px -16px rgba(15, 37, 87, 0.26),
+    0 4px 0 0 rgba(176, 204, 236, 0.72),
+    inset 0 2px 0 #ffffff !important;
+  overflow: hidden !important;
+}
+.sf-shop-banner {
+  background: linear-gradient(155deg, #edf7ff 0%, #f5f9ff 55%, #ecfdf5 100%) !important;
+  border-bottom: 1.3px solid rgba(186, 216, 255, 0.75) !important;
+  padding: 12px 12px 11px !important;
+}
+.sf-shop-identity {
+  background: linear-gradient(165deg, #ffffff 0%, #f8fbff 100%) !important;
+  border: 1.4px solid #ffffff !important;
+  border-radius: 17px !important;
+  padding: 10px 10px !important;
+  box-shadow: 0 8px 18px -10px rgba(15, 37, 87, 0.20), 0 3px 0 rgba(186, 210, 238, 0.55), inset 0 1.5px 0 #ffffff !important;
+}
+.sf-shop-avatar-img {
+  border: 2px solid #ffffff !important;
+  box-shadow: 0 6px 14px -4px rgba(15, 37, 87, 0.30) !important;
+}
+.sf-qa-btn {
+  border: 1.3px solid #ffffff !important;
+  box-shadow: 0 3px 0 rgba(148, 175, 212, 0.45), 0 6px 12px -6px rgba(15, 37, 87, 0.24), inset 0 1.5px 0 #ffffff !important;
+}
+.sf-ver-grid {
+  gap: 7px !important;
+  margin-top: 9px !important;
+}
+.sf-ver-pill {
+  border-radius: 14px !important;
+  padding: 8px 8px !important;
+  background: linear-gradient(170deg, #ffffff 0%, #f2f8ff 100%) !important;
+  border: 1.3px solid #ffffff !important;
+  box-shadow: 0 3px 0 rgba(176, 204, 236, 0.52), 0 8px 14px -10px rgba(15, 37, 87, 0.20), inset 0 1.5px 0 #ffffff !important;
+}
+.sf-ver-pill.vp-ok { background: linear-gradient(170deg, #ffffff 0%, #ecfdf5 100%) !important; border-color: #bbf7d0 !important; }
+.sf-ver-pill.vp-photo { background: linear-gradient(170deg, #ffffff 0%, #eff6ff 100%) !important; border-color: #bfdbfe !important; }
+.sf-ver-pill.vp-loc { background: linear-gradient(170deg, #ffffff 0%, #f5f3ff 100%) !important; border-color: #ddd6fe !important; }
+.sf-done-card {
+  border-radius: 16px !important;
+  border: 1.4px solid #86efac !important;
+  background: linear-gradient(160deg, #ffffff 0%, #f0fdf4 100%) !important;
+  box-shadow: 0 3.5px 0 rgba(134, 239, 172, 0.55), 0 8px 18px -10px rgba(5, 150, 105, 0.20), inset 0 1.5px 0 #ffffff !important;
+}
+.sf-act-tile {
+  border-radius: 16px !important;
+  border: 1.4px solid #ffffff !important;
+  box-shadow: 0 4px 0 rgba(148, 175, 212, 0.45), 0 10px 20px -10px rgba(15, 37, 87, 0.24), inset 0 2px 0 rgba(255, 255, 255, 0.92) !important;
+}
+.sf-act-tile:active { transform: translateY(2px) scale(0.97) !important; }
+
+/* 3. Salesman Bills/Khata (81516.jpg): Sleek FAB Clearance + Sculpted 3D Quick Tiles + Silk Active Strip */
+body.staff-easy-mode .vy-content {
+  padding-bottom: 112px !important;
+}
+body.staff-easy-mode .vy-fab {
+  bottom: 72px !important;
+  right: 14px !important;
+  left: auto !important;
+  transform: none !important;
+  padding: 10px 16px !important;
+  font-size: 0.82rem !important;
+  border-radius: 99px !important;
+  box-shadow: 0 4px 0 rgba(11, 36, 77, 0.34), 0 12px 24px -6px rgba(15, 37, 87, 0.42), inset 0 1.5px 0 rgba(255, 255, 255, 0.42) !important;
+}
+.staff-ql-4 .vy-ql-item {
+  background: linear-gradient(170deg, #ffffff 0%, #eff6ff 100%) !important;
+  border: 1.3px solid #ffffff !important;
+  border-radius: 16px !important;
+  padding: 9px 4px 8px !important;
+  box-shadow: 0 3.5px 0 rgba(176, 204, 236, 0.54), 0 8px 16px -10px rgba(15, 37, 87, 0.22), inset 0 1.8px 0 #ffffff !important;
+}
+.lux-staff-strip.lss-shop {
+  background: linear-gradient(135deg, #0b3b5b 0%, #0d6e8a 60%, #059669 100%) !important;
+  border: 1.3px solid rgba(186, 230, 253, 0.42) !important;
+  border-radius: 15px !important;
+  box-shadow: 0 4px 0 rgba(7, 45, 70, 0.32), 0 10px 20px -10px rgba(13, 110, 138, 0.42), inset 0 1.5px 0 rgba(255, 255, 255, 0.28) !important;
+}
+
+/* 4. Salesman Items Screen (81515.jpg): Clean 3-Tile Silk Bar & Porcelain Cards */
+.v86-st-items-ql {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.v86-st-iq-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 6px;
+  border-radius: 16px;
+  background: linear-gradient(165deg, #ffffff 0%, #eff6ff 100%);
+  border: 1.4px solid #ffffff;
+  color: #0f2557;
+  font-size: 0.74rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 3.5px 0 rgba(176, 204, 236, 0.56), 0 8px 18px -10px rgba(15, 37, 87, 0.22), inset 0 1.8px 0 #ffffff;
+}
+.v86-st-iq-btn:active { transform: translateY(2px) scale(0.97); }
+.v86-st-iq-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ffffff;
+  box-shadow: 0 4px 10px -4px rgba(15, 37, 87, 0.26), inset 0 1.5px 0 #ffffff;
+}
+body.staff-easy-mode .vy-item-card {
+  border-left: 1.4px solid #ffffff !important;
+  border-top: 2px solid rgba(56, 189, 248, 0.45) !important;
+}
+
+/* 5. Salesman Sync Screen (81514.jpg) — 8K Royal Porcelain Command Hub */
+.v86-sync-hero {
+  border-radius: 22px;
+  padding: 15px 14px;
+  background: linear-gradient(148deg, #0b2256 0%, #1d4ed8 56%, #0284c7 100%);
+  color: #ffffff;
+  border: 1.5px solid rgba(186, 230, 253, 0.48);
+  box-shadow:
+    0 18px 34px -16px rgba(15, 37, 87, 0.52),
+    0 4.5px 0 0 rgba(11, 30, 71, 0.40),
+    inset 0 2px 0 rgba(255, 255, 255, 0.34);
+  margin-bottom: 11px;
+}
+.v86-sync-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.v86-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgba(16, 185, 129, 0.24);
+  border: 1px solid rgba(110, 231, 183, 0.55);
+  color: #d1fae5;
+  font-size: 0.70rem;
+  font-weight: 900;
+}
+.v86-sync-pill.off {
+  background: rgba(244, 63, 94, 0.24);
+  border-color: rgba(253, 164, 175, 0.55);
+  color: #ffe4e6;
+}
+.v86-sync-grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 11px;
+}
+.v86-sync-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 6px;
+  border-radius: 17px;
+  background: linear-gradient(165deg, #ffffff 0%, #eff6ff 100%);
+  border: 1.4px solid #ffffff;
+  color: #0f2557;
+  font-size: 0.73rem;
+  font-weight: 900;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 3.5px 0 rgba(176, 204, 236, 0.58), 0 10px 20px -12px rgba(15, 37, 87, 0.24), inset 0 2px 0 #ffffff;
+}
+.v86-sync-tile:active { transform: translateY(2px) scale(0.97); }
+.v86-sync-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  border: 1.2px solid #ffffff;
+  box-shadow: 0 4px 10px -4px rgba(15, 37, 87, 0.24), inset 0 1.5px 0 #ffffff;
+}
+.v86-app-crest-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 13px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #ffffff 0%, #f1f7ff 100%);
+  border: 1.4px solid #ffffff;
+  box-shadow: 0 3.5px 0 rgba(176, 204, 236, 0.56), 0 10px 20px -12px rgba(15, 37, 87, 0.22), inset 0 2px 0 #ffffff;
+}
+
+/* 6. Salesman Inner Tabs: Visits, My History Calendar, Salary Attendance & Login Screen */
+.aura-seg-2 {
+  border-radius: 16px !important;
+  padding: 5px !important;
+  background: linear-gradient(165deg, #ffffff 0%, #edf4ff 100%) !important;
+  border: 1.4px solid #ffffff !important;
+  box-shadow: 0 3px 0 rgba(176, 204, 236, 0.52), inset 0 1.5px 0 #ffffff !important;
+}
+.st-cal-day, .att-day {
+  border-radius: 11px !important;
+  border: 1.1px solid rgba(191, 219, 254, 0.72) !important;
+  box-shadow: 0 2px 0 rgba(176, 204, 236, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+.rep-kpi-tile.sf-hist-tile {
+  border-radius: 15px !important;
+  background: linear-gradient(165deg, #ffffff 0%, #f2f8ff 100%) !important;
+  border: 1.3px solid #ffffff !important;
+  box-shadow: 0 3px 0 rgba(176, 204, 236, 0.52), 0 8px 16px -10px rgba(15, 37, 87, 0.20), inset 0 1.5px 0 #ffffff !important;
+}
+.v86-login-bg {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: linear-gradient(155deg, #0b1e47 0%, #1d4ed8 48%, #0284c7 100%) !important;
+}
+.v86-login-card {
+  width: 100%;
+  max-width: 375px;
+  text-align: center;
+  padding: 24px 18px !important;
+  border-radius: 24px !important;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.98) 0%, #f0f7ff 100%) !important;
+  border: 1.6px solid #ffffff !important;
+  box-shadow: 0 24px 48px -16px rgba(7, 20, 48, 0.58), 0 5px 0 rgba(186, 210, 238, 0.72), inset 0 2px 0 #ffffff !important;
+}
+
+/* Dark Theme Parity for v86 Distributor & Salesman Cards */
+html.vx-dark .sup-wrap { background: linear-gradient(165deg, #060b16 0%, #0b1324 100%) !important; }
+html.vx-dark .v86-kpi-pod,
+html.vx-dark .v86-sup-mwell,
+html.vx-dark .v86-cash-vault,
+html.vx-dark .v86-sync-tile,
+html.vx-dark .v86-st-iq-btn,
+html.vx-dark .v86-app-crest-card,
+html.vx-dark .sf-shop-shell,
+html.vx-dark .sf-shop-identity,
+html.vx-dark .sf-ver-pill,
+html.vx-dark .aura-subnav,
+html.vx-dark .aura-tab:not(.active),
+html.vx-dark .aura-phase-track {
+  background: linear-gradient(160deg, #162238 0%, #0f1829 100%) !important;
+  border-color: rgba(96, 165, 250, 0.25) !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 3.5px 0 rgba(3, 8, 18, 0.85), inset 0 1px 0 rgba(186, 230, 253, 0.14) !important;
+}
+html.vx-dark .v86-dpod {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.45);
+}
