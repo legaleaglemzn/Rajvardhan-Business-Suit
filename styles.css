@@ -11267,3 +11267,97 @@ html.vx-anim-off .vy-content > .v78-sup-code-vault,
 html.vx-anim-off .vy-content > .sup-staff-card {
   animation: v78FadeSlide 180ms ease-out 1 !important;
 }
+
+
+/* ==================== v79.0.0 — ZERO-DRAIN STAFF ECO MODE + TWO-TIER DOUBLE-STANDARD CASH HANDOVER UI ==================== */
+
+/* Salesman phone: 0% GPU animation/transition/shadow overhead even on scroll or page switch */
+body.staff-easy-mode *,
+body.staff-easy-mode *::before,
+body.staff-easy-mode *::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Owner Top Persistent Cash Reminder Banner (Impossible to miss until Owner confirms receipt!) */
+.v79-cash-rem-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  margin: 7px 10px 4px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef2f2 100%);
+  border: 1.8px solid #f59e0b;
+  border-left: 5px solid #dc2626;
+  color: #7c2d12;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.v79-cash-rem-bar:active { transform: scale(0.99); }
+.v79-cr-txt { flex: 1; min-width: 0; font-size: 0.79rem; line-height: 1.35; }
+.v79-cr-txt b { color: #b91c1c; font-weight: 950; }
+.v79-cr-cta {
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 950;
+  border: none;
+  white-space: nowrap;
+}
+
+/* Two-Tier Double-Standard Stage Cards inside Settle Modal & Distributor Portal */
+.v79-tier-box {
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-2);
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+  line-height: 1.42;
+}
+.v79-tier-box.t-done {
+  background: linear-gradient(145deg, #ecfdf5, #ffffff);
+  border-color: #16a34a;
+  border-left: 5px solid #16a34a;
+}
+.v79-tier-box.t-wait {
+  background: linear-gradient(145deg, #fffbeb, #ffffff);
+  border-color: #f59e0b;
+  border-left: 5px solid #d97706;
+}
+.v79-tier-box.t-pend {
+  background: linear-gradient(145deg, #fef2f2, #ffffff);
+  border-color: #f87171;
+  border-left: 5px solid #dc2626;
+}
+.v79-tier-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+  font-weight: 950;
+  font-size: 0.86rem;
+}
+.v79-sup-cash-box {
+  margin-top: 9px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1.3px solid var(--border-strong);
+}
+.v79-sup-cash-box.done-both {
+  background: #ecfdf5;
+  border-color: #86efac;
+}
+.v79-sup-cash-box.with-dist {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
