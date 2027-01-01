@@ -11878,3 +11878,515 @@ body.staff-easy-mode *::after {
   border: 1.8px solid #6366f1;
   margin-bottom: 11px;
 }
+
+
+/* ==================== v84.0.0 — INTERNATIONAL-GRADE PROPORTIONAL UI, ZERO-OVERFLOW TOPBAR, EXPRESSIVE MENU, COMPACT CARDS & DISTRIBUTOR LEDGER ==================== */
+
+/* 1. Global Zero-Overlap Responsive Topbar (Fixes 81094.jpg crest overlap & right-edge gear clipping!) */
+.vy-topbar {
+  height: 54px !important;
+  padding: 0 8px !important;
+  gap: 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+.vy-firm-btn {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  flex-shrink: 0 !important;
+  max-width: 40px !important;
+  overflow: hidden !important;
+  padding: 2px !important;
+}
+.vy-firm-btn .vy-firm-name {
+  display: none !important;
+}
+.vy-shop-ring {
+  width: 34px !important;
+  height: 34px !important;
+  flex-shrink: 0 !important;
+}
+.vy-top-icons {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  justify-content: flex-start !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding: 2px 2px !important;
+}
+.vy-top-icons::-webkit-scrollbar { display: none !important; }
+.vy-top-icons .vy-icon-btn {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  padding: 0 !important;
+  flex-shrink: 0 !important;
+  border-radius: 10px !important;
+}
+.vy-top-icons .v80-demo-topbtn,
+.vy-top-icons .v78-code-pill,
+.vy-top-icons .lang-pill-btn {
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 8px !important;
+  font-size: 0.70rem !important;
+  flex-shrink: 0 !important;
+}
+@media (min-width: 560px) {
+  .vy-firm-btn { max-width: 190px !important; }
+  .vy-firm-btn .vy-firm-name { display: block !important; font-size: 0.88rem !important; }
+  .vy-top-icons { justify-content: flex-end !important; }
+}
+
+/* 2. Screenshot 1 (81094.jpg): Expressive Searchable Menu with Direct Preview Chips */
+.v84-mn-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+.v84-mn-search-bar .vy-search-box {
+  flex: 1;
+  min-width: 0;
+  height: 40px !important;
+  border-radius: 13px !important;
+}
+.v84-mn-expbtn {
+  padding: 0 10px;
+  height: 40px;
+  border-radius: 13px;
+  border: 1.3px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--blue);
+  font-size: 0.73rem;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.v84-mn-preview-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0 11px 10px 11px;
+  margin-top: -2px;
+}
+.v84-mn-pchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 0.70rem;
+  font-weight: 850;
+  cursor: pointer;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.v84-mn-pchip:active { transform: scale(0.96); }
+.v84-mn-pchip.hi {
+  background: var(--blue-soft);
+  border-color: var(--blue-border);
+  color: var(--blue-deep);
+}
+.v84-mn-pchip.warn {
+  background: #fffbeb;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+.mn-acc-card {
+  margin-bottom: 8px !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+}
+.mn-acc-hdr {
+  padding: 10px 11px !important;
+}
+.mn-acc-t {
+  font-size: 0.90rem !important;
+  line-height: 1.2 !important;
+}
+.mn-acc-s {
+  font-size: 0.71rem !important;
+  margin-top: 2px !important;
+}
+.mn-sub-grid {
+  gap: 7px !important;
+}
+.mn-sub-tile {
+  padding: 9px 9px !important;
+  border-radius: 13px !important;
+  min-height: 68px !important;
+}
+.mn-st-t { font-size: 0.80rem !important; line-height: 1.18 !important; }
+.mn-st-s { font-size: 0.68rem !important; margin-top: 2px !important; }
+.mn-quick-4 {
+  gap: 7px !important;
+  margin-bottom: 9px !important;
+}
+.mn-q-tile {
+  padding: 9px 5px !important;
+  min-height: 66px !important;
+  border-radius: 14px !important;
+}
+.mn-q-ico { font-size: 1.22rem !important; }
+.mn-q-lbl { font-size: 0.71rem !important; margin-top: 3px !important; }
+
+/* 3. Screenshot 4 (81091.jpg): Clean Horizontal Executive Salesman Header + Unclipped 5-Step Journey Bar */
+.v84-cmd-hdr {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 9px;
+}
+.v84-cmd-id-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  width: 100%;
+}
+.v84-cmd-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+.v84-cmd-av {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1d4ed8 0%, #0ea5e9 100%);
+  color: #ffffff;
+  font-size: 1.05rem;
+  font-weight: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(29, 78, 216, 0.24);
+}
+.v84-cmd-nm-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.v84-cmd-nm {
+  font-size: 1.06rem;
+  font-weight: 950;
+  line-height: 1.15;
+  color: var(--text);
+}
+.v84-cmd-role {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--blue-soft);
+  border: 1px solid var(--blue-border);
+  color: var(--blue);
+  font-size: 0.66rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.v84-cmd-dt {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.v84-cmd-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 11px;
+  font-size: 0.77rem;
+  font-weight: 900;
+  line-height: 1.25;
+  width: 100%;
+  box-sizing: border-box;
+}
+.v84-cmd-status-bar.ls-shop { background: #ecfdf5; border: 1.2px solid #86efac; color: #065f46; }
+.v84-cmd-status-bar.ls-active { background: #eff6ff; border: 1.2px solid #93c5fd; color: #1e40af; }
+.v84-cmd-status-bar.ls-done { background: #f0fdf4; border: 1.2px solid #bbf7d0; color: #166534; }
+.v84-cmd-status-bar.ls-idle { background: var(--surface-2); border: 1.2px solid var(--border-strong); color: var(--text-muted); }
+
+/* Unclipped 5-Step Journey Ribbon */
+.v84-story-grid {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  margin: 7px 0 !important;
+  padding: 5px !important;
+  border-radius: 12px !important;
+  background: var(--surface-2) !important;
+  border: 1px solid var(--border) !important;
+}
+.v84-sg-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 2px;
+  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  text-align: center;
+  cursor: pointer;
+  min-width: 0;
+}
+.v84-sg-ic { font-size: 0.78rem; line-height: 1; }
+.v84-sg-v {
+  font-size: 0.67rem;
+  font-weight: 900;
+  color: var(--text);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* 4. Screenshot 2 (81093.jpg): Sleek Compact Proportional Drill Tiles + Zero Text Collision + Symmetric Action Grid */
+.cmd-drill-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  margin: 0 !important;
+}
+.cmd-drill-tile {
+  padding: 9px 10px !important;
+  min-height: 0 !important;
+  border-radius: 13px !important;
+  text-align: left !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 3px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+.cmd-drill-tile .cdt-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 5px !important;
+  font-size: 0.72rem !important;
+  font-weight: 850 !important;
+  line-height: 1.15 !important;
+  margin: 0 !important;
+}
+.cmd-drill-tile .cdt-top > span:first-child {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.cmd-drill-tile .cdt-top > span:last-child {
+  flex-shrink: 0 !important;
+  font-size: 0.67rem !important;
+  font-weight: 900 !important;
+  opacity: 0.88 !important;
+  white-space: nowrap !important;
+}
+.cmd-drill-tile .cdt-val {
+  font-size: 1.04rem !important;
+  font-weight: 950 !important;
+  line-height: 1.15 !important;
+  margin: 1px 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.cmd-drill-tile .cdt-sub {
+  font-size: 0.68rem !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  margin: 0 !important;
+}
+.v64-sec-box {
+  padding: 10px 10px !important;
+  margin-bottom: 9px !important;
+  border-radius: 16px !important;
+}
+.v64-sec-lbl {
+  font-size: 0.76rem !important;
+  margin-bottom: 7px !important;
+}
+.v84-act-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.v84-act-grid .btn {
+  min-height: 36px !important;
+  padding: 6px 8px !important;
+  font-size: 0.76rem !important;
+  border-radius: 11px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* 5. Screenshot 3 (81092.jpg): Ultra-Compact Sleek Fintech Transaction Cards (~38% Less Height!) */
+.vy-txn-card {
+  padding: 9px 11px !important;
+  margin-bottom: 8px !important;
+  border-radius: 15px !important;
+}
+.vy-txn-top {
+  gap: 7px !important;
+  align-items: flex-start !important;
+}
+.vy-txn-name {
+  font-size: 0.96rem !important;
+  font-weight: 900 !important;
+  line-height: 1.18 !important;
+}
+.vy-txn-card .vy-txn-badge,
+.vy-txn-card .status-pill,
+.vy-txn-card .mini-tag,
+.vy-txn-card .beat-pill {
+  padding: 2px 6px !important;
+  font-size: 0.66rem !important;
+  line-height: 1.2 !important;
+  border-radius: 7px !important;
+}
+.vy-txn-ref {
+  gap: 2px !important;
+}
+.txn-doc-pill {
+  padding: 2px 6px !important;
+  font-size: 0.67rem !important;
+}
+.txn-dt-line {
+  font-size: 0.68rem !important;
+  margin-top: 1px !important;
+}
+.txn-time-chip {
+  font-size: 0.65rem !important;
+  padding: 1px 5px !important;
+}
+.txn-metric-bar {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  margin-top: 7px !important;
+  padding: 0 !important;
+}
+.txn-metric-cell {
+  padding: 6px 8px !important;
+  border-radius: 10px !important;
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  flex-wrap: wrap !important;
+}
+.txn-metric-cell .vy-m-lbl {
+  font-size: 0.67rem !important;
+  margin: 0 !important;
+  line-height: 1.1 !important;
+}
+.txn-metric-cell .vy-m-val {
+  font-size: 0.92rem !important;
+  font-weight: 950 !important;
+  margin: 0 !important;
+  line-height: 1.1 !important;
+}
+.txn-act-bar {
+  margin-top: 7px !important;
+  padding-top: 6px !important;
+  gap: 6px !important;
+}
+.txn-act-bar .btn {
+  min-height: 30px !important;
+  padding: 4px 9px !important;
+  font-size: 0.72rem !important;
+  border-radius: 9px !important;
+}
+.txn-act-bar .vy-act-ico {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  border-radius: 9px !important;
+}
+.date-grp-hdr {
+  padding: 4px 10px !important;
+  margin: 8px 0 6px !important;
+  font-size: 0.72rem !important;
+}
+
+/* 6. Cumulative Multi-Day Distributor Cash Balance Cards & Ledger UI */
+.v84-dist-bal-card {
+  padding: 12px 13px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 55%, #ffedd5 100%);
+  border: 1.6px solid #f59e0b;
+  border-left: 5px solid #d97706;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+.v84-dist-bal-card.clear {
+  background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+  border-color: #86efac;
+  border-left-color: #16a34a;
+}
+.v84-dbc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.v84-dbc-amt {
+  font-size: 1.24rem;
+  font-weight: 950;
+  color: #b45309;
+  line-height: 1.1;
+}
+.v84-dist-bal-card.clear .v84-dbc-amt { color: #15803d; }
+.v84-dist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1.2px solid var(--border-strong);
+  margin-bottom: 6px;
+}
+.v84-dist-row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  margin: 0;
+}
+.v84-dist-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #16a34a;
+  flex-shrink: 0;
+}

@@ -1,20 +1,20 @@
-const CACHE_NAME = 'rajvardhan-biz-v83.0.0';
+const CACHE_NAME = 'rajvardhan-biz-v84.0.0';
 const CORE = [
   './',
   './index.html',
-  './styles.css?v=83.0.0',
-  './app.js?v=83.0.0',
-  './manifest.json?v=83.0.0',
-  './icon.svg?v=83.0.0',
-  './icon-192.png?v=83.0.0',
-  './icon-512.png?v=83.0.0'
+  './styles.css?v=84.0.0',
+  './app.js?v=84.0.0',
+  './manifest.json?v=84.0.0',
+  './icon.svg?v=84.0.0',
+  './icon-192.png?v=84.0.0',
+  './icon-512.png?v=84.0.0'
 ];
 
 // ATOMIC INSTALL: Only activate new version if ALL critical core assets return HTTP 200 OK!
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const critical = ['./index.html', './styles.css?v=83.0.0', './app.js?v=83.0.0', './manifest.json?v=83.0.0'];
+    const critical = ['./index.html', './styles.css?v=84.0.0', './app.js?v=84.0.0', './manifest.json?v=84.0.0'];
     for (const url of critical) {
       const resp = await fetch(url, { cache: 'no-store' });
       if (!resp || resp.status !== 200) throw new Error('Incomplete deploy: ' + url);
